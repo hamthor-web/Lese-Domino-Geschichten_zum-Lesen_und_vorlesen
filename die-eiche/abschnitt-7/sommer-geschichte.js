@@ -334,15 +334,19 @@ const summerStory = (() => {
   }
 
   function changePage(direction) {
+    if (EichePageTurn.busy) return;
     speech.stop();
-    drag?.ghost?.remove();
-    drag = null;
-    selected = null;
-    step += direction;
-    render();
-    save();
-    byId('summer-step')?.focus({preventScroll: true});
-    window.scrollTo(0, 0);
+    film.pause();
+    EichePageTurn.run(() => {
+      drag?.ghost?.remove();
+      drag = null;
+      selected = null;
+      step += direction;
+      render();
+      save();
+      byId(pages[step].crossword ? 'crossword-title' : 'summer-step').focus({preventScroll: true});
+      window.scrollTo(0, 0);
+    }, direction < 0);
   }
 
   function pointToken(event) {

@@ -21,6 +21,7 @@ Zusammengehörige Antwortbuttons nach der längsten Beschriftung ausrichten. Fü
 
 ## Abschnittswahl und Spielstand
 
+- Innerhalb aller sieben Abschnitte verwenden die Seitenwechsel die gemeinsame Papier-Umblätteranimation mit Blätterton. „Zurück“ blättert spiegelbildlich. Ist reduzierte Bewegung eingestellt, wechselt der Seiteninhalt unmittelbar.
 - Oben unter den Einstellungen steht „Anderen Abschnitt noch einmal erleben“ im plastischen Eichenrahmen. Das Menü bietet die bereits erreichbaren Abschnitte an und startet den gewählten Abschnitt von vorn.
 - Seitenwechsel und abgelegte Karten werden beim Spielen gespeichert. Nach dem Verlassen des Spiels führt „Spiel fortsetzen“ zum zuletzt gespielten Abschnitt und seiner gespeicherten Seite zurück. Der Spielstand liegt im verwendeten Browser.
 

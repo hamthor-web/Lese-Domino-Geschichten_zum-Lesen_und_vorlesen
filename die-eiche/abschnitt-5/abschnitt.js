@@ -61,14 +61,17 @@ function save() {
 }
 
 function goTo(page) {
+  if (EichePageTurn.busy) return;
   speech.stop();
   film.pause();
   byId('bookClip')?.pause();
-  state.page = page;
-  save();
-  render();
-  byId('stepTitle').focus({preventScroll: true});
-  window.scrollTo(0, 0);
+  EichePageTurn.run(() => {
+    state.page = page;
+    save();
+    render();
+    byId('stepTitle').focus({preventScroll: true});
+    window.scrollTo(0, 0);
+  }, page < state.page);
 }
 
 function paper(title, text = '') {
@@ -244,6 +247,7 @@ filmToggle.addEventListener('click', () => {
 
 back.addEventListener('click', () => goTo(state.page - 1));
 next.addEventListener('click', () => {
+  if (EichePageTurn.busy) return;
   if (state.page < lastPage) goTo(state.page + 1);
   else location.assign('../abschnitt-6/?neu=1');
 });

@@ -101,17 +101,20 @@ function route() {
   return state.winterVisited ? sequence : sequence.filter(page => page !== 'winter');
 }
 
-function setPage(page) {
+function setPage(page, backward = false) {
+  if (EichePageTurn.busy) return;
   video.pause();
   byId('bookClip')?.pause();
   stopSpeech();
-  clearDrag();
-  selected = null;
-  state.page = page;
-  save();
-  render();
-  byId('stepTitle').focus({preventScroll: true});
-  window.scrollTo(0, 0);
+  EichePageTurn.run(() => {
+    clearDrag();
+    selected = null;
+    state.page = page;
+    save();
+    render();
+    byId('stepTitle').focus({preventScroll: true});
+    window.scrollTo(0, 0);
+  }, backward);
 }
 
 function paper(title, content = '') {
@@ -234,6 +237,7 @@ function updateQuestion(page) {
 }
 
 function answer(index) {
+  if (EichePageTurn.busy) return;
   const page = state.page;
   if (page === 'ice' && index === 3) {
     state.winterVisited = true;
@@ -475,12 +479,14 @@ seek.addEventListener('input', () => {
 });
 
 byId('back').addEventListener('click', () => {
+  if (EichePageTurn.busy) return;
   const pages = route();
   const previous = pages[pages.indexOf(state.page) - 1];
-  if (previous) setPage(previous);
+  if (previous) setPage(previous, true);
   else location.assign('../abschnitt-3/');
 });
 next.addEventListener('click', () => {
+  if (EichePageTurn.busy) return;
   if (state.page === 'finish') {
     location.assign('../abschnitt-5/?neu=1');
     return;

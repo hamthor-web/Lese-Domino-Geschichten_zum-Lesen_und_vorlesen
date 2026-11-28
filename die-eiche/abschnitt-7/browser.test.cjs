@@ -78,7 +78,7 @@ module.exports = async function checkSummer(context, base) {
     assert.ok(await clip.evaluate(video => video.currentTime < 1));
     await next.click();
     assert.ok(await clip.evaluate(video => video.paused));
-    assert.ok(!await clip.isVisible());
+    await clip.waitFor({state: 'hidden'});
     assert.equal(await page.locator('.summer-choices button').count(), 4);
     for (const [answer, prompt] of [
       [/darin baden/, 'Denk noch mal nach: Kann das stimmen?'],
@@ -102,7 +102,7 @@ module.exports = async function checkSummer(context, base) {
     assert.ok(!await clip.evaluate(video => video.muted));
     await next.click();
     assert.ok(await clip.evaluate(video => video.paused));
-    assert.ok(!await clip.isVisible());
+    await clip.waitFor({state: 'hidden'});
     await page.emulateMedia({reducedMotion: 'reduce'});
     const token = name => page.getByRole('group', {name: 'Tiere', exact: true}).getByRole('button', {name, exact: true});
     const spot = name => page.getByRole('group', {name: 'Plätze an der Eiche'}).getByRole('button', {name, exact: true});
@@ -149,6 +149,7 @@ module.exports = async function checkSummer(context, base) {
     await page.emulateMedia({reducedMotion: 'no-preference'});
     await next.click();
     const original = page.locator('#summer-screen .paper p');
+    await original.filter({hasText: /^Im Sommer fanden allerlei Tiere/}).waitFor();
     assert.equal(await page.locator('#oak-animals img').count(), 6);
     await page.locator('#oak-animals img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
     assert.equal(await original.count(), 3);
