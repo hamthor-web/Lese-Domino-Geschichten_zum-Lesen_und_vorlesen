@@ -33,3 +33,4 @@ Lege- und Zuordnungsaufgaben geben bei richtiger Lösung sofort ein zufällig au
 - Das Buch erscheint einmal am Ende des vorherigen Abschnitts. Der folgende Abschnitt startet direkt mit seinem Einstieg.
 - Das vorhandene Video mit Würstchen und Originalton verwenden. Erst wenn das Buch offen ist, erscheint der Titel auf der **rechten** Seite in kursiver Märchenschrift, mittig mit Kringel darunter. Längere Titel auf mehrere Zeilen setzen und bei großer Schrift prüfen. Für Abschnitt 5 lautet der Ausblick „Der / Frühling / beginnt“, mit je einem Wort pro Zeile.
 - Das offene Buch bleibt stehen. Sobald der nächste Abschnitt spielbar ist, führt eine bewusste Spielaktion dorthin. [Festgelegter Ablauf des Buchübergangs](KAPITELUEBERGANG_BUCH_2026-11-22.md)
+- Nach dem gelösten Sommer-Kreuzworträtsel führt „Weiter“ zum Buchübergang „Was passiert wohl als nächstes?“. Im offenen Buch steht „Herbst“.

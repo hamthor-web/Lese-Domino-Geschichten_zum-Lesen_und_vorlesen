@@ -152,7 +152,6 @@ function markSolved(word, animate) {
 function renderProgress() {
   byId('progress').value = solved.size;
   byId('count').textContent = solved.size + ' von ' + words.length + ' Wörtern gefunden';
-  byId('replay').hidden = solved.size !== words.length;
 }
 
 function enterLetter(cell) {
@@ -176,6 +175,7 @@ function enterLetter(cell) {
     renderProgress();
     if (solved.size === words.length) {
       EicheProgress.complete(section);
+      summerStory.finishCrossword();
       feedback.textContent = EicheFeedback.praise() + ' Du hast alle sieben Wörter gefunden.';
     }
     void playRewards();
@@ -248,6 +248,7 @@ for (const word of words) {
 }
 if (solved.size === words.length) {
   EicheProgress.complete(section);
+  summerStory.finishCrossword();
   feedback.textContent = EicheFeedback.praise() + ' Du hast alle sieben Wörter gefunden.';
 }
 select(selected);

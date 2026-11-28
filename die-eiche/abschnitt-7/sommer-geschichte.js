@@ -45,11 +45,11 @@ const summerStory = (() => {
   };
   const pages = [
     {read: 0}, {choice: 'birds'}, {read: 1}, {choice: 'beetles'}, {read: 2},
-    {read: 3}, {match: true}, {listen: true}, {crossword: true}
+    {read: 3}, {match: true}, {listen: true}, {crossword: true}, {book: true}
   ];
-  const last = pages.length - 1;
+  const crosswordStep = pages.findIndex(page => page.crossword);
   let step = Number.isInteger(visits?.step) && pages[visits.step] ? visits.step
-    : visits?.page === 'crossword' ? last : 0;
+    : visits?.page === 'crossword' ? crosswordStep : 0;
   const readFlags = (saved, options) => new Set(Array.isArray(saved)
     ? saved.filter(id => Object.hasOwn(options, id)) : []);
   const answers = readFlags(visits?.answers, choices);
@@ -67,7 +67,13 @@ const summerStory = (() => {
   const filmFeedback = byId('summer-film-feedback');
   const filmSound = byId('summer-film-sound');
   const next = byId('summer-next');
+  const book = byId('summer-book');
+  const bookClip = byId('summer-book-clip');
+  const bookStill = byId('summer-book-still');
+  const bookTitle = byId('summer-book-title');
+  const replay = byId('replay');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let crosswordSolved = false;
   let selected = null;
   let drag = null;
   let suppressClick = false;
@@ -80,6 +86,11 @@ const summerStory = (() => {
   function saveCrossword(state) {
     crossword = state;
     save();
+  }
+
+  function finishCrossword() {
+    crosswordSolved = true;
+    if (pages[step].crossword) next.hidden = replay.hidden = false;
   }
 
   function button(text) {
@@ -302,20 +313,48 @@ const summerStory = (() => {
     if (note) note.textContent = speech.state === 'error' ? 'Die Vorlesestimme ist gerade nicht verfügbar.' : '';
   });
 
+  function revealBookTitle() {
+    if (book.hidden || bookClip.hidden) return;
+    bookClip.hidden = true;
+    bookStill.hidden = false;
+    bookTitle.hidden = false;
+    replay.hidden = false;
+  }
+
+  function showBook() {
+    bookStill.hidden = bookTitle.hidden = true;
+    bookClip.hidden = false;
+    bookClip.controls = false;
+    if (motion.matches || bookClip.error) {
+      revealBookTitle();
+      return;
+    }
+    if (bookClip.readyState) bookClip.currentTime = 0;
+    bookClip.play().catch(() => {
+      if (!book.hidden && !bookClip.hidden) bookClip.controls = true;
+    });
+  }
+
   function render() {
     const page = pages[step];
     byId('summer-counter').textContent = (step + 1) + ' / ' + pages.length;
     byId('summer-back').hidden = step === 0;
     byId('summer-previous').hidden = step > 0;
-    next.hidden = Boolean(page.crossword);
+    next.hidden = Boolean(page.book || (page.crossword && !crosswordSolved));
     next.disabled = false;
+    replay.hidden = !page.crossword || !crosswordSolved;
+    book.hidden = !page.book;
     byId('summer-crossword').hidden = !page.crossword;
-    byId('story-title').hidden = byId('summer-layout').hidden = Boolean(page.crossword);
+    byId('story-title').hidden = byId('summer-layout').hidden = Boolean(page.crossword || page.book);
     overlays.replaceChildren();
     targets.replaceChildren();
     stage.onclick = null;
     targets.hidden = !page.match;
     showReadingFilm(readingFilms[page.read]);
+    if (page.book) {
+      showBook();
+      return;
+    }
     if (page.crossword) return;
     if (page.read !== undefined) paper('Lies selbst', [reading[page.read]]);
     if (page.choice) showChoice(page.choice);
@@ -335,17 +374,21 @@ const summerStory = (() => {
   }
 
   function changePage(direction) {
-    if (EichePageTurn.busy) return;
+    const target = step + direction;
+    if (EichePageTurn.busy || !pages[target] || (pages[target].book && !crosswordSolved)) return;
     speech.stop();
     film.pause();
+    bookClip.pause();
     EichePageTurn.run(() => {
       drag?.ghost?.remove();
       drag = null;
       selected = null;
-      step += direction;
+      step = target;
       render();
       save();
-      byId(pages[step].crossword ? 'crossword-title' : 'summer-step').focus({preventScroll: true});
+      const page = pages[step];
+      const heading = page.book ? 'summer-book-heading' : page.crossword ? 'crossword-title' : 'summer-step';
+      byId(heading).focus({preventScroll: true});
       window.scrollTo(0, 0);
     }, direction < 0);
   }
@@ -399,6 +442,8 @@ const summerStory = (() => {
   window.addEventListener('pointermove', pointMove);
   window.addEventListener('pointerup', pointEnd);
   window.addEventListener('pointercancel', pointEnd);
+  bookClip.addEventListener('ended', revealBookTitle);
+  bookClip.addEventListener('error', revealBookTitle);
   byId('summer-back').onclick = () => changePage(-1);
   next.onclick = () => changePage(1);
   byId('infoButton').onclick = () => byId('info').showModal();
@@ -418,9 +463,10 @@ const summerStory = (() => {
   addEventListener('pagehide', () => {
     speech.stop();
     film.pause();
+    bookClip.pause();
   });
   render();
   save();
 
-  return {savedCrossword: crossword, saveCrossword};
+  return {savedCrossword: crossword, saveCrossword, finishCrossword};
 })();
