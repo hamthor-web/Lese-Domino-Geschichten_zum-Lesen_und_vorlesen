@@ -149,6 +149,7 @@ module.exports = async function checkSummer(context, base) {
     await page.emulateMedia({reducedMotion: 'no-preference'});
     await next.click();
     const original = page.locator('#summer-screen .paper p');
+    await original.filter({hasText: /^Im Sommer fanden allerlei Tiere/}).waitFor();
     assert.equal(await page.locator('#oak-animals img').count(), 6);
     await page.locator('#oak-animals img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
     assert.equal(await original.count(), 3);
