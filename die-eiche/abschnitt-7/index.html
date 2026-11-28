@@ -7,9 +7,11 @@
   <link rel="stylesheet" href="../abschnitt-4/abschnitt.css?v=2">
   <link rel="stylesheet" href="../../shared/game-selection.css">
   <link rel="stylesheet" href="sommer.css?v=7">
+  <link rel="stylesheet" href="../page-turn.css">
+  <script src="../page-turn.js" defer></script>
   <script src="../spielstand.js?v=7" defer></script>
   <script src="../../shared/story-speech.js" defer></script>
-  <script src="sommer-geschichte.js?v=6" defer></script>
+  <script src="sommer-geschichte.js?v=7" defer></script>
   <script src="kreuzwortraetsel.js?v=3" defer></script>
 </head>
 <body class="summer-page">
@@ -65,7 +67,7 @@
       <div class="summer-content">
         <h1 id="summer-title">Sommer in der Eiche</h1>
         <section id="crossword" aria-labelledby="crossword-title">
-          <h2 id="crossword-title">Kreuzworträtsel</h2>
+          <h2 id="crossword-title" tabindex="-1">Kreuzworträtsel</h2>
           <div class="crossword-progress">
             <progress id="progress" max="7" value="0" aria-label="Gefundene Wörter"></progress>
             <span id="count"></span>

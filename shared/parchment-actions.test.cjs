@@ -131,6 +131,48 @@ async function checkAppInfo(page, description) {
   assert.deepEqual(await page.evaluate(() => history.state), historyState, description);
 }
 
+async function checkOakPageTurns(context) {
+  const page = await context.newPage();
+  try {
+    for (let section = 1; section <= 7; section++) {
+      await page.emulateMedia({reducedMotion: 'no-preference'});
+      await page.goto(base + 'die-eiche/abschnitt-' + section + '/?neu=1');
+      const next = page.locator(section === 2 ? '#showQuestion' : section === 7 ? '#summer-next' : '#next');
+      const back = page.locator(section === 7 ? '#summer-back' : '#back');
+      const counter = page.locator(section === 7 ? '#summer-counter' : '#counter');
+      const title = await counter.textContent();
+      const layer = page.locator('.turn-layer');
+      await next.click();
+      await layer.locator('.turn-sheet').waitFor();
+      assert.ok(!await layer.evaluate(node => node.classList.contains('reverse')), 'Vorwärts in Abschnitt ' + section);
+      await layer.waitFor({state: 'detached'});
+      if (section === 2) assert.ok(await page.locator('#questionPanel').isVisible());
+      else assert.notEqual(await counter.textContent(), title);
+      await back.click();
+      await page.locator('.turn-layer.reverse .turn-sheet').waitFor();
+      await layer.waitFor({state: 'detached'});
+      assert.equal(await counter.textContent(), title);
+      if (section === 2) assert.ok(!await page.locator('#questionPanel').isVisible());
+    }
+
+    await page.evaluate(() => EicheProgress.save(7, {step: 7}));
+    await page.reload();
+    await page.locator('#summer-next').click();
+    await page.locator('.turn-layer .turn-sheet').waitFor();
+    await page.locator('#crossword-title').waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'crossword-title');
+    await page.locator('.turn-layer').waitFor({state: 'detached'});
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await page.locator('#summer-back').click();
+    assert.equal(await page.locator('.turn-layer').count(), 0);
+    assert.ok(await page.locator('#summer-screen').isVisible());
+    console.log('PASS: Umblättern vorwärts und rückwärts in allen sieben Eichenabschnitten, Kreuzworträtsel und reduzierte Bewegung.');
+  } finally {
+    await page.evaluate(() => EicheProgress.reset()).catch(() => {});
+    await page.close();
+  }
+}
+
 (async () => {
   let browser;
   try {
@@ -163,6 +205,7 @@ async function checkAppInfo(page, description) {
     const welcome = await checkStoryEntrances(page);
     console.log('PASS: Spielauswahl, beide Begrüßungsseiten und erste Abschnitte erreichbar.');
     if (!live) {
+      await checkOakPageTurns(context);
       await checkSpring(context, base);
       await checkSummer(context, base);
     }
