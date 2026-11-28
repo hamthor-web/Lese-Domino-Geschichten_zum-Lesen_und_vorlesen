@@ -168,6 +168,7 @@ module.exports = async function checkSummer(context, base) {
     await page.getByRole('heading', {name: 'Kreuzworträtsel', exact: true}).waitFor();
     await clues.first().waitFor();
     assert.match(await count.innerText(), /^0 von 7/);
+    assert.ok(!await next.isVisible());
     assert.equal(await page.locator('.marker, .reward, #clues img').count(), 0);
 
     await page.evaluate(() => {
@@ -251,6 +252,18 @@ module.exports = async function checkSummer(context, base) {
     await page.getByRole('status').filter({hasText: 'alle sieben Wörter gefunden'}).waitFor();
     await page.reload();
     assert.equal(await page.locator('.marker:visible').count(), 7);
+
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await next.click();
+    await page.getByRole('heading', {name: 'Was passiert wohl als nächstes?'}).waitFor();
+    await page.getByRole('heading', {name: 'Herbst', exact: true}).waitFor();
+    assert.ok(await page.locator('#summer-book-still').isVisible());
+    assert.ok(!await next.isVisible());
+    await page.reload();
+    await page.getByRole('heading', {name: 'Herbst', exact: true}).waitFor();
+    await page.locator('#summer-back').click();
+    assert.match(await count.innerText(), /^7 von 7/);
+    assert.ok(await next.isVisible());
 
     const replayMenu = page.getByText('Anderen Abschnitt', {exact: false}).first();
     await replayMenu.click();
