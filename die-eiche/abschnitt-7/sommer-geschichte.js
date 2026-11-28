@@ -166,9 +166,11 @@ const summerStory = (() => {
     bank.setAttribute('role', 'group');
     bank.setAttribute('aria-label', 'Tiere');
     screen.append(bank);
-    const note = status();
+    const complete = () => placed.size === Object.keys(animals).length;
+    const completionFeedback = () => EicheFeedback.praise() + ' Alle Tiere aus dem Text haben ihren Platz gefunden.';
+    const note = status(complete() ? completionFeedback() : '');
     function update() {
-      next.disabled = placed.size !== Object.keys(animals).length;
+      next.disabled = !complete();
       for (const item of bank.children) {
         item.disabled = placed.has(item.dataset.animal);
         item.setAttribute('aria-pressed', String(selected === item.dataset.animal));
@@ -220,8 +222,7 @@ const summerStory = (() => {
         selected = null;
         showAnimal(id);
         update();
-        note.textContent = placed.size === Object.keys(animals).length
-          ? 'Alle Tiere aus dem Text haben ihren Platz gefunden.' : animal.name + ' · ' + animal.place;
+        note.textContent = complete() ? completionFeedback() : animal.name + ' · ' + animal.place;
         save();
         if (restoreFocus) (next.disabled ? bank.querySelector('button:not(:disabled)') : next).focus();
       };

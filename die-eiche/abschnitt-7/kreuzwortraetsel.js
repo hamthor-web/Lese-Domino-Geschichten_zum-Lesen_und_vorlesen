@@ -174,7 +174,10 @@ function enterLetter(cell) {
   }
   if (found) {
     renderProgress();
-    if (solved.size === words.length) EicheProgress.complete(section);
+    if (solved.size === words.length) {
+      EicheProgress.complete(section);
+      feedback.textContent = EicheFeedback.praise() + ' Du hast alle sieben Wörter gefunden.';
+    }
     void playRewards();
   }
 }
@@ -230,7 +233,7 @@ async function playRewards() {
       image.className = 'reward';
       image.alt = '';
       image.src = word.imageUrl;
-      feedback.textContent = word.answer + ' ist richtig!';
+      if (solved.size < words.length) feedback.textContent = word.answer + ' ist richtig!';
       document.body.append(image);
       await presentReward(image, marker);
       image.remove();
@@ -238,7 +241,6 @@ async function playRewards() {
     marker.style.visibility = '';
   }
   showingReward = false;
-  if (solved.size === words.length) feedback.textContent = 'Wunderbar! Du hast alle sieben Wörter gefunden.';
 }
 
 for (const word of words) {
@@ -246,7 +248,7 @@ for (const word of words) {
 }
 if (solved.size === words.length) {
   EicheProgress.complete(section);
-  feedback.textContent = 'Wunderbar! Du hast alle sieben Wörter gefunden.';
+  feedback.textContent = EicheFeedback.praise() + ' Du hast alle sieben Wörter gefunden.';
 }
 select(selected);
 renderProgress();

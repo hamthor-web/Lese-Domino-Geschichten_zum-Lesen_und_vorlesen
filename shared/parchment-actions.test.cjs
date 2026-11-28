@@ -131,6 +131,76 @@ async function checkAppInfo(page, description) {
   assert.deepEqual(await page.evaluate(() => history.state), historyState, description);
 }
 
+async function checkOakOrderingFeedback(context) {
+  const page = await context.newPage();
+  const praise = /^(Richtig|Passt alles|Klasse|Gut gemacht|Toll|Prima)!$/;
+  const next = page.locator('#next');
+  const feedback = page.locator('#feedback');
+  try {
+    async function resume(section, checkpoint) {
+      await page.goto(base + 'die-eiche/abschnitt-' + section + '/?neu=1');
+      await page.evaluate(({section, checkpoint}) => EicheProgress.save(section, checkpoint), {section, checkpoint});
+      await page.reload();
+    }
+
+    const checkSentence = page.getByRole('button', {name: 'Satz prüfen'});
+    const domino = page.locator('#domino button');
+    await resume(3, {step: 2, joined: []});
+    await domino.nth(1).click();
+    assert.ok(!await checkSentence.isVisible());
+    await domino.nth(0).click();
+    await domino.nth(2).click();
+    await checkSentence.click();
+    assert.match(await feedback.textContent(), /Passt das so/);
+    assert.ok(await next.isDisabled());
+    await page.locator('#slots button').nth(1).click();
+    await page.locator('#slots button').nth(1).click();
+    await domino.nth(2).click();
+    await domino.nth(0).click();
+    assert.ok(!await checkSentence.isVisible());
+    assert.match(await feedback.textContent(), praise);
+    assert.ok(await next.isEnabled());
+
+    const check = page.locator('[data-check]');
+    const slot = index => page.locator('[data-slot="' + index + '"]');
+    async function place(card, index) {
+      await page.locator('[data-word="' + card + '"]').click();
+      await slot(index).click();
+    }
+
+    await resume(4, {page: 'order', order: [2, 1, null]});
+    assert.ok(!await check.isVisible());
+    await place(0, 2);
+    await check.click();
+    assert.match(await feedback.textContent(), /Was passiert zuerst/);
+    assert.ok(await next.isDisabled());
+    await slot(2).dragTo(slot(0));
+    assert.ok(!await check.isVisible());
+    assert.match(await feedback.textContent(), praise);
+    assert.ok(await next.isEnabled());
+    await page.reload();
+    assert.ok(await next.isEnabled());
+    assert.match(await feedback.textContent(), praise);
+
+    // Ein korrekter alter Spielstand kann noch als ungeprüft gespeichert sein.
+    await resume(4, {page: 'pairs', pairs: [7, 6, 4, 5, 2, 3, 1, 0], pairsSolved: false});
+    assert.ok(!await check.isVisible());
+    assert.match(await feedback.textContent(), praise);
+    assert.ok(await next.isEnabled());
+    await slot(7).click();
+    assert.ok(!await check.isVisible());
+    assert.ok(await next.isDisabled());
+    await place(0, 7);
+    assert.ok(!await check.isVisible());
+    assert.match(await feedback.textContent(), praise);
+    assert.ok(await next.isEnabled());
+    console.log('PASS: Richtige Sätze und Wortpaare erhalten sofort Lob. Prüfen erscheint bei voller falscher Belegung.');
+  } finally {
+    await page.evaluate(() => EicheProgress.reset()).catch(() => {});
+    await page.close();
+  }
+}
+
 async function checkOakPageTurns(context) {
   const page = await context.newPage();
   try {
@@ -206,6 +276,7 @@ async function checkOakPageTurns(context) {
     console.log('PASS: Spielauswahl, beide Begrüßungsseiten und erste Abschnitte erreichbar.');
     if (!live) {
       await checkOakPageTurns(context);
+      await checkOakOrderingFeedback(context);
       await checkSpring(context, base);
       await checkSummer(context, base);
     }

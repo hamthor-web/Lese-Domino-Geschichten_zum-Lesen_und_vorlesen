@@ -116,7 +116,7 @@ function drawExercise() {
   }
   for (const [first, second] of state.pairs) showJoinedWord(first, second);
   if (state.nonsenseWord) showNonsense();
-  if (exerciseComplete()) announce('Du hast alle Wörter sortiert.');
+  if (exerciseComplete()) announce(EicheFeedback.praise() + ' Du hast alle Wörter sortiert.');
   next.disabled = !exerciseComplete();
 }
 
@@ -206,7 +206,7 @@ function combine(first, second, keyboard = false) {
     showNonsense();
     save();
     next.disabled = !exerciseComplete();
-    announce(exerciseComplete() ? 'Du hast alle Wörter sortiert.' : '');
+    announce(exerciseComplete() ? EicheFeedback.praise() + ' Du hast alle Wörter sortiert.' : '');
     byId('nonsenseResult').querySelector('figcaption').focus();
     return;
   }
@@ -221,7 +221,7 @@ function combine(first, second, keyboard = false) {
   const joined = showJoinedWord(first, second);
   joined.classList.add('just-joined');
   if (keyboard) joined.focus();
-  announce(pair.word + ' ist richtig!' + (exerciseComplete() ? ' Du hast alle Wörter sortiert.' : ''));
+  announce(exerciseComplete() ? EicheFeedback.praise() + ' Du hast alle Wörter sortiert.' : pair.word + ' ist richtig!');
   save();
   next.disabled = !exerciseComplete();
 }
