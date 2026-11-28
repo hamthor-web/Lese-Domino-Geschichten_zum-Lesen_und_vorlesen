@@ -231,6 +231,14 @@ module.exports = async function checkSummer(context, base) {
       await page.setViewportSize({width, height});
       const board = await page.locator('#grid').boundingBox();
       const scene = await page.locator('.summer-scene').boundingBox();
+      const questionList = await page.locator('#clues').boundingBox();
+      const selectedClue = page.locator('#clues [aria-pressed="true"]');
+      assert.equal(await selectedClue.evaluate(clue => getComputedStyle(clue).backgroundColor), 'rgb(220, 232, 179)');
+      assert.equal(await clues.first().evaluate(clue => getComputedStyle(clue).fontWeight), '700');
+      if (width > height) {
+        assert.ok(questionList.x - scene.x >= width * .285);
+        assert.ok(questionList.x + questionList.width <= board.x);
+      }
       assert.ok(board.x >= scene.x && board.x + board.width <= scene.x + scene.width);
       assert.ok(board.y >= scene.y && board.y + board.height <= scene.y + scene.height);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
