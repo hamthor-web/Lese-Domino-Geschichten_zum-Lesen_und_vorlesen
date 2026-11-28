@@ -19,6 +19,8 @@ Stand 28.11.2026. Gilt für neue und überarbeitete Eichenabschnitte. Der freige
 
 Zusammengehörige Antwortbuttons nach der längsten Beschriftung ausrichten. Für lange Texte Umbruch vorsehen, damit der Text vollständig in der Mitte des Rahmens bleibt. Proportionen der Rahmen und Grafiken erhalten.
 
+Lege- und Zuordnungsaufgaben geben bei richtiger Lösung sofort ein zufällig ausgewähltes kurzes Lob. Bei Aufgaben mit Prüfschaltfläche erscheint „Prüfen“ erst bei vollständig belegten Feldern mit einer falschen Lösung. Ein Tipp hilft beim Korrigieren. Bei richtiger Lösung ist „Weiter“ sofort verfügbar.
+
 ## Abschnittswahl und Spielstand
 
 - Innerhalb aller sieben Abschnitte verwenden die Seitenwechsel die gemeinsame Papier-Umblätteranimation mit Blätterton. „Zurück“ blättert spiegelbildlich. Ist reduzierte Bewegung eingestellt, wechselt der Seiteninhalt unmittelbar.

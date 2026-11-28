@@ -65,7 +65,7 @@ const sequence = ['read1', 'ice', 'winter', 'read2', 'pairs', 'read3', 'order', 
 const section = 4;
 const fresh = () => ({
   page: 'read1', ice: false, winterVisited: false, winter: [], pairs: Array(8).fill(null),
-  order: Array(3).fill(null), pairsSolved: false, orderSolved: false, odd: false, filmStarted: false
+  order: Array(3).fill(null), odd: false, filmStarted: false
 });
 
 let state = fresh();
@@ -88,7 +88,6 @@ function restore() {
       placed.add(index);
       return index;
     });
-    state[name + 'Solved'] = saved[name + 'Solved'] === true && isSolved(name);
   }
   state.page = saved.page === 'winter' && !state.winterVisited ? 'ice' : saved.page;
 }
@@ -267,7 +266,7 @@ function drawExercise(name, focusSelector) {
   const {items, bank, title} = exercises[name];
   const slots = state[name];
   const pairs = name === 'pairs';
-  const solved = state[name + 'Solved'];
+  const solved = isSolved(name);
   const buildSlot = (word, index) => {
     const label = pairs
       ? 'Dominostein ' + (Math.floor(index / 2) + 1) + ', ' + (index % 2 ? 'rechtes' : 'linkes') + ' Feld'
@@ -284,16 +283,16 @@ function drawExercise(name, focusSelector) {
     : '<div class="order">' + fields.join('') + '</div>';
   const direction = pairs ? 'Lege passende Wörter auf denselben Dominostein.'
     : 'Ziehe die Sätze in die Reihenfolge der Geschichte.';
-  const refrain = pairs ? 'Wörter prüfen' : 'Reihenfolge prüfen';
+  const checkLabel = pairs ? 'Wörter prüfen' : 'Reihenfolge prüfen';
   const bankStyle = pairs ? 'word-bank' : 'word-bank order-bank';
   screen.innerHTML = paper(title, '<p>' + direction + ' Du kannst auch erst die Karte und dann das Feld antippen.</p>') +
     '<div class="practice"><div class="' + bankStyle + '" role="group" aria-label="Karten">' + bank.filter(word => !slots.includes(word)).map(word =>
       '<button type="button" class="game-button word" data-word="' + word + '" aria-pressed="' + (selected === word) + '">' + items[word] + '</button>'
     ).join('') + '</div>' + target +
-    '<button type="button" class="game-button check" data-check' + (slots.includes(null) || solved ? ' hidden' : '') + '>' + refrain + '</button>' +
+    '<button type="button" class="game-button check" data-check' + (slots.includes(null) || solved ? ' hidden' : '') + '>' + checkLabel + '</button>' +
     '<p class="feedback" id="feedback" role="status"></p></div>';
   next.disabled = !solved;
-  if (solved) status(pairs ? 'Genau! Alle Wortpaare passen zusammen.' : 'Genau! So geht die Geschichte der Reihe nach.');
+  if (solved) status(EicheFeedback.praise());
   if (focusSelector) screen.querySelector(focusSelector)?.focus({preventScroll: true});
 }
 
@@ -307,22 +306,14 @@ function moveWord(word, index) {
 
 function updateSlots(focusSelector) {
   selected = null;
-  state[state.page + 'Solved'] = false;
   save();
   drawExercise(state.page, focusSelector);
 }
 
 function checkExercise() {
-  const name = state.page;
-  if (!isSolved(name)) {
-    status(name === 'pairs' ? 'Schau dir die Wortpaare noch einmal an. Du kannst die Karten umlegen.'
-      : 'Lies die Sätze noch einmal. Was passiert zuerst?');
-    return;
-  }
-  state[name + 'Solved'] = true;
-  save();
-  drawExercise(name);
-  next.focus({preventScroll: true});
+  status(state.page === 'pairs'
+    ? 'Schau dir die Wortpaare noch einmal an. Du kannst die Karten umlegen.'
+    : 'Lies die Sätze noch einmal. Was passiert zuerst?');
 }
 
 screen.addEventListener('click', event => {

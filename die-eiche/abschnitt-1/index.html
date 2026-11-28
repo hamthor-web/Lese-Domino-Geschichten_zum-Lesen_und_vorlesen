@@ -242,6 +242,7 @@ body:has(#dreamCinema[open]) { overflow: hidden }
 </dialog>
 <script src="../spielstand.js?v=7"></script>
 <script src="../page-turn.js"></script>
+<script src="../aufgaben-feedback.js"></script>
 <script>
 const videos = {
   "dream": "../../assets/die-eiche/abschnitt-1/eiche-winter.mp4",
@@ -261,7 +262,6 @@ const originalText = "Die Eiche\nAn dem kleinen, klaren See vor den Toren der St
 const discover = [['roots','Wurzeln'],['lake','See'],['branches','Äste']];
 const dreams = [['socks','Die Eiche trägt Wollsocken.'],['banana','An den Ästen wachsen Bananen.'],['dream','Sie träumt von früher.']];
 const words = [['blumen','EMULBN'],['weizen','NEZIEW'],['blitze','TZEILB']];
-const praise = 'Klasse, gleich beim ersten Mal das richtige Wort gefunden!';
 const $ = id => document.getElementById(id);
 const clip = $('clip');
 const introStill = new Image();
@@ -571,7 +571,7 @@ function puzzle() {
         if (playing) return;
         const from = slot.getBoundingClientRect();
         entry.indices[index] = null;
-        if (!solved) wordFeedback = '';
+        wordFeedback = '';
         puzzle();
         const tile = activity.querySelectorAll('.cloud')[i].querySelectorAll('.tile')[placed];
         const to = tile.getBoundingClientRect();
@@ -623,6 +623,7 @@ async function addLetter(i,index) {
   if (empty === -1 || entry.solved || entry.indices.includes(index)) return;
   entry.indices[empty] = index;
   if (entry.indices.includes(null)) {
+    wordFeedback = '';
     puzzle();
     focusTile(i);
     return;
@@ -633,11 +634,11 @@ async function addLetter(i,index) {
     activity.querySelectorAll('.cloud')[i].querySelector('.slot')?.focus({preventScroll:true});
     return;
   }
-  const first = arrangements.every(item => !item.solved);
   const animation = play(word);
   entry.solved = true;
-  if (i === 2) wordFeedback = first ? praise : 'Die Äste sehen aus wie Blitze.';
-  else if (!arrangements[2].solved) wordFeedback = 'Versuch es noch einmal.';
+  if (i === 2) wordFeedback = EicheFeedback.praise() + ' Die Äste sehen aus wie Blitze.';
+  else if (arrangements[2].solved) wordFeedback = EicheFeedback.praise();
+  else wordFeedback = 'Das Wort ist richtig gelegt. Passt es auch zu den Ästen?';
   puzzle();
   await animation;
   navState();
