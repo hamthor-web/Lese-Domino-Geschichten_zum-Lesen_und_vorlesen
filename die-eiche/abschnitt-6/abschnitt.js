@@ -285,6 +285,7 @@ function drawBook() {
 
   function revealTitle() {
     if (!clip.isConnected || clip.hidden) return;
+    EicheProgress.complete(section);
     clip.hidden = true;
     controls.hidden = true;
     byId('bookStill').hidden = false;
@@ -321,7 +322,6 @@ function render() {
   } else if (page === 1) drawExercise();
   else if (page === 2) drawOriginal();
   else {
-    EicheProgress.complete(section);
     drawBook();
   }
 }

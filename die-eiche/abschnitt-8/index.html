@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Die Eiche · Herbst</title>
+<link rel="stylesheet" href="../page-turn.css">
+<style>
+@font-face{font-family:Andika;src:url('../../vorschau-einfuehrung/assets/fonts/Andika-Regular.ttf') format('truetype');font-display:swap}
+@font-face{font-family:Andika;src:url('../../vorschau-einfuehrung/assets/fonts/Andika-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{--letters:1;--board:100%;--ink:#382719;--green:#edf2ed}
+body{margin:0;background:var(--green);color:#293a2b;font:18px/1.48 Verdana,Arial,sans-serif}
+main{max-width:1420px;margin:auto;padding:clamp(12px,2vw,24px)}
+button,summary{font:inherit;cursor:pointer;color:var(--ink)}
+button:focus-visible,summary:focus-visible{outline:3px solid #1c63a2;outline-offset:3px}
+.topbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
+.brand{font-size:1rem}.brand strong{display:block;font-size:1.32rem}
+.info-button{width:48px;min-height:48px;border:2px solid #8c4829;border-radius:50%;background:#fae4bd;font-weight:700}
+.head-actions{display:flex;gap:.55rem;align-items:center;grid-column:3;grid-row:1}
+.game-selection{display:inline-grid;place-items:center;min-height:44px;padding:.3rem .65rem;border:1px solid #795b44;border-radius:.65rem;background:#fff5e3;color:#402817;font:700 .875rem/1.25 system-ui,sans-serif;text-decoration:none}
+.settings-button{grid-column:2;grid-row:1;width:min(270px,100%);aspect-ratio:6/1;min-height:44px;padding:.1rem .8rem .1rem 3.5rem;border:0;color:#382719;font-weight:700}
+.settings{display:flex;flex-wrap:wrap;gap:10px 22px;padding-block:.5rem}.settings label{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}.settings input{accent-color:#865129;min-height:36px}
+.scene-menu{width:min(100%,21rem);margin-block:.6rem}.scene-menu summary{list-style:none}.scene-menu summary::-webkit-details-marker{display:none}.scene-choices{display:grid;gap:.35rem;margin-top:.35rem}.scene-choices a{display:grid;place-items:center;text-decoration:none;color:var(--ink)}
+h1{font-size:calc(clamp(1.45rem,3vw,2.1rem)*var(--letters));margin:.55rem 0}h2{font-size:calc(1.35rem*var(--letters));line-height:1.28;margin:0 0 .45rem}
+.layout{display:grid;gap:clamp(12px,2vw,24px);align-items:start}.visual{width:min(var(--board),100%);margin:0 auto;max-width:45rem;position:relative}.visual img,.visual video{display:block;width:100%;height:auto;border-radius:16px;box-shadow:0 5px 14px #4e39242b}.visual video{background:#302217}.visual .film-controls{display:flex;justify-content:center;gap:.35rem;margin:.45rem auto 0}
+.story-card{position:relative;width:100%;aspect-ratio:1491/1055;min-height:300px;background:url('../../assets/die-eiche/abschnitt-8/herbst-84dfcb9161.webp') center/100% 100% no-repeat;color:var(--ink);padding:10% 10%;overflow-wrap:anywhere}.story-card p{font-size:calc(clamp(1.15rem,2.05vw,1.45rem)*var(--letters));line-height:1.58;margin:.45em 0}.story-card p:first-of-type{margin-top:0}.story-card .prompt{font-weight:700}.small-note{font-size:calc(.96rem*var(--letters));color:#4b473c}
+.game-button{position:relative;isolation:isolate;display:inline-grid;place-items:center;text-align:center;min-width:150px;min-height:58px;aspect-ratio:2.75;padding:.55rem 1.2rem;border:0;border-radius:0;background-color:#f1dfbc;color:var(--ink);font-size:calc(1rem*var(--letters));font-weight:700;line-height:1.2;text-wrap:balance;overflow-wrap:anywhere}
+.game-button::before{content:"";position:absolute;z-index:-1;inset:0;background:url('../../assets/die-eiche/abschnitt-8/herbst-dd92cecb05.webp') center 46%/100% auto no-repeat;mix-blend-mode:screen;pointer-events:none}
+.game-button:disabled{opacity:.55;cursor:default}.scene-menu summary,.scene-choices a{width:100%;min-height:62px}
+.film-controls .game-button{min-height:48px}.story-controls{display:flex;justify-content:center;gap:.4rem;margin-top:.6rem}.story-controls button{min-width:52px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:.5rem}.choices .game-button{width:100%;min-height:70px}.choices button[aria-pressed="true"]{color:#1f5626}
+.task-stack{display:grid;gap:.5rem}.sentence-option{width:100%;text-align:left;justify-content:start;padding:.55rem 1.2rem}.sentence-option[aria-pressed="true"]{color:#1f5626}
+.word-row{margin:.7rem 0 1rem;padding:.65rem .65rem .75rem;border:1px solid #bba17a;border-radius:14px;background:#fff8e9}.word-prompt{font-size:calc(1.13rem*var(--letters));font-weight:700;margin-bottom:.45rem}
+.char-strip{display:flex;flex-wrap:wrap;align-items:center;gap:1px;min-height:50px;padding:.45rem .4rem;border-radius:9px;background:#fffdf7;font-size:calc(1.25rem*var(--letters));font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.char{white-space:pre}.gap-mark{position:relative;display:inline-grid;place-items:center;width:.22em;min-width:8px;height:1.8em;border-radius:8px;color:transparent}.gap-mark.active{width:1.15em;min-width:1.15em;background:#f5d08d;color:#65431e;font-size:.66em}.gap-mark.set{width:.45em;min-width:.45em;color:transparent}.gap-mark.active.set{width:1.15em;min-width:1.15em}
+.cursor-caption{display:block;margin:.25rem 0;font-size:.92rem}.word-cursor{display:block;width:100%;height:44px;touch-action:pan-x;accent-color:#9b5d2d}.word-cursor::-webkit-slider-thumb{width:42px;height:42px}.word-cursor::-moz-range-thumb{width:42px;height:42px;border:0;border-radius:50%;background:#9b5d2d;box-shadow:0 1px 4px #56351e}.separator-action{display:grid;width:min(100%,260px);min-height:58px;margin:.35rem auto 0}
+.rhyme-bank{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin-top:.65rem}.rhyme-card{position:relative;isolation:isolate;display:grid;place-items:center;min-height:80px;aspect-ratio:2.75;padding:.65rem 1.2rem;border:0;background-color:#f1dfbc;color:var(--ink);text-align:center;font-size:calc(.98rem*var(--letters));font-weight:700;line-height:1.2}.rhyme-card::before{content:"";position:absolute;z-index:-1;inset:0;background:url('../../assets/die-eiche/abschnitt-8/herbst-dd92cecb05.webp') center 46%/100% auto no-repeat;mix-blend-mode:screen;pointer-events:none}.rhyme-card.selected{outline:3px solid #4e753d;outline-offset:-5px}.pair-list{display:grid;gap:.35rem;margin-top:.55rem}.pair-row{display:grid;grid-template-columns:1fr 1fr;gap:.35rem}.pair-row span{padding:.35rem .5rem;border-radius:10px;background:#edf3e7;border:1px solid #93ab82;font-size:.9em}
+.feedback{min-height:1.5em;color:#28502c;font-weight:700;margin-top:.55rem}.feedback:empty{display:none}
+nav.page-nav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.3rem;margin-top:.9rem}.page-nav .game-button{width:min(100%,215px)}#back{justify-self:start}#next{justify-self:end}.counter{font-size:.95rem;white-space:nowrap}
+@media(min-width:820px){.layout{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.layout.intro{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}}
+@media(max-width:620px){.topbar{grid-template-columns:minmax(0,1fr) auto}.head-actions{grid-column:2;grid-row:1}.settings-button{grid-area:2/1/3/-1;justify-self:start}.visual{max-width:min(var(--board),42svh)}.rhyme-bank{grid-template-columns:1fr}.story-card{min-height:0;aspect-ratio:auto;padding:16% 10%}.choices{grid-template-columns:1fr}.game-button{min-width:140px}.word-row{padding:.5rem}.cursor-caption{font-size:.88rem}}
+@media(max-width:370px){.game-selection{font-size:.75rem}.settings-button{width:min(255px,100%)}}
+
+/* Herbst-Vorschau: Lesefläche, Aufgaben und Navigation klar voneinander trennen. */
+.story-card{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:clamp(350px,42vw,590px);height:auto;aspect-ratio:auto;padding:13% 15%;text-align:center;background-size:100% 100%;overflow:visible}
+.story-card h2,.story-card p{max-width:42rem}
+.story-card .story-controls{width:100%;display:flex;justify-content:center;margin-top:.7rem}
+.story-card p:first-of-type{margin-top:.35em}
+.game-button,.rhyme-card{position:relative;isolation:auto;min-width:0;min-height:54px;aspect-ratio:auto;padding:.65rem 1rem;border:2px solid #8d633d;border-radius:14px;background:#fff3d7;color:#382719;box-shadow:0 3px 0 #8d633d55;font-weight:700;mix-blend-mode:normal}
+.game-button::before,.rhyme-card::before{content:none}
+.game-button:hover:not(:disabled),.rhyme-card:hover{background-color:transparent}
+.game-button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #8d633d55}
+.game-button:disabled{opacity:.48;box-shadow:none}
+.settings-button{position:relative;z-index:1;isolation:auto;pointer-events:auto;mix-blend-mode:normal;background:#fff3d7;border:2px solid #8d633d;border-radius:14px;padding:.35rem .8rem;color:#382719;box-shadow:0 3px 0 #8d633d55}
+.settings{position:relative;z-index:2;align-items:center;background:#fffaf0;border-radius:12px;padding:.6rem .8rem}
+.settings input{width:min(250px,55vw);accent-color:#76502b;touch-action:pan-x}
+.reading-column{display:flex;flex-direction:column;gap:.55rem;min-width:0}
+.reading-column .story-card{width:100%}
+.answer-area{display:grid;gap:.5rem}
+.answer-area .choices{margin:0}
+.answer-area .small-note{margin:.1rem 0}
+.task-stack{gap:.6rem}
+.word-row[hidden]{display:none!important}
+.word-row{overflow:visible}
+.word-cursor{margin:.25rem 0 .15rem;touch-action:pan-x;cursor:pointer}
+.gap-mark.active{background:#ffe2a8;box-shadow:0 0 0 2px #9b5d2d;color:#65431e}
+.gap-mark.set{width:.72em;min-width:.72em;height:1.5em;margin-inline:.1em;border-left:3px solid #2e743e;border-radius:3px;background:#d8efd3;box-shadow:0 0 0 1px #6b9b5e}
+.gap-mark.active.set{width:1.15em;min-width:1.15em}
+.sentence-result{min-height:2em;margin:.35rem 0;padding:.45rem .65rem;border:1px solid #b9a27c;border-radius:9px;background:#fffdf7;font-weight:700;text-align:center}
+.sentence-result:empty{display:none}
+.sentence-check{display:grid;width:min(100%,260px);margin:.35rem auto 0}
+.sentence-check[hidden]{display:none!important}
+.sentence-option[aria-pressed="true"]{background-color:transparent;border-color:#4f7f42}
+.back-actions{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap}
+.page-nav .back-actions .game-button{width:auto}
+.page-nav #replaySection{max-width:220px}
+@media(max-width:620px){.story-card{min-height:300px;padding:17% 13%}.page-nav{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.back-actions{gap:.25rem}.back-actions .game-button{font-size:.86rem;padding:.55rem .6rem}.page-nav #replaySection{max-width:170px}.settings input{width:min(220px,55vw)}}
+
+main{max-width:930px}.layout{align-items:start}.layout.exercise{grid-template-columns:minmax(0,1fr)}.layout.exercise .visual{max-width:100%}
+@media(min-width:820px){.layout:not(.intro):not(.exercise){grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}}
+.story-card{min-height:0;padding:13% 12%;text-align:left;align-items:stretch}.story-card p{margin:0;font-size:calc(1.05rem * var(--letters))}.activity{text-align:center}.activity h2{margin:.3em 0;font-size:1.15em}
+.game-button,.rhyme-card{border:0;border-radius:0;background:transparent url(../../assets/die-eiche/abschnitt-8/herbst-2d64e94fec.webp) center/100% 100% no-repeat;box-shadow:none;padding:.7em 15%;line-height:1.2;min-height:48px}
+.game-button:hover:not(:disabled),.rhyme-card:hover,.sentence-option[aria-pressed="true"]{background-color:transparent}.game-button:active:not(:disabled){box-shadow:none}.game-button[aria-pressed="true"],.rhyme-card.selected{outline:2px solid #4e753d;outline-offset:2px}
+.page-nav .game-button,.scene-menu .game-button,.film-controls .game-button,.story-controls .game-button,.word-row .game-button{padding-inline:1.35em}.page-nav .game-button{width:min(100%,150px)}.scene-menu summary{width:min(100%,215px)}
+.settings-button{background:transparent url(../../assets/die-eiche/abschnitt-8/herbst-4aa2258b65.webp) center/contain no-repeat;border:0;border-radius:0;box-shadow:none;padding:.2rem .6rem .2rem 2rem;width:min(210px,100%)}
+.film-controls{flex-wrap:wrap}.word-row{max-width:46rem;margin:.5rem auto}.split-line{display:flex;justify-content:center;flex-wrap:wrap;padding:.5rem;background:#fffdf7;border-radius:8px}.split-unit{display:inline-grid;grid-template-rows:auto 44px;justify-items:center;min-width:0;font-size:calc(1.1rem * var(--letters))}
+.cut-target{position:relative;width:26px;min-height:44px;padding:0;border:0;background:transparent;color:#76502b;font-size:1rem;margin-inline:0}.cut-target[aria-pressed="true"]{color:#28502c;background:#dcefd7;border-radius:8px}.split-unit.cut{margin-right:.45em}.cut-target:focus-visible{z-index:1}.split-unit:last-child{margin-right:0}.sentence-result{overflow-wrap:anywhere}.word-row .sentence-check{width:auto;min-width:138px}
+footer{text-align:center;font-size:.75rem;margin-top:1rem}
+
+.settings-button{width:clamp(166px,24vw,220px);font-size:clamp(.72rem,1.6vw,1rem);white-space:nowrap;padding-inline:20% 4%;padding-inline:2rem .65rem}
+.scene-menu summary.game-button{width:min(100%,19rem);min-width:0;min-height:clamp(6.5rem,22vw,7.25rem);aspect-ratio:auto;padding:1.75rem clamp(1rem,5vw,2.75rem);font-size:calc(1rem * var(--letters));line-height:1.2}
+.scene-menu summary .button-label{display:block;min-width:0}
+.scene-menu summary .button-label span{display:block}
+.game-button:hover:not(:disabled),.rhyme-card:hover,.sentence-option[aria-pressed="true"]{background-color:transparent}
+.reading-column .story-card{padding:16% 14%;min-width:0}
+.story-controls{display:flex;flex-wrap:wrap;gap:.35rem}
+.split-unit{display:inline-flex;align-items:center;line-height:1.3}.split-unit.cut{margin-right:0}
+.cut-target{width:24px;min-height:44px;touch-action:manipulation}.split-unit.cut .cut-target{width:32px}
+.sentence-result{white-space:pre-wrap}
+
+.reading-column .story-card{display:block;min-height:0;box-sizing:border-box;background:none;border:clamp(21px,4vw,44px) solid transparent;border-image:url('../../assets/die-eiche/abschnitt-8/herbst-84dfcb9161.webp') 215 205 215 205 fill / 1 / 0 stretch;padding:clamp(9px,2vw,18px);overflow-wrap:anywhere;height:auto;aspect-ratio:auto}
+.reading-column .story-card p{max-width:none;margin:0;line-height:1.48}
+.reading-column .activity,.answer-area{min-width:0;overflow-wrap:anywhere}
+.answer-area .game-button{padding:1.25em 16%;overflow-wrap:anywhere}
+#info{width:min(92vw,560px);max-height:90svh;overflow:auto;border:2px solid #8c4829;border-radius:15px;background:#fff1d5;color:inherit}
+#info::backdrop{background:#0006}.info-links{display:grid;gap:.5rem;margin-bottom:1rem}
+
+.answer-area .choices,.rhyme-bank{grid-template-columns:minmax(0,1fr);gap:.65rem}
+.answer-area .choices .game-button,.rhyme-bank .rhyme-card{
+ width:100%;min-width:0;min-height:78px;height:auto;
+ padding:1.45rem max(15%,1.4rem);
+ font-size:calc(clamp(1.04rem,2.2vw,1.25rem)*var(--letters));
+ line-height:1.35;text-wrap:balance;overflow-wrap:anywhere;
+}
+.rhyme-bank .rhyme-card{max-width:37rem;justify-self:center}
+
+#sentence-step .task-stack{
+ width:max-content;max-width:100%;margin-inline:auto;
+ grid-template-columns:minmax(0,1fr);
+}
+#sentence-step .sentence-option{
+ width:100%;min-width:0;min-height:60px;
+ padding:.95em clamp(2rem,6vw,4rem);
+ line-height:1.3;overflow-wrap:anywhere;text-align:center;
+}
+
+#acorn-step .choices{
+ display:grid;width:max-content;max-width:100%;margin-inline:auto;
+ grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;
+}
+#acorn-step .choices .game-button{
+ width:100%;min-width:0;min-height:54px;padding:.7em 1.45em;
+ text-align:center;
+}
+@media(max-width:420px){
+ #acorn-step .choices{grid-template-columns:minmax(0,1fr)}
+}
+.transition-heading { text-align: center; margin-bottom: .6rem }
+.book-stage {
+  position: relative;
+  width: min(var(--board), 50svh, 34rem);
+  margin-inline: auto;
+  container-type: inline-size;
+  aspect-ratio: 712 / 714;
+}
+.book-stage > video, .book-stage > img { display: block; width: 100%; height: auto; border-radius: 14px }
+.book-title {
+  position: absolute; left: 78%; top: 57%; width: 22%;
+  transform: translate(-50%, -50%); margin: 0; text-align: center; color: #4e2e19;
+  font: italic 700 min(calc(3.05cqw * var(--letters)), 3.4cqw)/1.17 Georgia, "Palatino Linotype", serif;
+  animation: book-title-appear .35s ease-out;
+}
+.book-title span { display: block }
+.book-title img { display: block; width: 61%; height: auto; margin: .45em auto 0 }
+@keyframes book-title-appear { from { opacity: 0 } to { opacity: 1 } }
+
+#layout.book-transition { display: block }
+.book-notice { text-align: center }
+@media (prefers-reduced-motion: reduce) { .book-title { animation: none } }
+</style>
+</head>
+<body>
+<main>
+<header class="topbar">
+  <div class="brand"><strong>Die Eiche</strong>Geschichten zum Lesen und Vorlesen</div>
+  <button class="settings-button" id="settingsButton" type="button" aria-expanded="false" aria-controls="settings">Aa · Größe ändern</button>
+  <div class="head-actions"><a class="game-selection" href="../../">Zur Spielauswahl</a><button class="info-button" id="infoBtn" aria-haspopup="dialog" aria-controls="info" type="button" aria-label="Informationen und Kontakt">i</button></div>
+</header>
+<div class="settings" id="settings" hidden>
+  <label>Schriftgröße <input id="letters" type="range" min="100" max="150" step="5" value="100"><output id="lettersOut">100 %</output></label>
+  <label>Spielfeldgröße <input id="boardSize" type="range" min="75" max="100" step="5" value="100"><output id="boardOut">100 %</output></label>
+</div>
+<details class="scene-menu"><summary class="game-button"><span class="button-label"><span>Anderen Abschnitt</span> <span>noch einmal erleben</span></span></summary><div class="scene-choices"><a class="game-button" href="../abschnitt-1/?neu=1" data-replay-section="1" hidden>Die Eiche</a><a class="game-button" href="../abschnitt-2/?neu=1" data-replay-section="2" hidden>Spuren der Zeit</a><a class="game-button" href="../abschnitt-3/?neu=1" data-replay-section="3" hidden>Winterschlaf</a><a class="game-button" href="../abschnitt-4/?neu=1" data-replay-section="4" hidden>Erste warme Sonnenstrahlen</a><a class="game-button" href="../abschnitt-5/?neu=1" data-replay-section="5" hidden>Der Frühling beginnt</a><a class="game-button" href="../abschnitt-6/?neu=1" data-replay-section="6" hidden>Die Freude der Eiche</a><a class="game-button" href="../abschnitt-7/?neu=1" data-replay-section="7" hidden>Sommer</a><a class="game-button" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden>Herbst</a></div></details>
+<h1>Herbst</h1>
+<section class="layout intro" id="layout" aria-live="polite"></section>
+<nav class="page-nav" aria-label="Abschnittsseiten"><div class="back-actions"><button class="game-button" id="back" type="button">Zurück</button><button class="game-button" id="replaySection" type="button" hidden>Herbst noch einmal erleben</button></div><span class="counter" id="counter" aria-live="polite"></span><button class="game-button" id="next" type="button">Weiter</button></nav><footer>In deinem Tempo. Ohne Zeitdruck.</footer>
+</main><dialog id="info" aria-labelledby="infoTitle">
+  <h2 id="infoTitle">Informationen &amp; Kontakt</h2>
+  <p>Die Eiche · Heike Amthor</p>
+  <nav class="info-links" aria-label="Informationen zur App">
+    <a href="https://lesespiele.heike-amthor.de/impressum" target="_blank" rel="noopener">Impressum</a>
+    <a href="https://lesespiele.heike-amthor.de/datenschutz" target="_blank" rel="noopener">Datenschutz</a>
+    <a href="https://lesespiele.heike-amthor.de/" target="_blank" rel="noopener">Website der Entwicklerin</a>
+    <a href="mailto:lesespiele.heike.amthor@gmx.de">Nachricht an die Entwicklerin</a>
+  </nav>
+  <button class="game-button" id="infoClose" type="button" autofocus><span class="button-label">Schließen</span></button>
+</dialog>
+
+
+
+<template id="bookTransition">
+    <h2 class="transition-heading" id="stepTitle" tabindex="-1">Und wie geht es jetzt weiter?</h2>
+    <div class="book-stage">
+      <video id="bookClip" playsinline preload="metadata" width="712" height="714"
+        aria-label="Würstchen öffnet das Buch"
+        src="../../assets/die-eiche/abschnitt-2/buchoeffnen.mp4"></video>
+      <img id="bookStill" src="../../assets/die-eiche/abschnitt-2/buch-standbild.jpg"
+        alt="Würstchen hält ein geöffnetes Buch." width="712" height="714" hidden>
+      <h3 class="book-title" id="bookTitle" aria-live="polite" hidden>
+        <span>Veränderung</span>
+        <img src="../../assets/die-eiche/abschnitt-2/kringel.png" alt="">
+      </h3>
+    </div>
+    <p class="feedback book-notice" id="bookNotice" hidden>Hier geht die Geschichte bald weiter.</p>
+  </template>
+
+<script src="../spielstand.js?v=8"></script>
+<script src="../page-turn.js"></script>
+<script src="herbst.js"></script>
+
+</body>
+</html>

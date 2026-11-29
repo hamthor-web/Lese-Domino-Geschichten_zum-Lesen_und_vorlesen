@@ -1,5 +1,5 @@
 window.EicheProgress = (() => {
-  const sections = [1, 2, 3, 4, 5, 6, 7];
+  const sections = [1, 2, 3, 4, 5, 6, 7, 8];
   const prefix = 'die-eiche-checkpoint-v1-';
   const resetKey = 'die-eiche-reset-v1';
   const latestKey = 'die-eiche-last-section';
@@ -34,7 +34,7 @@ window.EicheProgress = (() => {
   function updateReplay() {
     for (const link of document.querySelectorAll('[data-replay-section]')) {
       const section = Number(link.dataset.replaySection);
-      link.hidden = !isComplete(section - 1) && !isComplete(section) && !read(section);
+      link.hidden = !isComplete(section);
     }
   }
   function complete(section) {
@@ -59,6 +59,7 @@ window.EicheProgress = (() => {
     }
     localStorage.removeItem(latestKey);
   }
+  addEventListener('DOMContentLoaded', updateReplay);
   addEventListener('eiche-complete', updateReplay);
   addEventListener('storage', updateReplay);
   addEventListener('pageshow', event => {

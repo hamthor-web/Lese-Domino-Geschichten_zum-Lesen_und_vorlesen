@@ -194,13 +194,14 @@ body:has(#dreamCinema[open]) { overflow: hidden }
 <details class="scene-menu" id="sceneMenu">
   <summary class="decor"><span class="button-label"><span>Anderen Abschnitt</span> <span>noch einmal erleben</span></span></summary>
   <p id="replayNote">Hier erscheinen die Abschnitte, sobald du ihre Aufgaben abgeschlossen hast.</p>
-  <a class="decor replay" id="replay" href="?neu=1" hidden><span class="button-label">Die Eiche</span></a>
-  <a class="decor replay" id="replaySecond" href="../abschnitt-2/?neu=1" hidden><span class="button-label">Spuren der Zeit</span></a>
-  <a class="decor replay" id="replayThird" href="../abschnitt-3/?neu=1" hidden><span class="button-label">Winterschlaf</span></a>
+  <a class="decor replay" id="replay" href="?neu=1" data-replay-section="1" hidden><span class="button-label">Die Eiche</span></a>
+  <a class="decor replay" id="replaySecond" href="../abschnitt-2/?neu=1" data-replay-section="2" hidden><span class="button-label">Spuren der Zeit</span></a>
+  <a class="decor replay" id="replayThird" href="../abschnitt-3/?neu=1" data-replay-section="3" hidden><span class="button-label">Winterschlaf</span></a>
   <a class="decor replay" href="../abschnitt-4/?neu=1" data-replay-section="4" hidden><span class="button-label">Erste warme Sonnenstrahlen</span></a>
   <a class="decor replay" href="../abschnitt-5/?neu=1" data-replay-section="5" hidden><span class="button-label">Der Frühling beginnt</span></a>
   <a class="decor replay" href="../abschnitt-6/?neu=1" data-replay-section="6" hidden><span class="button-label">Die Freude der Eiche</span></a>
   <a class="decor replay" href="../abschnitt-7/?neu=1" data-replay-section="7" hidden><span class="button-label">Sommer</span></a>
+  <a class="decor replay" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden><span class="button-label">Herbst</span></a>
 </details>
 <h1 id="sectionTitle" tabindex="-1">Die Eiche</h1>
 <div class="layout" id="layout">
@@ -241,7 +242,7 @@ body:has(#dreamCinema[open]) { overflow: hidden }
   </nav>
   <button class="decor replay info-close" id="infoClose" type="button" autofocus><span class="button-label">Schließen</span></button>
 </dialog>
-<script src="../spielstand.js?v=7"></script>
+<script src="../spielstand.js?v=8"></script>
 <script src="../page-turn.js"></script>
 <script src="../aufgaben-feedback.js"></script>
 <script>
@@ -281,13 +282,8 @@ let completed = false;
 let openedBook = false;
 const arrangements = words.map(() => ({indices: Array(6).fill(null), solved: false}));
 function updateReplay() {
-  const firstComplete = EicheProgress.isComplete(1);
-  const secondUnlocked = EicheProgress.secondUnlocked();
-  $('replay').hidden = !firstComplete;
-  $('replaySecond').hidden = !secondUnlocked;
-  $('replayThird').hidden = !EicheProgress.thirdUnlocked();
-  $('replayNote').textContent = firstComplete || secondUnlocked ? 'Wähle einen Abschnitt.' :
-    'Hier erscheinen die Abschnitte, sobald du sie freigespielt hast.';
+  $('replayNote').textContent = EicheProgress.latest() && [1,2,3,4,5,6,7,8].some(EicheProgress.isComplete)
+    ? 'Wähle einen Abschnitt.' : 'Hier erscheinen die Abschnitte, sobald du sie abgeschlossen hast.';
 }
 const winterImage = '../../assets/die-eiche/abschnitt-1/winter.png';
 $('winter').src = winterImage;
@@ -729,9 +725,10 @@ bookNextClip.src = '../../assets/die-eiche/abschnitt-1/weiter-knetanimation.webm
 bookNextClip.addEventListener('error', () => { bookNextClip.hidden = true; });
 
 async function openBook() {
+    const bookPlayed = await play('book', true);
+    if (step !== 7) return;
     EicheProgress.complete(1);
     updateReplay();
-    const bookPlayed = await play('book', true);
     openedBook = true;
     $('bookStill').hidden = bookPlayed;
     if (bookPlayed && !matchMedia('(prefers-reduced-motion: reduce)').matches) {

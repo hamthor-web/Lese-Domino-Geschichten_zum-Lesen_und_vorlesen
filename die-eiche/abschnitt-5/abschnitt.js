@@ -152,6 +152,7 @@ function drawBook() {
 
   function revealTitle() {
     if (!clip.isConnected || clip.hidden) return;
+    EicheProgress.complete(section);
     clip.hidden = true;
     controls.hidden = true;
     byId('bookStill').hidden = false;
@@ -199,7 +200,6 @@ function render() {
   else if (page === differencePage) drawDifferences();
   else if (page === readingPage) drawReading();
   else {
-    EicheProgress.complete(section);
     drawBook();
   }
 }

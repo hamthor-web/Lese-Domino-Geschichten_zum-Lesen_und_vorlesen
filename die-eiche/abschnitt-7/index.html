@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../filmsteuerung.css">
   <script src="../page-turn.js" defer></script>
   <script src="../filmsteuerung.js" defer></script>
-  <script src="../spielstand.js?v=7" defer></script>
+  <script src="../spielstand.js?v=8" defer></script>
   <script src="../aufgaben-feedback.js" defer></script>
   <script src="../../shared/story-speech.js" defer></script>
   <script src="sommer-geschichte.js?v=11" defer></script>
@@ -36,14 +36,15 @@
     <details class="scene-menu">
       <summary class="game-button"><span>Anderen Abschnitt<br>noch einmal erleben</span></summary>
       <div class="scene-choices">
-        <a class="game-button" href="../abschnitt-1/?neu=1">Die Eiche</a>
-        <a class="game-button" href="../abschnitt-2/?neu=1">Spuren der Zeit</a>
-        <a class="game-button" href="../abschnitt-3/?neu=1">Winterschlaf</a>
-        <a class="game-button" href="../abschnitt-4/?neu=1">Erste warme Sonnenstrahlen</a>
-        <a class="game-button" href="../abschnitt-5/?neu=1">Der Frühling beginnt</a>
-        <a class="game-button" href="../abschnitt-6/?neu=1">Die Freude der Eiche</a>
-        <a class="game-button" href="?neu=1">Sommer</a>
-      </div>
+        <a class="game-button" href="../abschnitt-1/?neu=1" data-replay-section="1" hidden>Die Eiche</a>
+        <a class="game-button" href="../abschnitt-2/?neu=1" data-replay-section="2" hidden>Spuren der Zeit</a>
+        <a class="game-button" href="../abschnitt-3/?neu=1" data-replay-section="3" hidden>Winterschlaf</a>
+        <a class="game-button" href="../abschnitt-4/?neu=1" data-replay-section="4" hidden>Erste warme Sonnenstrahlen</a>
+        <a class="game-button" href="../abschnitt-5/?neu=1" data-replay-section="5" hidden>Der Frühling beginnt</a>
+        <a class="game-button" href="../abschnitt-6/?neu=1" data-replay-section="6" hidden>Die Freude der Eiche</a>
+        <a class="game-button" href="?neu=1" data-replay-section="7" hidden>Sommer</a>
+        <a class="game-button" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden><span class="button-label">Herbst</span></a>
+</div>
     </details>
 
     <h1 id="story-title">Sommer in der Eiche</h1>
@@ -120,6 +121,7 @@
       <div id="summer-book-film-controls" class="film-controls" hidden>
         <button class="game-button film-toggle" type="button">Abspielen</button>
       </div>
+      <a class="game-button" id="summer-to-autumn" href="../abschnitt-8/?neu=1" hidden>Weiter zu Herbst</a>
     </section>
 
     <nav class="summer-nav" aria-label="Abschnittsseiten">

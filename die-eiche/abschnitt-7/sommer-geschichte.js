@@ -298,11 +298,13 @@ const summerStory = (() => {
     bookFilmControls.hidden = true;
     bookStill.hidden = false;
     bookTitle.hidden = false;
+    byId('summer-to-autumn').hidden = false;
+    EicheProgress.complete(7);
     replay.hidden = false;
   }
 
   function showBook() {
-    bookStill.hidden = bookTitle.hidden = true;
+    bookStill.hidden = bookTitle.hidden = byId('summer-to-autumn').hidden = true;
     bookClip.hidden = false;
     bookFilmControls.hidden = true;
     if (motion.matches || bookClip.error) {

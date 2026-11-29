@@ -156,7 +156,6 @@ function render() {
       '<button class="game-button" type="button" data-speech="stop">Stopp</button></div><p class="feedback" id="feedback" role="status"></p>';
   } else {
     drawBookTransition();
-    EicheProgress.complete(section);
   }
 }
 
@@ -168,6 +167,7 @@ function drawBookTransition() {
 
   function revealTitle() {
     if (!clip.isConnected || state.page !== 'finish' || !title.hidden) return;
+    EicheProgress.complete(section);
     clip.hidden = true;
     still.hidden = false;
     title.hidden = false;

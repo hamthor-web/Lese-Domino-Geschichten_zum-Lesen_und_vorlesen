@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
 const checkSpring = require('../die-eiche/abschnitt-5/browser.test.cjs');
 const checkSummer = require('../die-eiche/abschnitt-7/browser.test.cjs');
+const checkAutumn = require('../die-eiche/abschnitt-8/browser.test.cjs');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const live = process.env.SILVANA_BASE_URL;
 const base = (live || 'http://127.0.0.1:8768/').replace(/\/?$/, '/');
@@ -391,6 +392,7 @@ async function checkOakPageTurns(context) {
       await checkOakOrderingFeedback(context);
       await checkSpring(context, base);
       await checkSummer(context, base);
+      await checkAutumn(browser, base);
     }
     for (const [width, height] of devices) {
       await page.setViewportSize({width, height});

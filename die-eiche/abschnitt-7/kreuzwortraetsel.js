@@ -9,7 +9,6 @@ const words = [
   {answer: 'RINDE', question: 'Wie heißt die raue Haut des Baumes?', row: 4, column: 3, down: true, image: 'rinde'},
   {answer: 'NEST', question: 'Was bauen die Tauben in der Eiche?', row: 0, column: 1, image: 'nest'}
 ];
-const section = 7;
 const byId = id => document.getElementById(id);
 const crosswordScene = byId('summer-crossword');
 const grid = byId('grid');
@@ -238,7 +237,7 @@ function enterLetter(cell, data) {
   if (found) {
     renderProgress();
     if (solved.size === words.length) {
-      EicheProgress.complete(section);
+
       speech.stop();
       document.activeElement?.blur();
     }
@@ -350,7 +349,7 @@ for (const word of words) {
   if (wordIsCorrect(word)) markSolved(word, false);
 }
 if (solved.size === words.length) {
-  EicheProgress.complete(section);
+
   summerStory.finishCrossword();
 }
 select(selected);

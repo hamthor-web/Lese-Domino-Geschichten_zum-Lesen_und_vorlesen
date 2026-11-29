@@ -152,13 +152,14 @@ dialog { width: min(92vw, 560px); max-height: 90svh; overflow: auto; border: 2px
 <details class="scene-menu" id="sceneMenu">
   <summary class="action oak"><span>Anderen Abschnitt<br>noch einmal erleben</span></summary>
   <p>Wähle einen Abschnitt.</p>
-  <a class="action oak" id="replayPrevious" href="../abschnitt-1/?neu=1">Die Eiche</a>
-  <a class="action oak" id="replayCurrent" href="?neu=1">Spuren der Zeit</a>
-  <a class="action oak" id="replayThird" href="../abschnitt-3/?neu=1" hidden>Winterschlaf</a>
+  <a class="action oak" id="replayPrevious" href="../abschnitt-1/?neu=1" data-replay-section="1" hidden>Die Eiche</a>
+  <a class="action oak" id="replayCurrent" href="?neu=1" data-replay-section="2" hidden>Spuren der Zeit</a>
+  <a class="action oak" id="replayThird" href="../abschnitt-3/?neu=1" data-replay-section="3" hidden>Winterschlaf</a>
   <a class="action oak" href="../abschnitt-4/?neu=1" data-replay-section="4" hidden>Erste warme Sonnenstrahlen</a>
   <a class="action oak" href="../abschnitt-5/?neu=1" data-replay-section="5" hidden>Der Frühling beginnt</a>
   <a class="action oak" href="../abschnitt-6/?neu=1" data-replay-section="6" hidden>Die Freude der Eiche</a>
   <a class="action oak" href="../abschnitt-7/?neu=1" data-replay-section="7" hidden>Sommer</a>
+  <a class="action oak" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden><span class="button-label">Herbst</span></a>
 </details>
 <div id="game"><h1>Spuren der Zeit</h1>
 <div class="layout">
@@ -233,7 +234,7 @@ dialog { width: min(92vw, 560px); max-height: 90svh; overflow: auto; border: 2px
   </nav>
   <button class="action oak info-close" id="infoClose" type="button" autofocus>Schließen</button>
 </dialog>
-<script src="../spielstand.js?v=7"></script>
+<script src="../spielstand.js?v=8"></script>
 <script src="../page-turn.js"></script>
 <script>
 const pages = [
@@ -261,11 +262,6 @@ const found = new Set();
 let pageIndex = 0;
 let activeScreen = 'game';
 const saved = EicheProgress.readForVisit(2);
-function updateReplay(){get('replayThird').hidden=!EicheProgress.thirdUnlocked()}
-get('sceneMenu').addEventListener('toggle',updateReplay);
-window.addEventListener('pageshow',updateReplay);
-window.addEventListener('storage',updateReplay);
-updateReplay();
 let restoring = false;
 function checkpoint() {
   if (restoring) return;
@@ -341,7 +337,6 @@ function revealQuestion() {
       } else {
         feedback.textContent = 'Genau so ist es.';
         get('readNext').hidden = false;
-        if (!restoring) EicheProgress.complete(2);
       }
       checkpoint();
     };
@@ -431,6 +426,7 @@ function bookOpened(useStill = false, animate = true) {
   get('openStill').hidden = !useStill;
   get('bookTitle').hidden = false;
   get('jumpButton').hidden = false;
+  EicheProgress.complete(2);
   get('bookTitle').focus({preventScroll: true});
   if (animate) jumpClip.play().catch(() => {});
 }
