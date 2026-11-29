@@ -191,11 +191,17 @@ module.exports = async function checkSummer(context, base) {
     async function playWord(index) {
       const [word, row, column, down] = entries[index];
       await clues.nth(index).click();
-      for (const [offset, letter] of [...word].entries()) {
-        const field = tile(row + (down ? offset : 0), column + (down ? 0 : offset));
-        if (await field.evaluate(input => input.readOnly)) assert.equal(await field.inputValue(), letter);
-        else await field.fill(letter);
+      if (index === 6) {
+        assert.ok(await tile(0, 2).evaluate(input => input.readOnly));
+        await page.keyboard.type('nest');
+      } else {
+        for (const [offset, letter] of [...word].entries()) {
+          const field = tile(row + (down ? offset : 0), column + (down ? 0 : offset));
+          if (await field.evaluate(input => input.readOnly)) assert.equal(await field.inputValue(), letter);
+          else await field.fill(letter);
+        }
       }
+      assert.match(await clues.nth(index).innerText(), /✓$/);
       const reward = page.locator('.reward');
       await reward.waitFor();
       const firstFrame = await reward.boundingBox();
@@ -251,7 +257,7 @@ module.exports = async function checkSummer(context, base) {
     assert.match(await count.innerText(), /^7 von 7/);
     assert.equal(await page.locator('#grid input:not([readonly])').count(), 0);
     assert.equal(await page.locator('#crossword-speech-status').innerText(), '');
-    assert.ok((await clues.allTextContents()).every(text => !text.includes('✓')));
+    assert.ok((await clues.allTextContents()).every(text => text.endsWith('✓')));
     const finale = page.locator('#crossword-finale');
     const finaleVideo = finale.locator('video');
     await finaleVideo.waitFor();
@@ -268,6 +274,7 @@ module.exports = async function checkSummer(context, base) {
     await next.waitFor();
     await page.reload();
     assert.equal(await page.locator('.marker:visible').count(), 7);
+    assert.equal(await page.locator('#clues .clue-check').count(), 7);
     assert.ok(await finale.isHidden());
 
     await page.emulateMedia({reducedMotion: 'reduce'});

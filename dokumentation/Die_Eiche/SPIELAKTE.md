@@ -186,4 +186,4 @@ Fehler: Der Übergang zu Abschnitt 2 oder 3 lud den alten Zwischenstand des Ziel
 
 ## 29. November 2026 · Abschluss des Sommer-Kreuzworträtsels
 
-Die Bildmotive fliegen beim Lösen der einzelnen Wörter ein. Zusätzliche Richtig- und Falschmeldungen entfallen. Nach dem siebten Wort und dem letzten eingeflogenen Bild hebt die Eiche einen Ast zum Daumen hoch. Das bereitgestellte Holzknarren setzt mit der Bewegung ein. Bei reduzierter Bewegung erscheint das Schlussbild. Danach führt „Weiter“ zum Buchausblick „Herbst“. Beim Fortsetzen eines bereits gelösten Rätsels ist „Weiter“ direkt verfügbar.
+Die Bildmotive fliegen beim Lösen der einzelnen Wörter ein. Ein Haken am Ende der Frage kennzeichnet gelöste Wörter. Beim Tippen können Kinder das ganze Wort eingeben oder bereits feststehende Kreuzungsbuchstaben überspringen. Nach dem siebten Wort und dem letzten eingeflogenen Bild hebt die Eiche einen Ast zum Daumen hoch. Das bereitgestellte Holzknarren setzt mit der Bewegung ein. Bei reduzierter Bewegung erscheint das Schlussbild. Danach führt „Weiter“ zum Buchausblick „Herbst“. Beim Fortsetzen eines bereits gelösten Rätsels ist „Weiter“ direkt verfügbar.

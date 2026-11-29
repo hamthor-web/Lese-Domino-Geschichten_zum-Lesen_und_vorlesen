@@ -82,6 +82,7 @@ html body.summer-page { padding-block-end: env(safe-area-inset-bottom, 0px); }
   text-align: left;
 }
 #clues { display: grid; gap: .25rem; }
+.clue-check { margin-inline-start: .15em; color: #28502c; white-space: nowrap; }
 .clue[aria-pressed="true"] { background: #dce8b3; box-shadow: inset .25rem 0 #58733a; }
 .board-panel { min-width: 0; }
 #grid {

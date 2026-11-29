@@ -53,9 +53,10 @@ grid.style.gridTemplateRows = 'repeat(' + (2 + Math.max(...Array.from(board.valu
 
 const saved = summerStory.savedCrossword;
 let selected = words[saved?.selected]?.index ?? 0;
+let skippedCrossings;
 
-function letterFrom(value) {
-  return String(value ?? '').normalize('NFC').toLocaleUpperCase('de-DE').replace(/[^A-ZÄÖÜẞ]/g, '').slice(-1);
+function lettersFrom(value) {
+  return String(value ?? '').normalize('NFC').toLocaleUpperCase('de-DE').replace(/[^A-ZÄÖÜẞ]/g, '');
 }
 
 for (const cell of board.values()) {
@@ -76,19 +77,23 @@ for (const cell of board.values()) {
   input.autocapitalize = 'characters';
   input.spellcheck = false;
   input.setAttribute('aria-label', 'Buchstabenfeld ' + (cell.row + 1) + ', ' + (cell.column + 1));
-  input.value = letterFrom(saved?.letters?.[cell.key]);
+  input.value = lettersFrom(saved?.letters?.[cell.key]).slice(-1);
   cell.input = input;
 
+  input.addEventListener('pointerdown', () => { skippedCrossings = null; });
   input.addEventListener('focus', () => {
+    skippedCrossings = null;
     if (!cell.words.includes(selected)) select(cell.words.find(index => !solved.has(index)) ?? cell.words[0]);
     input.select();
   });
   input.addEventListener('input', event => {
-    if (!event.isComposing) enterLetter(cell);
+    if (!event.isComposing) enterLetter(cell, event.data);
   });
-  input.addEventListener('compositionend', () => enterLetter(cell));
+  input.addEventListener('compositionend', event => enterLetter(cell, event.data));
   input.addEventListener('keydown', event => {
-    if (event.key !== 'Backspace' || input.value) return;
+    if (event.key !== 'Backspace') return;
+    skippedCrossings = null;
+    if (input.value) return;
     const cells = words[selected].cells;
     const previous = cells.slice(0, cells.indexOf(cell)).reverse().find(item => !item.input.readOnly);
     previous?.input.focus();
@@ -116,15 +121,15 @@ function save() {
 
 function select(index, focus = false) {
   if (index !== selected) speech.stop();
+  skippedCrossings = null;
   selected = index;
   const word = words[index];
   byId('question').textContent = (index + 1) + '. ' + word.question + ' (' + word.answer.length + ' Buchstaben)';
   for (const cell of board.values()) cell.box.classList.toggle('active', cell.words.includes(index));
   for (const item of words) item.button.setAttribute('aria-pressed', String(item === word));
   if (focus) {
-    const first = word.cells.find(cell => !cell.input.readOnly && !cell.input.value)
-      ?? word.cells.find(cell => !cell.input.readOnly) ?? word.cells[0];
-    first.input.focus();
+    const blank = word.cells.findIndex(cell => !cell.input.readOnly && !cell.input.value);
+    if (!focusNextCell(word, Math.max(0, blank), [], 0)) word.cells[0].input.focus();
   }
   save();
 }
@@ -135,6 +140,12 @@ function wordIsCorrect(word) {
 
 function markSolved(word, animate) {
   solved.add(word.index);
+  const check = document.createElement('span');
+  check.className = 'clue-check';
+  check.setAttribute('role', 'img');
+  check.setAttribute('aria-label', 'gelöst');
+  check.textContent = '✓';
+  word.button.append(' ', check);
   for (const cell of word.cells) cell.input.readOnly = true;
   const marker = document.createElement('img');
   marker.className = 'marker';
@@ -153,10 +164,50 @@ function renderProgress() {
   byId('count').textContent = solved.size + ' von ' + words.length + ' Wörtern gefunden';
 }
 
-function enterLetter(cell) {
+function focusNextCell(word, start, carried = [], crossedFrom = start) {
+  const index = word.cells.findIndex((cell, i) => i >= start && !cell.input.readOnly);
+  if (index === -1) return false;
+
+  const cell = word.cells[index];
+  const crossed = word.cells.slice(crossedFrom, index)
+    .filter(item => item.input.readOnly)
+    .map(item => item.input.value);
+  cell.input.focus();
+  skippedCrossings = {cell, letters: carried.concat(crossed), value: cell.input.value};
+  return true;
+}
+
+function enterLetter(cell, data) {
   if (cell.input.readOnly) return;
-  cell.input.value = letterFrom(cell.input.value);
   const active = words[selected];
+  const typed = lettersFrom(data ?? cell.input.value);
+  let nextIndex = active.cells.indexOf(cell) + 1;
+  let carried = [];
+
+  if (typed.length <= 1) {
+    // A child can type a whole answer or skip the letters already in the grid.
+    const pending = skippedCrossings?.cell === cell ? skippedCrossings : null;
+    const crossed = pending?.letters.indexOf(typed) ?? -1;
+    if (crossed !== -1 && typed !== cell.letter) {
+      pending.letters.splice(0, crossed + 1);
+      cell.input.value = pending.value;
+      cell.input.select();
+      return;
+    }
+    if (crossed !== -1) carried = [typed];
+    cell.input.value = typed;
+  } else {
+    let offset = 0;
+    let index = typed.length >= active.cells.length ? 0 : nextIndex - 1;
+    for (; index < active.cells.length && offset < typed.length; index++) {
+      const target = active.cells[index];
+      if (!target.input.readOnly) target.input.value = typed[offset++];
+      else if (target.input.value === typed[offset]) offset++;
+    }
+    nextIndex = index;
+  }
+  skippedCrossings = null;
+
   let found = false;
   for (const word of words) {
     if (!solved.has(word.index) && wordIsCorrect(word)) {
@@ -166,10 +217,7 @@ function enterLetter(cell) {
   }
   save();
 
-  if (cell.input.value) {
-    const next = active.cells.slice(active.cells.indexOf(cell) + 1).find(item => !item.input.readOnly);
-    next?.input.focus();
-  }
+  if (typed) focusNextCell(active, nextIndex, carried);
   if (found) {
     renderProgress();
     if (solved.size === words.length) {
