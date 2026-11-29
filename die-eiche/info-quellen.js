@@ -10,7 +10,7 @@
       <ul>
         <li><strong>Text</strong> · Heike Amthor</li>
         <li><strong>Bilder</strong> · KI-generiert</li>
-        <li><strong>Sounds</strong> · Pixabay</li>
+        <li><strong>Sounds</strong> · Pixabay und Canva</li>
         <li><strong>Idee und Umsetzung</strong> · Heike Amthor mit KI-Unterstützung</li>
       </ul>
     </section>
