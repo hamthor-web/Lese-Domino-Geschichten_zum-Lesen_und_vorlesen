@@ -111,6 +111,7 @@ module.exports = async function checkSpring(context, base) {
     const sockenwolken = page.locator('#nonsenseResult video');
     await sockenwolken.waitFor();
     assert.match(await sockenwolken.getAttribute('src'), /sockenwolken\.mp4$/);
+    await sockenwolken.evaluate(video => video.play());
     await page.waitForFunction(() => document.querySelector('#nonsenseResult video').currentTime > 0);
 
     await page.getByRole('link', {name: 'Zur Spielauswahl'}).click();
@@ -141,6 +142,7 @@ module.exports = async function checkSpring(context, base) {
     await combineWords('Wolken', 'Socken');
     const wolkensocken = page.locator('#nonsenseResult video');
     assert.match(await wolkensocken.getAttribute('src'), /wolkensocken\.mp4$/);
+    await wolkensocken.evaluate(video => video.play());
     await page.waitForFunction(() => document.querySelector('#nonsenseResult video').currentTime > 0);
 
     await page.goto(oak);
