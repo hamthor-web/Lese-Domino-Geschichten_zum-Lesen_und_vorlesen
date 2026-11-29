@@ -13,17 +13,21 @@ const section = 7;
 const byId = id => document.getElementById(id);
 const crosswordScene = byId('summer-crossword');
 const grid = byId('grid');
-const feedback = byId('feedback');
+const speechStatus = byId('crossword-speech-status');
+const finale = byId('crossword-finale');
+const finaleVideo = byId('crossword-finale-video');
+const finaleSound = byId('crossword-finale-sound');
 const readButton = byId('read');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const board = new Map();
 const solved = new Set();
 const rewardQueue = [];
 let showingReward = false;
+let finaleTimer;
 
 const speech = createStorySpeech(() => {
   readButton.textContent = speech.state === 'playing' ? 'Vorlesen stoppen' : 'Frage vorlesen';
-  if (speech.state === 'error') feedback.textContent = 'Die Vorlesestimme ist gerade nicht verfügbar.';
+  if (speech.state === 'error') speechStatus.textContent = 'Die Vorlesestimme ist gerade nicht verfügbar.';
 });
 readButton.disabled = !speech.available;
 readButton.onclick = () => {
@@ -131,12 +135,7 @@ function wordIsCorrect(word) {
 
 function markSolved(word, animate) {
   solved.add(word.index);
-  word.button.classList.add('done');
-  word.button.prepend('✓ ');
-  for (const cell of word.cells) {
-    cell.input.readOnly = true;
-    cell.box.classList.add('solved');
-  }
+  for (const cell of word.cells) cell.input.readOnly = true;
   const marker = document.createElement('img');
   marker.className = 'marker';
   marker.src = word.imageUrl;
@@ -175,8 +174,8 @@ function enterLetter(cell) {
     renderProgress();
     if (solved.size === words.length) {
       EicheProgress.complete(section);
-      summerStory.finishCrossword();
-      feedback.textContent = EicheFeedback.praise() + ' Du hast alle sieben Wörter gefunden.';
+      speech.stop();
+      document.activeElement?.blur();
     }
     void playRewards();
   }
@@ -233,7 +232,6 @@ async function playRewards() {
       image.className = 'reward';
       image.alt = '';
       image.src = word.imageUrl;
-      if (solved.size < words.length) feedback.textContent = word.answer + ' ist richtig!';
       document.body.append(image);
       await presentReward(image, marker);
       image.remove();
@@ -241,7 +239,47 @@ async function playRewards() {
     marker.style.visibility = '';
   }
   showingReward = false;
+  if (solved.size === words.length) showFinale();
 }
+
+function finishFinale() {
+  clearTimeout(finaleTimer);
+  finaleVideo.pause();
+  finale.hidden = true;
+  summerStory.finishCrossword();
+}
+
+function showFinale() {
+  if (crosswordScene.hidden) {
+    finishFinale();
+    return;
+  }
+  const still = motion.matches;
+  byId('crossword-finale-still').hidden = !still;
+  finaleVideo.hidden = still;
+  finale.hidden = false;
+  finaleTimer = setTimeout(finishFinale, still ? 1800 : 6500);
+  if (still) return;
+
+  finaleVideo.play().catch(error => {
+    if (finale.hidden) return;
+    if (error.name !== 'NotAllowedError') {
+      finishFinale();
+      return;
+    }
+    finaleVideo.muted = true;
+    finaleSound.hidden = false;
+    finaleVideo.play().catch(finishFinale);
+  });
+}
+
+finaleVideo.addEventListener('ended', finishFinale);
+finaleSound.addEventListener('click', () => {
+  finaleVideo.currentTime = 0;
+  finaleVideo.muted = false;
+  finaleSound.hidden = true;
+  finaleVideo.play().catch(finishFinale);
+});
 
 for (const word of words) {
   if (wordIsCorrect(word)) markSolved(word, false);
@@ -249,12 +287,17 @@ for (const word of words) {
 if (solved.size === words.length) {
   EicheProgress.complete(section);
   summerStory.finishCrossword();
-  feedback.textContent = EicheFeedback.praise() + ' Du hast alle sieben Wörter gefunden.';
 }
 select(selected);
 renderProgress();
 byId('replay').onclick = () => {
   if (confirm('Abschnitt noch einmal beginnen?')) location.assign('?neu=1');
 };
-byId('summer-back').addEventListener('click', () => speech.stop());
-addEventListener('pagehide', () => speech.stop());
+byId('summer-back').addEventListener('click', () => {
+  speech.stop();
+  if (!finale.hidden) finishFinale();
+});
+addEventListener('pagehide', () => {
+  speech.stop();
+  if (!finale.hidden) finishFinale();
+});

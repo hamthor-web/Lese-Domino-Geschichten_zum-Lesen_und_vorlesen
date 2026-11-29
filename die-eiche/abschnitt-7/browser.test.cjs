@@ -186,6 +186,7 @@ module.exports = async function checkSummer(context, base) {
     assert.equal(await tile(2, 2).evaluate(input => input === document.activeElement), true);
     await tile(2, 2).fill('X');
     assert.match(await count.innerText(), /^0 von 7/);
+    assert.equal(await page.locator('#crossword-speech-status').innerText(), '');
 
     async function playWord(index) {
       const [word, row, column, down] = entries[index];
@@ -248,10 +249,26 @@ module.exports = async function checkSummer(context, base) {
     }
     for (const index of [1, 2, 3, 4, 5, 6]) await playWord(index);
     assert.match(await count.innerText(), /^7 von 7/);
-    assert.equal(await page.locator('.cell:not(.solved)').count(), 0);
-    await page.getByRole('status').filter({hasText: 'alle sieben Wörter gefunden'}).waitFor();
+    assert.equal(await page.locator('#grid input:not([readonly])').count(), 0);
+    assert.equal(await page.locator('#crossword-speech-status').innerText(), '');
+    assert.ok((await clues.allTextContents()).every(text => !text.includes('✓')));
+    const finale = page.locator('#crossword-finale');
+    const finaleVideo = finale.locator('video');
+    await finaleVideo.waitFor();
+    assert.ok(!await next.isVisible());
+    await page.waitForFunction(() => document.getElementById('crossword-finale-video').currentTime > 1);
+    assert.ok(!await finaleVideo.evaluate(video => video.muted));
+    for (const [width, height] of [[844, 390], [320, 640]]) {
+      await page.setViewportSize({width, height});
+      const bounds = await finaleVideo.boundingBox();
+      assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width);
+      assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= height);
+    }
+    await finale.waitFor({state: 'hidden'});
+    await next.waitFor();
     await page.reload();
     assert.equal(await page.locator('.marker:visible').count(), 7);
+    assert.ok(await finale.isHidden());
 
     await page.emulateMedia({reducedMotion: 'reduce'});
     await next.click();

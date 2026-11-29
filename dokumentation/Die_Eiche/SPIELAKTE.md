@@ -183,3 +183,7 @@ Fehler: Der Übergang zu Abschnitt 2 oder 3 lud den alten Zwischenstand des Ziel
 
 - In „Der Frühling beginnt“ ertönt beim Eintauchen des Fisches das bereitgestellte Platschgeräusch. Der Ton ist am Film umschaltbar.
 - In „Die Freude der Eiche“ zeigt „Wolkensocken“ eine einzelne Wolke, die Socken anzieht. „Sockenwolken“ zeigt zwei Socken mit Wolken. Beide Filme verwenden ihre mitgelieferten Tonspuren. Nach dem Zusammensetzen startet der passende Film, sofern die Wiedergabeeinstellungen es erlauben. Auf einem wieder geöffneten Spielstand lässt er sich über die Filmsteuerung starten.
+
+## 29. November 2026 · Abschluss des Sommer-Kreuzworträtsels
+
+Die Bildmotive fliegen beim Lösen der einzelnen Wörter ein. Zusätzliche Richtig- und Falschmeldungen entfallen. Nach dem siebten Wort und dem letzten eingeflogenen Bild hebt die Eiche einen Ast zum Daumen hoch. Das bereitgestellte Holzknarren setzt mit der Bewegung ein. Bei reduzierter Bewegung erscheint das Schlussbild. Danach führt „Weiter“ zum Buchausblick „Herbst“. Beim Fortsetzen eines bereits gelösten Rätsels ist „Weiter“ direkt verfügbar.
