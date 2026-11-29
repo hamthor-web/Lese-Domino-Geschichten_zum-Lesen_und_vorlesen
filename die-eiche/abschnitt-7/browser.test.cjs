@@ -122,7 +122,11 @@ module.exports = async function checkSummer(context, base) {
     await page.getByRole('link', {name: 'Die Eiche', exact: true}).click();
     await page.getByRole('button', {name: 'Spiel fortsetzen'}).click();
     await page.waitForURL(summer);
-    assert.ok(await token('Tauben').isDisabled());
+    const placedToken = id => page.locator(`[data-animal="${id}"]`);
+    assert.ok(await placedToken('pigeons').isDisabled());
+    assert.ok(await placedToken('pigeons').isVisible());
+    assert.ok(!await placedToken('pigeons').locator('img').isVisible());
+    assert.ok(!await placedToken('pigeons').locator('span').isVisible());
     assert.equal(await page.locator('#oak-animals .pigeons').count(), 1);
 
     await page.setViewportSize({width: 1100, height: 800});
@@ -139,13 +143,16 @@ module.exports = async function checkSummer(context, base) {
     await page.getByRole('status').filter({hasText: butterflyHint}).waitFor();
     assert.equal(await page.locator('#oak-animals img').count(), 1);
     await dragTo('Käfer', spot('Rinde'));
-    assert.ok(await token('Käfer').isDisabled());
+    assert.ok(await placedToken('beetle').isDisabled());
+    assert.ok(await placedToken('beetle').isVisible());
     await token('Stare').tap();
     await spot('Loch im Baum').tap();
     await token('Mücken').tap();
     await spot('Lichtvorhang').tap();
     await page.locator('#oak-animals .mosquitoes').waitFor();
     assert.equal(await page.locator('#oak-animals img').count(), 4);
+    assert.equal(await page.locator('.summer-animal-bank [data-animal][hidden]').count(), 4);
+    assert.ok(await token('Schmetterlinge').isVisible());
     await page.emulateMedia({reducedMotion: 'no-preference'});
     await next.click();
     const original = page.locator('#summer-screen .paper p');

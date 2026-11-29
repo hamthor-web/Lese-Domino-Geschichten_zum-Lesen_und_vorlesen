@@ -143,22 +143,57 @@ async function checkOakOrderingFeedback(context) {
       await page.reload();
     }
 
+    async function checkBlank(card) {
+      assert.ok(await card.isVisible());
+      assert.ok(await card.isDisabled());
+      assert.equal(await card.innerText(), '');
+    }
+
+    await resume(1, {step: 5, found: 3, dreamCorrect: true});
+    const cloud = page.locator('.cloud').first();
+    await cloud.getByRole('button', {name: 'B', exact: true}).click();
+    await checkBlank(cloud.locator('.tile').nth(4));
+    assert.equal(await cloud.locator('.slot').first().innerText(), 'B');
+    await cloud.locator('.slot').first().click();
+    assert.ok(await cloud.getByRole('button', {name: 'B', exact: true}).isEnabled());
+    for (const letter of 'BLUMEN') await cloud.getByRole('button', {name: letter, exact: true}).click();
+    assert.ok(!await cloud.locator('.tiles').isVisible());
+    assert.equal((await cloud.locator('.slot').allTextContents()).join(''), 'BLUMEN');
+
     const checkSentence = page.getByRole('button', {name: 'Satz prüfen'});
     const domino = page.locator('#domino button');
     await resume(3, {step: 2, joined: []});
     await domino.nth(1).click();
+    await checkBlank(domino.nth(1));
+    assert.equal(await page.locator('#slots button').first().innerText(), 'Die Kinder auf dem Eis');
     assert.ok(!await checkSentence.isVisible());
     await domino.nth(0).click();
     await domino.nth(2).click();
     await checkSentence.click();
+    for (const card of await domino.all()) await checkBlank(card);
     assert.match(await feedback.textContent(), /Passt das so/);
     assert.ok(await next.isDisabled());
     await page.locator('#slots button').nth(1).click();
     await page.locator('#slots button').nth(1).click();
     await domino.nth(2).click();
     await domino.nth(0).click();
+    assert.ok(!await page.locator('#domino').isVisible());
     assert.ok(!await checkSentence.isVisible());
     assert.match(await feedback.textContent(), praise);
+    assert.ok(await next.isEnabled());
+
+    await resume(3, {step: 5, placed: [0]});
+    await checkBlank(page.locator('#piece0'));
+    assert.match(await page.locator('#targets [data-target="0"]').innerText(), /Kinder/);
+    await page.locator('#piece3').click();
+    await page.locator('#targets [data-target="2"]').click();
+    await checkBlank(page.locator('#piece3'));
+    assert.match(await page.locator('#targets [data-target="2"]').innerText(), /Trauben/);
+    for (const index of [1, 2]) {
+      await page.locator('#piece' + index).click();
+      await page.locator('#targets [data-target="1"]').click();
+    }
+    assert.ok(!await page.locator('#pieces').isVisible());
     assert.ok(await next.isEnabled());
 
     const check = page.locator('[data-check]');
@@ -169,12 +204,17 @@ async function checkOakOrderingFeedback(context) {
     }
 
     await resume(4, {page: 'order', order: [2, 1, null]});
+    const bank = page.locator('.word-bank');
+    assert.equal(await bank.locator('button').count(), 3);
+    for (const card of await bank.locator('button:disabled').all()) await checkBlank(card);
     assert.ok(!await check.isVisible());
     await place(0, 2);
     await check.click();
+    for (const card of await bank.locator('button').all()) await checkBlank(card);
     assert.match(await feedback.textContent(), /Was passiert zuerst/);
     assert.ok(await next.isDisabled());
     await slot(2).dragTo(slot(0));
+    assert.ok(!await bank.isVisible());
     assert.ok(!await check.isVisible());
     assert.match(await feedback.textContent(), praise);
     assert.ok(await next.isEnabled());
@@ -188,13 +228,42 @@ async function checkOakOrderingFeedback(context) {
     assert.match(await feedback.textContent(), praise);
     assert.ok(await next.isEnabled());
     await slot(7).click();
+    assert.equal(await bank.locator('button:disabled').count(), 7);
+    assert.ok(await bank.locator('button[data-word="0"]').isVisible());
     assert.ok(!await check.isVisible());
     assert.ok(await next.isDisabled());
     await place(0, 7);
+    assert.ok(!await bank.isVisible());
     assert.ok(!await check.isVisible());
     assert.match(await feedback.textContent(), praise);
     assert.ok(await next.isEnabled());
-    console.log('PASS: Richtige Sätze und Wortpaare erhalten sofort Lob. Prüfen erscheint bei voller falscher Belegung.');
+
+    await resume(6, {page: 1, pairs: [[1, 5], [3, 7], [9, 2]]});
+    const compoundBank = page.locator('.compound-bank');
+    const part = id => page.locator('[data-part="' + id + '"]');
+    const attempt = page.locator('[data-split-word]');
+    await checkBlank(part(1));
+    assert.ok(await page.locator('[data-joined="Mutterliebe"]').isVisible());
+    await part(0).click();
+    await part(8).click();
+    await checkBlank(part(0));
+    await checkBlank(part(8));
+    assert.equal(await attempt.innerText(), 'Scheinsonnen');
+    await attempt.click();
+    assert.equal(await part(0).innerText(), 'Schein');
+    await part(8).click();
+    await part(0).click();
+    assert.ok(await page.locator('[data-joined="Sonnenschein"]').isVisible());
+    assert.ok(await compoundBank.isVisible());
+    await part(6).click();
+    await part(4).click();
+    assert.ok(!await compoundBank.isVisible());
+    assert.ok(await next.isEnabled());
+    await page.locator('[data-split-nonsense]').click();
+    assert.ok(await compoundBank.isVisible());
+    assert.equal(await part(6).innerText(), 'Wolken');
+    assert.ok(await next.isDisabled());
+    console.log('PASS: Leere Ausgangskarten bleiben bis zur richtigen Lösung sichtbar und lassen sich beim Korrigieren wieder füllen.');
   } finally {
     await page.evaluate(() => EicheProgress.reset()).catch(() => {});
     await page.close();

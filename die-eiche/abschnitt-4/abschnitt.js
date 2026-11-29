@@ -285,10 +285,17 @@ function drawExercise(name, focusSelector) {
     : 'Ziehe die Sätze in die Reihenfolge der Geschichte.';
   const checkLabel = pairs ? 'Wörter prüfen' : 'Reihenfolge prüfen';
   const bankStyle = pairs ? 'word-bank' : 'word-bank order-bank';
+  const cards = bank.map(word => {
+    const label = '<span>' + items[word] + '</span>';
+    if (slots.includes(word)) {
+      return '<button type="button" class="game-button word used" disabled aria-hidden="true">' + label + '</button>';
+    }
+    return '<button type="button" class="game-button word" data-word="' + word + '" aria-pressed="' +
+      (selected === word) + '">' + label + '</button>';
+  });
   screen.innerHTML = paper(title, '<p>' + direction + ' Du kannst auch erst die Karte und dann das Feld antippen.</p>') +
-    '<div class="practice"><div class="' + bankStyle + '" role="group" aria-label="Karten">' + bank.filter(word => !slots.includes(word)).map(word =>
-      '<button type="button" class="game-button word" data-word="' + word + '" aria-pressed="' + (selected === word) + '">' + items[word] + '</button>'
-    ).join('') + '</div>' + target +
+    '<div class="practice"><div class="' + bankStyle + '" role="group" aria-label="Karten"' + (solved ? ' hidden' : '') + '>' +
+    cards.join('') + '</div>' + target +
     '<button type="button" class="game-button check" data-check' + (slots.includes(null) || solved ? ' hidden' : '') + '>' + checkLabel + '</button>' +
     '<p class="feedback" id="feedback" role="status"></p></div>';
   next.disabled = !solved;

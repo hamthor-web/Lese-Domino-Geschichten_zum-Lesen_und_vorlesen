@@ -128,7 +128,6 @@ button:disabled { cursor: default; opacity: .5 }
 .tile, .slot { min-width: 0; padding: 0; color: #60391f; font-weight: bold; text-align: center }
 .tile { background: #fae4bd; border: 1px solid #b38962; border-radius: 8px }
 .tile:disabled, .slot:disabled { color: #60391f; opacity: 1 }
-.tile.used { visibility: hidden }
 .slot { border: 0; border-bottom: 2px solid #b38962; background: transparent; opacity: 1 !important }
 .board.book { aspect-ratio: 712 / 714; width: min(var(--board), 72svh); background: transparent }
 .board.book #clip { transition: none }
@@ -543,7 +542,7 @@ function puzzle() {
   const left = arrangements.filter(item => !item.solved).length;
   activity.innerHTML = '<h2>Welches Wort passt?</h2><p>Die Äste sehen aus wie …</p><div class="clouds"></div><p class="feedback" role="status"></p>';
   const clouds = activity.querySelector('.clouds');
-  words.forEach(([word, letters], i) => {
+  words.forEach(([, letters], i) => {
     const entry = arrangements[i];
     const blocked = entry.solved || (solved && optional !== true);
     const cloud = document.createElement('div');
@@ -552,13 +551,15 @@ function puzzle() {
     cloud.setAttribute('aria-label','Wolke ' + (i + 1));
     cloud.innerHTML = '<div class="tiles"></div><div class="slots"></div>';
     const tiles = cloud.querySelector('.tiles');
+    tiles.hidden = entry.solved;
     const slots = cloud.querySelector('.slots');
     [...letters].forEach((letter, index) => {
       const button = document.createElement('button');
+      const used = entry.indices.includes(index);
       button.className = 'tile';
-      button.textContent = letter;
-      button.disabled = blocked || entry.indices.includes(index);
-      button.classList.toggle('used', entry.indices.includes(index));
+      button.textContent = used ? '' : letter;
+      button.disabled = blocked || used;
+      if (used) button.setAttribute('aria-hidden', 'true');
       button.onclick = () => addLetter(i,index);
       tiles.append(button);
       const slot = document.createElement('button');

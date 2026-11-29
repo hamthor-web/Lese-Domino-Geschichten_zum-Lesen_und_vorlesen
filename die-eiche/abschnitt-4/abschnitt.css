@@ -111,6 +111,8 @@ nav > button:last-child { justify-self: end }
 .word-bank { display: flex; flex-wrap: wrap; gap: .38rem; align-items: center; min-height: 54px; margin-bottom: .45rem }
 .word, .slot { touch-action: none; user-select: none }
 .word-bank .word { min-width: 5.45rem; cursor: grab }
+.word-bank .word.used { cursor: default; opacity: 1 }
+.word-bank .word.used > span { visibility: hidden }
 .dominoes { max-width: 42rem; margin-inline: auto; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem }
 .domino {
   position: relative; isolation: isolate; color: var(--ink);

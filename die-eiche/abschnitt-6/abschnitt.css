@@ -13,6 +13,8 @@
   padding: .55rem .65rem;
 }
 .compound-part { cursor: grab; touch-action: none; user-select: none }
+.compound-part:disabled { cursor: default; opacity: 1 }
+.compound-part:disabled > span { visibility: hidden }
 .compound-part[aria-pressed="true"], .compound-part.drop-target {
   outline: 3px solid #42652a;
   outline-offset: -3px;

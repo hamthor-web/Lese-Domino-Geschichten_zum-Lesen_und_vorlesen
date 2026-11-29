@@ -105,7 +105,10 @@ function drawExercise() {
     '<div id="nonsenseResult" hidden></div></div>';
   const bank = screen.querySelector('.compound-bank');
   for (const [id, part] of parts.entries()) {
-    const button = makeButton(part);
+    const button = makeButton('');
+    const label = document.createElement('span');
+    label.textContent = part;
+    button.append(label);
     button.classList.add('compound-part');
     button.dataset.part = id;
     button.setAttribute('aria-pressed', 'false');
@@ -114,7 +117,7 @@ function drawExercise() {
   for (const [first, second] of state.pairs) showJoinedWord(first, second);
   if (state.nonsenseWord) showNonsense();
   if (exerciseComplete()) announce(EicheFeedback.praise() + ' Du hast alle Wörter sortiert.');
-  next.disabled = !exerciseComplete();
+  updateExerciseCompletion();
 }
 
 function makeButton(label) {
@@ -133,9 +136,23 @@ function exerciseComplete() {
   return state.pairs.length === compounds.length && Boolean(state.nonsenseWord);
 }
 
+function updateExerciseCompletion() {
+  const complete = exerciseComplete();
+  screen.querySelector('.compound-bank').hidden = complete;
+  next.disabled = !complete;
+}
+
+function setPartsUsed(ids, used) {
+  for (const id of ids) {
+    const button = partButton(id);
+    button.disabled = used;
+    if (used) button.setAttribute('aria-hidden', 'true');
+    else button.removeAttribute('aria-hidden');
+  }
+}
+
 function showJoinedWord(first, second) {
-  partButton(first).hidden = true;
-  partButton(second).hidden = true;
+  setPartsUsed([first, second], true);
   const {word} = findCompound(first, second);
   const button = makeButton(word);
   button.dataset.joined = word;
@@ -144,7 +161,7 @@ function showJoinedWord(first, second) {
 }
 
 function showNonsense({newlySolved = false} = {}) {
-  for (const id of nonsense) partButton(id).hidden = true;
+  setPartsUsed(nonsense, true);
   const result = byId('nonsenseResult');
   result.replaceChildren(byId(state.nonsenseWord).content.cloneNode(true));
   const figure = result.querySelector('figure');
@@ -169,8 +186,7 @@ function select(id) {
 
 function reviewAttempt(first, second) {
   attempt = {first, second};
-  partButton(first).hidden = true;
-  partButton(second).hidden = true;
+  setPartsUsed([first, second], true);
   screen.querySelector('.compound-bank').inert = true;
 
   const word = parts[first] + parts[second].toLowerCase();
@@ -203,8 +219,7 @@ function resolveAttempt({focus = true} = {}) {
   byId('wordAttempt').hidden = true;
   byId('wordAttempt').replaceChildren();
   screen.querySelector('.compound-bank').inert = false;
-  partButton(first).hidden = false;
-  partButton(second).hidden = false;
+  setPartsUsed([first, second], false);
   if (focus) partButton(first).focus();
 }
 
@@ -217,9 +232,9 @@ function splitNonsense() {
   result.replaceChildren();
   result.hidden = true;
   state.nonsenseWord = null;
-  for (const id of nonsense) partButton(id).hidden = false;
+  setPartsUsed(nonsense, false);
   announce('');
-  next.disabled = !exerciseComplete();
+  updateExerciseCompletion();
   save();
   partButton(first).focus();
 }
@@ -230,7 +245,7 @@ function combine(first, second, keyboard = false) {
     state.nonsenseWord = parts[first] + parts[second].toLowerCase();
     showNonsense({newlySolved: true});
     save();
-    next.disabled = !exerciseComplete();
+    updateExerciseCompletion();
     announce(exerciseComplete() ? EicheFeedback.praise() + ' Du hast alle Wörter sortiert.' : '');
     return;
   }
@@ -248,7 +263,7 @@ function combine(first, second, keyboard = false) {
   announce(exerciseComplete() ? EicheFeedback.praise() + ' Du hast alle Wörter sortiert.' : pair.word + ' ist richtig!');
   byId('feedback').scrollIntoView({block: 'nearest'});
   save();
-  next.disabled = !exerciseComplete();
+  updateExerciseCompletion();
 }
 
 function drawOriginal() {
@@ -334,12 +349,12 @@ screen.addEventListener('click', event => {
 });
 
 function dropTarget(event) {
-  return document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-part]');
+  return document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-part]:enabled');
 }
 
 screen.addEventListener('pointerdown', event => {
   if (!event.isPrimary || event.button !== 0) return;
-  const button = event.target.closest('[data-part]');
+  const button = event.target.closest('[data-part]:enabled');
   if (button) {
     ignorePointerClick = false;
     drag = {id: event.pointerId, first: Number(button.dataset.part), x: event.clientX, y: event.clientY};

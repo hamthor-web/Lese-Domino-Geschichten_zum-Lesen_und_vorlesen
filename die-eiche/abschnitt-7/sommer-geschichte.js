@@ -181,9 +181,12 @@ const summerStory = (() => {
     const completionFeedback = () => EicheFeedback.praise() + ' Alle Tiere aus dem Text haben ihren Platz gefunden.';
     const note = status(complete() ? completionFeedback() : '');
     function update() {
-      next.disabled = !complete();
+      const solved = complete();
+      next.disabled = !solved;
       for (const item of bank.children) {
         item.disabled = placed.has(item.dataset.animal);
+        item.hidden = item.disabled && solved;
+        if (item.disabled) item.setAttribute('aria-hidden', 'true');
         item.setAttribute('aria-pressed', String(selected === item.dataset.animal));
       }
       for (const target of targets.children) {
@@ -200,8 +203,10 @@ const summerStory = (() => {
     };
 
     for (const [id, animal] of Object.entries(animalCards)) {
-      const token = button(animal.name);
-      token.prepend(image(animal.image));
+      const token = button('');
+      const label = document.createElement('span');
+      label.textContent = animal.name;
+      token.append(image(animal.image), label);
       token.dataset.animal = id;
       token.onclick = event => {
         if (suppressClick) return;

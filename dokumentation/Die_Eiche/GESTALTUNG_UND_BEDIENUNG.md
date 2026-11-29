@@ -21,6 +21,8 @@ Zusammengehörige Antwortbuttons nach der längsten Beschriftung ausrichten. Fü
 
 Lege- und Zuordnungsaufgaben geben bei richtiger Lösung sofort ein zufällig ausgewähltes kurzes Lob. Bei Aufgaben mit Prüfschaltfläche erscheint „Prüfen“ erst bei vollständig belegten Feldern mit einer falschen Lösung. Ein Tipp hilft beim Korrigieren. Bei richtiger Lösung ist „Weiter“ sofort verfügbar.
 
+Beim Verschieben wird der Inhalt am Ziel sichtbar. Die Ausgangskarte bleibt leer an ihrem Platz, bis alle Teile der Aufgabe richtig liegen. Beim Zurücklegen erscheint der Inhalt wieder in seiner Ausgangskarte.
+
 ## Abschnittswahl und Spielstand
 
 - Innerhalb aller sieben Abschnitte verwenden die Seitenwechsel die gemeinsame Papier-Umblätteranimation mit Blätterton. „Zurück“ blättert spiegelbildlich. Ist reduzierte Bewegung eingestellt, wechselt der Seiteninhalt unmittelbar.

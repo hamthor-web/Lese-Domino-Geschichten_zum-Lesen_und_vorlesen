@@ -269,6 +269,8 @@ html body.summer-page { padding-block-end: env(safe-area-inset-bottom, 0px); }
   user-select: none;
   hyphens: auto;
 }
+.summer-animal-bank button:disabled { opacity: 1; cursor: default; }
+.summer-animal-bank button:disabled > * { visibility: hidden; }
 .summer-animal-bank img { width: 76%; max-width: 5rem; height: 2.8rem; object-fit: contain; pointer-events: none; }
 .summer-drag-ghost {
   position: fixed;
