@@ -68,7 +68,7 @@
   background: var(--clay) center / 100% 100% no-repeat;
 }
 .nonsense-reward span { display: block; margin-top: .25rem; font-weight: 700 }
-.nonsense-reward img {
+.nonsense-reward video {
   display: block;
   width: min(100%, 16rem, 30svh);
   height: auto;
@@ -82,5 +82,5 @@
   .compound-bank { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 }
 @media (prefers-reduced-motion: reduce) {
-  .compound-results .just-joined, .nonsense-reward img { animation: none }
+  .compound-results .just-joined, .nonsense-reward video { animation: none }
 }

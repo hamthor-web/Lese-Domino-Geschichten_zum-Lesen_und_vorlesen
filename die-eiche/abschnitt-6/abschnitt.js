@@ -81,6 +81,7 @@ function navigate(page) {
   if (EichePageTurn.busy) return;
   speech.stop();
   film.pause();
+  screen.querySelector('.nonsense-reward video')?.pause();
   byId('bookClip')?.pause();
   EichePageTurn.run(() => {
     selected = null;
@@ -207,7 +208,9 @@ function combine(first, second, keyboard = false) {
     save();
     next.disabled = !exerciseComplete();
     announce(exerciseComplete() ? EicheFeedback.praise() + ' Du hast alle Wörter sortiert.' : '');
-    byId('nonsenseResult').querySelector('figcaption').focus();
+    const result = byId('nonsenseResult');
+    result.querySelector('figcaption').focus();
+    if (!motion.matches) result.querySelector('video').play().catch(() => {});
     return;
   }
 
@@ -401,6 +404,7 @@ next.addEventListener('click', () => {
 addEventListener('pagehide', () => {
   speech.stop();
   film.pause();
+  screen.querySelector('.nonsense-reward video')?.pause();
   byId('bookClip')?.pause();
 });
 

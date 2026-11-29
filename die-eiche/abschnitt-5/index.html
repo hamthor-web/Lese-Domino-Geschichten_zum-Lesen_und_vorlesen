@@ -11,7 +11,7 @@
   <script src="../page-turn.js" defer></script>
   <script src="../spielstand.js?v=7" defer></script>
   <script src="../../shared/story-speech.js" defer></script>
-  <script src="abschnitt.js?v=4" defer></script>
+  <script src="abschnitt.js?v=5" defer></script>
 </head>
 <body>
   <main>
@@ -51,6 +51,7 @@
           <button id="filmToggle" class="game-button film-toggle" type="button">Abspielen</button>
           <label><span class="sr-only">Wiedergabeposition</span><input id="filmSeek" type="range" min="0" max="1000" value="0" disabled></label>
           <output id="filmTime">0:00</output>
+          <button id="filmSound" class="game-button" type="button" hidden>Ton an</button>
         </div>
       </figure>
       <section id="screen" aria-labelledby="stepTitle"></section>

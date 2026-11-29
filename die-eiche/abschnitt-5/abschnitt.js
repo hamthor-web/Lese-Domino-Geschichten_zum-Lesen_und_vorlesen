@@ -21,7 +21,7 @@ const corrections = [
   {image: 'korrektur-initialen.webp', area: [21, 39, 10, 13]}
 ];
 const films = {
-  2: {file: 'fisch.mp4', label: 'Ein Fisch springt aus dem See und schnappt nach einer Fliege.'},
+  2: {file: 'fisch.mp4', hasSound: true, label: 'Ein Fisch springt aus dem See und schnappt nach einer Fliege.'},
   4: {file: 'knospe.mp4', label: 'Die Knospe öffnet sich und ein grünes Blatt entfaltet sich.'}
 };
 const differencePage = 8;
@@ -34,6 +34,8 @@ const back = byId('back');
 const next = byId('next');
 const film = byId('springVideo');
 const filmToggle = byId('filmToggle');
+const filmSound = byId('filmSound');
+let fishMuted = false;
 const seek = byId('filmSeek');
 const filmTime = byId('filmTime');
 const formatTime = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
@@ -164,13 +166,22 @@ function drawBook() {
 function updateFilmControl() {
   const ready = Number.isFinite(film.duration) && film.duration > 0;
   filmToggle.textContent = film.ended ? 'Noch einmal ansehen' : film.paused ? 'Abspielen' : 'Pause';
+  filmSound.textContent = film.muted ? 'Ton an' : 'Ton aus';
   seek.disabled = !ready;
   seek.value = ready ? Math.round(film.currentTime / film.duration * 1000) : 0;
   filmTime.value = formatTime(film.currentTime) + (ready ? ' / ' + formatTime(film.duration) : '');
 }
 
-function playFilm() {
-  film.play().catch(updateFilmControl);
+function playFilm(allowMutedFallback = false) {
+  const source = film.getAttribute('src');
+  film.play().catch(error => {
+    if (allowMutedFallback && error.name === 'NotAllowedError' &&
+        film.getAttribute('src') === source && !film.muted) {
+      film.muted = true;
+      playFilm();
+    }
+    updateFilmControl();
+  });
 }
 
 function render() {
@@ -181,10 +192,12 @@ function render() {
   byId('layout').classList.toggle('wide', page >= differencePage);
   byId('layout').classList.toggle('film-layout', Boolean(clip));
   film.classList.toggle('bud', page === 4);
+  filmSound.hidden = !clip?.hasSound;
   if (clip) {
+    film.muted = !clip.hasSound || fishMuted;
     film.src = media + clip.file;
     film.setAttribute('aria-label', clip.label);
-    if (!motion.matches) playFilm();
+    if (!motion.matches) playFilm(true);
     updateFilmControl();
   } else if (film.hasAttribute('src')) {
     film.removeAttribute('src');
@@ -232,7 +245,7 @@ screen.addEventListener('click', event => {
   else if (button.dataset.speech === 'stop') speech.stop();
 });
 
-for (const event of ['loadedmetadata', 'play', 'pause', 'ended', 'timeupdate', 'seeked']) {
+for (const event of ['loadedmetadata', 'play', 'pause', 'ended', 'timeupdate', 'seeked', 'volumechange']) {
   film.addEventListener(event, updateFilmControl);
 }
 seek.addEventListener('input', () => {
@@ -243,6 +256,16 @@ filmToggle.addEventListener('click', () => {
     if (film.ended) film.currentTime = 0;
     playFilm();
   } else film.pause();
+});
+
+filmSound.addEventListener('click', () => {
+  fishMuted = !film.muted;
+  film.muted = fishMuted;
+  if (!fishMuted) {
+    film.currentTime = 0;
+    playFilm();
+  }
+  updateFilmControl();
 });
 
 back.addEventListener('click', () => goTo(state.page - 1));

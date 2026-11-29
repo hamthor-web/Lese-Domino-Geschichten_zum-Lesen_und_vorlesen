@@ -178,3 +178,8 @@ Fehler: Der Übergang zu Abschnitt 2 oder 3 lud den alten Zwischenstand des Ziel
 - **Spielstand:** Abschnitt 7 speichert die Seite, die beantworteten Fragen, die platzierten Tiere und die Kreuzworträtsel-Buchstaben. Spielstände aus der bisherigen reinen Kreuzworträtselfassung öffnen weiterhin das Rätsel mit den gespeicherten Buchstaben und Bildern. „Anderen Abschnitt noch einmal erleben“ startet den Sommer beim ersten Lesetext.
 - **Getestet:** Der [Browser-Test](../../die-eiche/abschnitt-7/browser.test.cjs) prüft die Abfolge, beide Größenregler, Auswahlfragen, Ziehen und Antippen, das Laden der transparenten Animation, die Vorleseaufrufe mit simulierter Stimme, alle sieben Wörter und Flugziele, Fortsetzen und Wiederholen. Er läuft mit `shared/parchment-actions.test.cjs`. Die Sommerseiten wurden in Desktop- und Smartphone-Ansichten in Chromium visuell kontrolliert.
 - **Veröffentlicht:** Der [Sommerabschnitt auf GitHub Pages](https://hamthor-web.github.io/Lese-Domino-Geschichten_zum-Lesen_und_vorlesen/die-eiche/abschnitt-7/) folgt dem Hauptzweig.
+
+## 29. November 2026 · Ton für Fischsprung und Quatschwörter
+
+- In „Der Frühling beginnt“ ertönt beim Eintauchen des Fisches das bereitgestellte Platschgeräusch. Der Ton ist am Film umschaltbar.
+- In „Die Freude der Eiche“ zeigt „Wolkensocken“ eine einzelne Wolke, die Socken anzieht. „Sockenwolken“ zeigt zwei Socken mit Wolken. Beide Filme verwenden ihre mitgelieferten Tonspuren. Nach dem Zusammensetzen startet der passende Film, sofern die Wiedergabeeinstellungen es erlauben. Auf einem wieder geöffneten Spielstand lässt er sich über die Filmsteuerung starten.

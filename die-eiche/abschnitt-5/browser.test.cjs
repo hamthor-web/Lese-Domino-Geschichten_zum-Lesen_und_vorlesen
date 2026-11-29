@@ -36,10 +36,16 @@ module.exports = async function checkSpring(context, base) {
     await page.getByRole('button', {name: 'Wahr', exact: true}).click();
     await next.click();
     assert.match(await page.locator('#springVideo').getAttribute('src'), /fisch\.mp4$/);
+    const filmSound = page.locator('#filmSound');
+    assert.ok(await filmSound.isVisible());
+    await filmSound.click();
+    if ((await filmSound.innerText()) === 'Ton an') await filmSound.click();
+    assert.equal(await filmSound.innerText(), 'Ton aus');
     await next.click();
     await page.getByRole('button', {name: 'Fliegen', exact: true}).click();
     await next.click();
     assert.match(await page.locator('#springVideo').getAttribute('src'), /knospe\.mp4$/);
+    assert.ok(await filmSound.isHidden());
     await next.click();
     for (const answer of ['faltig', 'grüne', 'Licht']) {
       await page.getByRole('button', {name: answer, exact: true}).click();
@@ -102,7 +108,10 @@ module.exports = async function checkSpring(context, base) {
     await page.getByRole('button', {name: 'Liebemutter wieder trennen'}).click();
     await combineWords('Mutter', 'Liebe');
     await combineWords('Socken', 'Wolken');
-    await page.getByRole('img', {name: 'Zwei lachende Knetwolken tragen blaue Socken.'}).waitFor();
+    const sockenwolken = page.locator('#nonsenseResult video');
+    await sockenwolken.waitFor();
+    assert.match(await sockenwolken.getAttribute('src'), /sockenwolken\.mp4$/);
+    await page.waitForFunction(() => document.querySelector('#nonsenseResult video').currentTime > 0);
 
     await page.getByRole('link', {name: 'Zur Spielauswahl'}).click();
     await page.getByRole('link', {name: 'Die Eiche', exact: true}).click();
@@ -110,7 +119,9 @@ module.exports = async function checkSpring(context, base) {
     await page.waitForURL(joy);
     assert.equal(await counter.innerText(), '2 / 4');
     await page.getByRole('button', {name: 'Mutterliebe', exact: true}).waitFor();
-    await page.getByRole('img', {name: 'Zwei lachende Knetwolken tragen blaue Socken.'}).waitFor();
+    await sockenwolken.waitFor();
+    assert.match(await sockenwolken.getAttribute('src'), /sockenwolken\.mp4$/);
+    assert.ok(await sockenwolken.evaluate(video => video.paused));
     assert.ok(await next.isDisabled());
     for (const [first, second] of [['Eichen', 'Baum'], ['hell', 'grün'], ['Sonnen', 'Schein']]) {
       await combineWords(first, second);
@@ -124,6 +135,13 @@ module.exports = async function checkSpring(context, base) {
     await page.reload();
     await page.getByRole('heading', {name: 'Sommer', exact: true}).waitFor();
     assert.equal(await counter.innerText(), '4 / 4');
+
+    await page.goto(joy + '?neu=1');
+    await next.click();
+    await combineWords('Wolken', 'Socken');
+    const wolkensocken = page.locator('#nonsenseResult video');
+    assert.match(await wolkensocken.getAttribute('src'), /wolkensocken\.mp4$/);
+    await page.waitForFunction(() => document.querySelector('#nonsenseResult video').currentTime > 0);
 
     await page.goto(oak);
     await page.getByRole('button', {name: 'Spiel zurücksetzen'}).click();
