@@ -70,7 +70,7 @@ module.exports = async function checkSummer(context, base) {
     await page.getByRole('button', {name: 'Tauben', exact: true}).click();
     await next.click();
     await page.getByText(/Käfer krabbeln über die raue Rinde/).waitFor();
-    await playFilm('sommer-kaefer-krabbelt');
+    await playFilm('sommer-rosenkaefer-krabbelt');
     await page.getByRole('button', {name: 'Ton ausschalten', exact: true}).click();
     assert.ok(await clip.evaluate(video => video.muted));
     await clip.evaluate(video => { video.currentTime = 2; });

@@ -10,7 +10,7 @@ const summerStory = (() => {
     'Am Abend geht die Sonne unter. Ihr Licht fällt durch die Blätter wie ein heller Vorhang. Darin tanzen viele kleine Mücken.'
   ];
   const readingFilms = {
-    1: {file: 'sommer-kaefer-krabbelt', description: 'Ein Käfer krabbelt über die Eichenrinde.'},
+    1: {file: 'sommer-rosenkaefer-krabbelt', description: 'Ein Käfer krabbelt über die Eichenrinde.'},
     2: {file: 'sommer-specht-haemmert', description: 'Ein Specht klopft neben der Baumhöhle gegen den Stamm.'},
     3: {file: 'sommer-muecken-tanzen', description: 'Mücken tanzen im Licht unter der Eiche.'}
   };
@@ -32,7 +32,7 @@ const summerStory = (() => {
   };
   const animals = {
     pigeons: {name: 'Tauben', place: 'Nest', image: 'sommer-tauben'},
-    beetle: {name: 'Käfer', place: 'Rinde', image: 'sommer-kaefer'},
+    beetle: {name: 'Käfer', place: 'Rinde', image: 'sommer-rosenkaefer'},
     starlings: {name: 'Stare', place: 'Loch im Baum', image: 'sommer-stare'},
     mosquitoes: {name: 'Mücken', place: 'Lichtvorhang', image: 'sommer-muecken-still'}
   };
