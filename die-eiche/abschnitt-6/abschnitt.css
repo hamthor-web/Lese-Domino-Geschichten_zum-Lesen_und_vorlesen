@@ -67,13 +67,18 @@
   padding: .5rem 2.1rem;
   background: var(--clay) center / 100% 100% no-repeat;
 }
-.nonsense-reward span { display: block; margin-top: .25rem; font-weight: 700 }
+.nonsense-reward figcaption span { display: block; margin-top: .25rem; font-weight: 700 }
 .nonsense-reward video {
   display: block;
   width: min(100%, 16rem, 30svh);
   height: auto;
   margin-top: .3rem;
   animation: join-word .32s ease-out;
+}
+.nonsense-reward .film-controls {
+  width: min(100%, 26rem);
+  justify-content: center;
+  color: var(--ink);
 }
 .story-title { margin-top: .55rem; font-size: calc(1.14rem * var(--letters)) }
 .book-stage { width: min(var(--board), 50svh, 34rem) }

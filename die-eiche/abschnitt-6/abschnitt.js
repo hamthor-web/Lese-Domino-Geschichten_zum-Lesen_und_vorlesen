@@ -23,9 +23,6 @@ const screen = byId('screen');
 const next = byId('next');
 const back = byId('back');
 const film = byId('springVideo');
-const filmToggle = byId('filmToggle');
-const filmSound = byId('filmSound');
-const seek = byId('filmSeek');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const section = 6;
 const lastPage = 3;
@@ -147,11 +144,18 @@ function showJoinedWord(first, second) {
   return button;
 }
 
-function showNonsense() {
+function showNonsense({newlySolved = false} = {}) {
   for (const id of nonsense) partButton(id).hidden = true;
   const result = byId('nonsenseResult');
   result.replaceChildren(byId(state.nonsenseWord).content.cloneNode(true));
+  const figure = result.querySelector('figure');
+  figure.append(byId('rewardFilmControls').content.cloneNode(true));
+  const controls = connectFilmControls(figure);
   result.hidden = false;
+  if (newlySolved) {
+    figure.querySelector('figcaption').focus();
+    if (!motion.matches) controls.play();
+  }
 }
 
 function announce(message) {
@@ -204,13 +208,10 @@ function combine(first, second, keyboard = false) {
   select(null);
   if (nonsense.includes(first) && nonsense.includes(second)) {
     state.nonsenseWord = parts[first] + parts[second].toLowerCase();
-    showNonsense();
+    showNonsense({newlySolved: true});
     save();
     next.disabled = !exerciseComplete();
     announce(exerciseComplete() ? EicheFeedback.praise() + ' Du hast alle Wörter sortiert.' : '');
-    const result = byId('nonsenseResult');
-    result.querySelector('figcaption').focus();
-    if (!motion.matches) result.querySelector('video').play().catch(() => {});
     return;
   }
 
@@ -279,9 +280,9 @@ function render() {
     screen.innerHTML = paper('Lies selbst', '<p>' + reading + '</p>');
     if (!motion.matches) {
       if (film.readyState) film.currentTime = 0;
-      playFilm();
+      oakFilmControls.play();
     }
-    updateFilmControl();
+    oakFilmControls.update();
   } else if (page === 1) drawExercise();
   else if (page === 2) drawOriginal();
   else {
@@ -360,40 +361,51 @@ function formatTime(seconds) {
   return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
 }
 
-function updateFilmControl() {
-  const ready = Number.isFinite(film.duration) && film.duration > 0;
-  filmToggle.textContent = film.ended ? 'Noch einmal ansehen' : film.paused ? 'Abspielen' : 'Pause';
-  filmSound.textContent = film.muted ? 'Ton an' : 'Ton aus';
-  seek.disabled = !ready;
-  seek.value = ready ? Math.round(film.currentTime / film.duration * 1000) : 0;
-  byId('filmTime').value = formatTime(film.currentTime) + (ready ? ' / ' + formatTime(film.duration) : '');
-}
+function connectFilmControls(figure) {
+  const video = figure.querySelector('video');
+  const toggle = figure.querySelector('.film-toggle');
+  const sound = figure.querySelector('[data-film-sound]');
+  const seek = figure.querySelector('input[type="range"]');
+  const time = figure.querySelector('output');
 
-function playFilm() {
-  film.play().catch(updateFilmControl);
-}
-
-for (const event of ['loadedmetadata', 'play', 'pause', 'ended', 'timeupdate', 'seeked', 'volumechange']) {
-  film.addEventListener(event, updateFilmControl);
-}
-seek.addEventListener('input', () => {
-  if (!seek.disabled) film.currentTime = Number(seek.value) / 1000 * film.duration;
-});
-filmToggle.addEventListener('click', () => {
-  if (film.paused) {
-    if (film.ended) film.currentTime = 0;
-    playFilm();
-  } else film.pause();
-});
-
-filmSound.addEventListener('click', () => {
-  film.muted = !film.muted;
-  if (!film.muted && film.paused) {
-    if (film.ended) film.currentTime = 0;
-    playFilm();
+  function update() {
+    const ready = Number.isFinite(video.duration) && video.duration > 0;
+    toggle.textContent = video.ended ? 'Noch einmal ansehen' : video.paused ? 'Abspielen' : 'Pause';
+    sound.textContent = video.muted ? 'Ton an' : 'Ton aus';
+    seek.disabled = !ready;
+    seek.value = ready ? Math.round(video.currentTime / video.duration * 1000) : 0;
+    time.value = formatTime(video.currentTime) + (ready ? ' / ' + formatTime(video.duration) : '');
   }
-  updateFilmControl();
-});
+
+  function play() {
+    video.play().catch(update);
+  }
+
+  for (const event of ['loadedmetadata', 'play', 'pause', 'ended', 'timeupdate', 'seeked', 'volumechange']) {
+    video.addEventListener(event, update);
+  }
+  seek.addEventListener('input', () => {
+    if (!seek.disabled) video.currentTime = Number(seek.value) / 1000 * video.duration;
+  });
+  toggle.addEventListener('click', () => {
+    if (video.paused) {
+      if (video.ended) video.currentTime = 0;
+      play();
+    } else video.pause();
+  });
+  sound.addEventListener('click', () => {
+    video.muted = !video.muted;
+    if (!video.muted && video.paused) {
+      if (video.ended) video.currentTime = 0;
+      play();
+    }
+    update();
+  });
+  update();
+  return {play, update};
+}
+
+const oakFilmControls = connectFilmControls(byId('film'));
 
 back.addEventListener('click', () => navigate(state.page - 1));
 next.addEventListener('click', () => {

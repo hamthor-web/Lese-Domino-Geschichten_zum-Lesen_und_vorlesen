@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Die Eiche · Die Freude der Eiche</title>
   <link rel="stylesheet" href="../abschnitt-4/abschnitt.css?v=2">
-  <link rel="stylesheet" href="abschnitt.css?v=3">
+  <link rel="stylesheet" href="abschnitt.css?v=4">
   <link rel="stylesheet" href="../../shared/game-selection.css">
   <link rel="stylesheet" href="../page-turn.css">
   <script src="../page-turn.js" defer></script>
   <script src="../spielstand.js?v=7" defer></script>
   <script src="../aufgaben-feedback.js" defer></script>
   <script src="../../shared/story-speech.js" defer></script>
-  <script src="abschnitt.js?v=6" defer></script>
+  <script src="abschnitt.js?v=7" defer></script>
 </head>
 <body>
   <main>
@@ -51,7 +51,7 @@
           <button id="filmToggle" class="game-button film-toggle" type="button">Abspielen</button>
           <label><span class="sr-only">Wiedergabeposition</span><input id="filmSeek" type="range" min="0" max="1000" value="0" disabled></label>
           <output id="filmTime">0:00</output>
-          <button id="filmSound" class="game-button" type="button">Ton an</button>
+          <button id="filmSound" data-film-sound class="game-button" type="button">Ton an</button>
         </div>
       </figure>
       <section id="screen" aria-labelledby="stepTitle"></section>
@@ -80,10 +80,19 @@
     </div>
   </template>
 
+  <template id="rewardFilmControls">
+    <div class="film-controls" role="group" aria-label="Filmsteuerung">
+      <button class="game-button film-toggle" type="button">Abspielen</button>
+      <label><span class="sr-only">Wiedergabeposition</span><input type="range" min="0" max="1000" value="0" disabled></label>
+      <output>0:00</output>
+      <button class="game-button" type="button" data-film-sound>Ton aus</button>
+    </div>
+  </template>
+
   <template id="Wolkensocken">
     <figure class="nonsense-reward">
       <figcaption tabindex="-1"><strong>Wolkensocken</strong><span>So ein toller Quatsch!</span></figcaption>
-      <video controls playsinline preload="auto" width="428" height="402"
+      <video playsinline preload="auto" width="428" height="402"
         aria-label="Wolkensocken: Eine Knetwolke zieht blaue Socken an."
         src="../../assets/die-eiche/abschnitt-6/wolkensocken.mp4"></video>
     </figure>
@@ -92,7 +101,7 @@
   <template id="Sockenwolken">
     <figure class="nonsense-reward">
       <figcaption tabindex="-1"><strong>Sockenwolken</strong><span>So ein toller Quatsch!</span></figcaption>
-      <video controls playsinline preload="auto" width="428" height="402"
+      <video playsinline preload="auto" width="428" height="402"
         aria-label="Sockenwolken: Zwei blaue Knet-Socken mit kleinen Wolken."
         src="../../assets/die-eiche/abschnitt-6/sockenwolken.mp4"></video>
     </figure>

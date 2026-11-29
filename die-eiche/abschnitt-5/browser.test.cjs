@@ -111,8 +111,17 @@ module.exports = async function checkSpring(context, base) {
     const sockenwolken = page.locator('#nonsenseResult video');
     await sockenwolken.waitFor();
     assert.match(await sockenwolken.getAttribute('src'), /sockenwolken\.mp4$/);
-    await sockenwolken.evaluate(video => video.play());
+    const reward = page.locator('#nonsenseResult');
+    const rewardControls = reward.getByRole('group', {name: 'Filmsteuerung'});
+    const videoBox = await sockenwolken.boundingBox();
+    const controlsBox = await rewardControls.boundingBox();
+    assert.ok(controlsBox.y >= videoBox.y + videoBox.height, 'Filmsteuerung steht unter dem Bild.');
+    assert.equal(await sockenwolken.getAttribute('controls'), null);
+    await rewardControls.getByRole('button', {name: 'Abspielen', exact: true}).click();
     await page.waitForFunction(() => document.querySelector('#nonsenseResult video').currentTime > 0);
+    await rewardControls.getByRole('button', {name: 'Pause', exact: true}).click();
+    assert.ok(await sockenwolken.evaluate(video => video.paused));
+    assert.ok(await rewardControls.getByRole('slider', {name: 'Wiedergabeposition'}).isEnabled());
 
     await page.getByRole('link', {name: 'Zur Spielauswahl'}).click();
     await page.getByRole('link', {name: 'Die Eiche', exact: true}).click();
@@ -142,7 +151,7 @@ module.exports = async function checkSpring(context, base) {
     await combineWords('Wolken', 'Socken');
     const wolkensocken = page.locator('#nonsenseResult video');
     assert.match(await wolkensocken.getAttribute('src'), /wolkensocken\.mp4$/);
-    await wolkensocken.evaluate(video => video.play());
+    await rewardControls.getByRole('button', {name: 'Abspielen', exact: true}).click();
     await page.waitForFunction(() => document.querySelector('#nonsenseResult video').currentTime > 0);
 
     await page.goto(oak);
