@@ -156,8 +156,6 @@ dialog { width: min(92vw, 560px); max-height: 90svh; overflow: auto; border: 2px
 .target{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:135px;border:3px dashed #9a6944;border-radius:14px;background:#f8e8cc;color:#382619;padding:12px;font-weight:bold;font-size:calc(1.06rem * var(--letters));touch-action:manipulation}
 .target:focus-visible,.selected{outline:3px solid #547950;outline-offset:3px}
 .target span{font-weight:normal}
-.drag-card{touch-action:none;cursor:grab}
-.drag-ghost{position:fixed;z-index:99;pointer-events:none;opacity:.9;width:max-content;max-width:85vw;transform:translate(-50%,-50%)}
 .match-board{width:var(--board);margin:auto}
 .wide{max-width:1050px;margin:auto}
 .wide .paper{margin:12px auto}
@@ -190,22 +188,25 @@ video.scene-film{pointer-events:none}
 .target{position:relative;isolation:isolate;width:100%;aspect-ratio:2/1;min-height:130px;border:2px solid #bb9775;border-radius:12px;overflow:hidden;background-color:#f2e0cb;background-repeat:no-repeat;background-position:center;background-size:contain;justify-content:center;padding:10px;box-shadow:0 1px 4px #6c47351a}
 .target[data-target="0"]{background-image:url("../../assets/die-eiche/abschnitt-3/eisflaeche.webp")}
 .target[data-target="1"]{background-image:url("../../assets/die-eiche/abschnitt-3/aeste-hellblau.webp");align-items:flex-end;padding-right:8%}
-.target .target-label,.target .target-results{display:block;max-width:100%;padding:5px 10px;border-radius:8px;background:#fff4e2ee;color:#382619;box-shadow:0 1px 3px #38261935;text-align:center;overflow-wrap:normal}
+.target .target-label{display:block;max-width:100%;padding:5px 10px;border-radius:8px;background:#fff4e2ee;color:#382619;box-shadow:0 1px 3px #38261935;text-align:center;overflow-wrap:normal}
 .target .target-label{font-weight:700}
-.target .target-results{font-weight:600;background:#f0f6e7ed;color:#27452a}
-.target .target-results:empty{display:none}
 .target:focus-visible{outline:3px solid #547950;outline-offset:3px}
 @media(max-width:450px){.target{min-height:125px;padding:8px}.target[data-target="1"]{padding-right:5%}}
   .matching{container-type:inline-size;min-width:0}
   .matching .target-label{overflow-wrap:anywhere}
   @container (min-width:20rem){
     .matching .placement{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .matching .target-bin{grid-column:1/-1}
+    .matching .bin-field{grid-column:1/-1}
   }
   .match-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(7rem,calc(6rem * var(--letters)))),1fr))}
   .match-cards .tile{min-width:0;overflow-wrap:anywhere}
   .target.target-bin{aspect-ratio:auto;display:grid;grid-template-columns:auto minmax(0,1fr);justify-content:stretch;justify-items:center;align-items:center}
   .target-bin .target-label{overflow-wrap:anywhere}
+  .match-field{position:relative}
+  .match-field .target{height:100%}
+  .target-results{position:absolute;bottom:8%;left:.4rem;right:.4rem;display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem;pointer-events:none}
+  .target-results button{pointer-events:auto;touch-action:manipulation;min-height:44px;padding:.15em .55em;border:1px solid #65825b;border-radius:8px;background:#f0f6e7;color:#27452a;font-weight:700}
+  .bin-field .target-results{bottom:4%}
   .bin-art{position:relative;display:block;width:clamp(74px,24vw,108px);aspect-ratio:245/345}
   .bin-art img{display:block;width:100%;height:100%;object-fit:contain}
   .bin-art.shake{animation:bin-shake 3s ease-in-out;transform-origin:50% 85%}
@@ -257,7 +258,7 @@ const matchTargets = ['auf dem Eis', 'oben in den Ästen', 'Nicht im Lesetext'];
 const binStill = '../../assets/die-eiche/abschnitt-3/papierkorb.webp';
 const binMovie = '../../assets/die-eiche/abschnitt-3/papierkorb-deckel.webp';
 let binMovieBytes;
-let step=0,placed=[],joined=[],dominoChecked=false,answer=-1,selected=null,bookReady=false;
+let step=0,placed=[],joined=Array(domino.length).fill(null),dominoChecked=false,answer=-1,selected=null,bookReady=false;
 let mutedFilms = [];
 function board(kind = 'image') {
  if (kind === 'image') {
@@ -294,13 +295,13 @@ function render(){
  if(step===0){screen.innerHTML='<h1>Winterschlaf</h1>'+board();$('next').textContent='Los geht’s';return}
  if(step===1||step===3){const first=step===1;screen.innerHTML='<h1>Winterschlaf</h1><div class="layout">'+board(first?'skate':'birds')+'<section class="read-column"><p class="paper">'+(first?a:b.replace(/^Sie /,"Die Eiche "))+'</p></section></div>';$('next').textContent=first?'Zur Aufgabe':'Zur Frage';playVideo(first ? "skate" : "birds");return}
  if(step===2){
- screen.innerHTML='<h1>Winterschlaf</h1><div class="layout">'+board()+'<section class="task"><h2>Lege den Satz in die richtige Reihenfolge.</h2><p class="domino-caption">Dein Satz – tippe einen gelegten Teil an, um ihn zurückzulegen.</p><div class="cards" id="slots"></div><p id="feedback" class="feedback" role="status"></p><div id="dominoSource"><p class="domino-caption">Satzteile</p><div class="cards" id="domino"></div></div><button class="action oak" id="checkDomino" hidden>Satz prüfen</button></section></div>';
+ screen.innerHTML='<h1>Winterschlaf</h1><div class="layout">'+board()+'<section class="task"><h2>Lege den Satz in die richtige Reihenfolge.</h2><p class="domino-caption">Tippe die Satzteile der Reihe nach an. Tippe einen gelegten Teil an, um ihn zurückzulegen.</p><div class="cards" id="slots"></div><p id="feedback" class="feedback" role="status"></p><div id="dominoSource"><p class="domino-caption">Satzteile</p><div class="cards" id="domino"></div></div><button class="action oak" id="checkDomino" hidden>Satz prüfen</button></section></div>';
  drawDomino();return}
  if(step===4){
  screen.innerHTML='<h1>Winterschlaf</h1><div class="layout">'+board()+'<section class="task"><h2>Wer streitet um die besten Plätze?</h2><div class="choices" id="choices"></div><p id="feedback" class="feedback" role="status"></p></section></div>';
  const choices=['Krähen und Trauben','Krähen und Tauben','Tauben und Kraken'];choices.forEach((t,i)=>{const x=document.createElement('button');x.className='answer';x.textContent=t;x.setAttribute('aria-pressed',String(answer===i));x.onclick=()=>{if(i===1){answer=i;render()}else showFeedback('Lies noch einmal!')};$('choices').append(x)});$('next').disabled=answer!==1;if(answer===1)showFeedback('Genau! Die Krähen und Tauben streiten.');return}
  if(step===5){
- screen.innerHTML='<h1>Wer ist wo?</h1><div class="layout">'+board()+'<section class="task matching"><h2>Ziehe jede Karte an den richtigen Platz. Ein Wort steht nicht im Lesetext.</h2><p>Du kannst auch erst die Karte und dann den Platz antippen.</p><div class="cards match-cards" id="pieces"></div><div class="placement" id="targets"></div><p id="feedback" class="feedback" role="status"></p></section></div>';drawMatch();if(matchComplete())showFeedback(EicheFeedback.praise());return}
+ screen.innerHTML='<h1>Wer ist wo?</h1><div class="layout">'+board()+'<section class="task matching"><h2>Ordne die Wörter den Bildern zu.</h2><p>Tippe zuerst auf ein Wort und dann auf das passende Bild. Ein Wort steht nicht im Lesetext.</p><div class="cards match-cards" id="pieces"></div><div class="placement" id="targets"></div><p id="feedback" class="feedback" role="status"></p></section></div>';drawMatch();if(matchComplete())showFeedback(EicheFeedback.praise());return}
  if(step===6){screen.innerHTML='<h1>Winterschlaf</h1><div class="layout">'+board()+'<section class="read-column"><p class="paper"><strong>Merkt die Eiche etwas von dem Trubel?</strong><br>Was meinst du? Erzähle, was du denkst.</p><details class="read-again"><summary class="action oak">Zum Nachlesen</summary><article class="paper"><p>'+a+'</p><p>'+b+'</p></article></details></section></div>';$('next').textContent='Zum Vorlesen';return}
  if(step===7){screen.innerHTML='<h1>Winterschlaf</h1><div class="listen-content"><h2>Winterschlaf zum Anhören</h2><p class="listen-intro">Das hast du prima gemacht! Lehne dich zurück und höre der Geschichte zu.</p><audio id="narration" controls preload="metadata" src="'+media.audio+'"></audio><article class="paper original" style="white-space:pre-line">'+original+'</article></div>';return}
  screen.innerHTML='<h1>Und wie geht es jetzt weiter?</h1><div class="book-stage"><video playsinline id="bookClip" src="'+media.book+'"></video><img id="openStill" src="'+media.still+'" hidden alt="Würstchen mit geöffnetem Buch"><h2 class="book-title" id="bookTitle" hidden>Erste<br>warme<br>Sonnenstrahlen<img src="'+media.swirl+'" alt=""></h2></div><button class="jump" id="jump" hidden aria-label="Zu Erste warme Sonnenstrahlen"><video muted playsinline src="'+media.jump+'" poster="'+media.jumpStill+'"></video></button>';
@@ -311,24 +312,47 @@ function showFeedback(message) {
 }
 
 function drawDomino(){
- const full=joined.length===domino.length;
- dominoChecked=full&&joined.every((part,index)=>part===index);
+ const full = !joined.includes(null);
+ dominoChecked = full && joined.every((part, index) => part === index);
  checkpoint();
- $('slots').replaceChildren(...domino.map((_,i)=>{const x=document.createElement('button');const filled=i<joined.length;x.className='slot'+(filled?' filled':'')+(dominoChecked?' verified':'');x.textContent=filled?domino[joined[i]]:'…';x.disabled=!filled;x.setAttribute('aria-label',filled?domino[joined[i]]+' zurücklegen':'Freier Satzplatz');x.onclick=()=>{joined.splice(i,1);dominoChecked=false;drawDomino()};return x}));
- $('dominoSource').hidden=dominoChecked;
- $('domino').replaceChildren(...[2,0,1].map(index => {
-   const card = makeSourceCard(domino[index], joined.includes(index));
-   card.onclick = () => {
-     if (joined.includes(index) || full) return;
-     joined.push(index);
+ $('slots').replaceChildren(...joined.map((part, index) => {
+   const slot = document.createElement('button');
+   const filled = part !== null;
+   slot.className = 'slot' + (filled ? ' filled' : '') + (dominoChecked ? ' verified' : '');
+   slot.textContent = filled ? domino[part] : '…';
+   slot.disabled = !filled;
+   slot.setAttribute('aria-label', filled ? domino[part] + ' zurücklegen' : 'Freier Satzplatz');
+   slot.onclick = () => {
+     const origin = slot.getBoundingClientRect();
+     joined[index] = null;
      drawDomino();
+     const card = $('domino').querySelector('[data-part="' + part + '"]');
+     card.focus({preventScroll: true});
+     EicheFeedback.moveCard(card, origin);
+   };
+   return slot;
+ }));
+ $('dominoSource').hidden = dominoChecked;
+ $('domino').replaceChildren(...[2, 0, 1].map(part => {
+   const card = makeSourceCard(domino[part], joined.includes(part));
+   card.dataset.part = part;
+   card.onclick = () => {
+     const index = joined.indexOf(null);
+     if (index < 0 || joined.includes(part)) return;
+     const origin = card.getBoundingClientRect();
+     joined[index] = part;
+     drawDomino();
+     const slot = $('slots').children[index];
+     slot.focus({preventScroll: true});
+     EicheFeedback.moveCard(slot, origin);
    };
    return card;
  }));
- $('checkDomino').hidden=!full||dominoChecked;
- $('checkDomino').onclick=()=>{showFeedback('Lies deinen Satz noch einmal. Passt das so? Tippe auf die Satzteile, die du zurücklegen möchtest.')};
- $('next').disabled=!dominoChecked;
- showFeedback(dominoChecked?EicheFeedback.praise():full?'Lies deinen Satz noch einmal. Passt das so?':joined.length?'Tippe auf den nächsten Satzteil.':'');
+ $('checkDomino').hidden = !full || dominoChecked;
+ $('checkDomino').onclick = () => showFeedback('Lies deinen Satz noch einmal. Passt das so? Tippe auf die Satzteile, die du zurücklegen möchtest.');
+ $('next').disabled = !dominoChecked;
+ showFeedback(dominoChecked ? EicheFeedback.praise() : full ? 'Lies deinen Satz noch einmal. Passt das so?'
+   : joined.some(part => part !== null) ? 'Tippe auf den nächsten Satzteil.' : '');
 }
 function loadBinMovie() {
  if (!binMovieBytes) {
@@ -395,6 +419,7 @@ async function assign(index, targetIndex) {
  const piece = pieces[index];
  const correct = piece.target === targetIndex;
  const usedKeyboard = document.activeElement?.matches('#targets button, #pieces button');
+ const origin = $('piece' + index).getBoundingClientRect();
  selected = null;
  if (correct) placed.push(index);
  drawMatch();
@@ -409,6 +434,8 @@ async function assign(index, targetIndex) {
    await playBin(target, index, correct);
    if (!target.isConnected) return;
  } else if (correct) {
+   const card = $('targets').querySelector('[data-placed="' + index + '"]');
+   EicheFeedback.moveCard(card, origin);
    showFeedback(matchComplete() ? EicheFeedback.praise() : 'Sehr gut!');
  } else {
    showFeedback('Huch! Dieser Platz passt noch nicht. Versuche es noch einmal.');
@@ -438,55 +465,8 @@ function makePiece(index) {
  const card = makeSourceCard(pieces[index].name, placed.includes(index));
  card.id = 'piece' + index;
  card.dataset.piece = index;
- card.classList.add('drag-card');
  card.setAttribute('aria-pressed', 'false');
- card.onclick = event => { if (event.detail === 0) selectPiece(index); };
-
- card.onpointerdown = event => {
-   if (card.disabled || event.button !== 0 || matchBusy()) return;
-   const {clientX:startX, clientY:startY, pointerId} = event;
-   let ghost, scrollFrame, pointerY;
-   card.setPointerCapture(pointerId);
-   const scrollAtEdge = () => {
-     const margin = Math.min(68, innerHeight / 5);
-     const proximity = pointerY < margin ? pointerY - margin : Math.max(0, pointerY - innerHeight + margin);
-     if (proximity) window.scrollBy(0, proximity / 4);
-     scrollFrame = requestAnimationFrame(scrollAtEdge);
-   };
-   const cleanUp = () => {
-     ghost?.remove();
-     cancelAnimationFrame(scrollFrame);
-     card.onpointermove = card.onpointerup = card.onpointercancel = card.onlostpointercapture = null;
-   };
-   card.onpointermove = move => {
-     if (move.pointerId !== pointerId) return;
-     pointerY = move.clientY;
-     if (!ghost && Math.hypot(move.clientX - startX, move.clientY - startY) > 7) {
-       ghost = card.cloneNode(true);
-       ghost.removeAttribute('id');
-       ghost.classList.add('drag-ghost');
-       document.body.append(ghost);
-       scrollFrame = requestAnimationFrame(scrollAtEdge);
-     }
-     if (ghost) {
-       ghost.style.left = move.clientX + 'px';
-       ghost.style.top = move.clientY + 'px';
-     }
-   };
-   card.onpointerup = release => {
-     if (release.pointerId !== pointerId) return;
-     const dragged = Boolean(ghost);
-     cleanUp();
-     if (dragged) {
-       const target = document.elementFromPoint(release.clientX, release.clientY)?.closest('#targets [data-target]');
-       if (target) assign(index, Number(target.dataset.target));
-       else selectPiece(null);
-     } else {
-       selectPiece(index);
-     }
-   };
-   card.onpointercancel = card.onlostpointercapture = cleanUp;
- };
+ card.onclick = () => selectPiece(selected === index ? null : index);
  return card;
 }
 
@@ -499,36 +479,68 @@ function drawMatch() {
    const target = document.createElement('button');
    target.className = 'target';
    target.dataset.target = targetIndex;
-   const label = document.createElement('span');
-   label.className = 'target-label';
-   label.textContent = name;
-   const list = document.createElement('span');
+   target.setAttribute('aria-label', name);
+   const field = document.createElement('div');
+   field.className = targetIndex === 2 ? 'match-field bin-field' : 'match-field';
+   const list = document.createElement('div');
    list.className = 'target-results';
-   list.textContent = placed.filter(i => pieces[i].target === targetIndex).map(i => pieces[i].name + ' ✓').join(' · ');
+   for (const index of placed.filter(i => pieces[i].target === targetIndex)) {
+     const card = document.createElement('button');
+     card.type = 'button';
+     card.textContent = pieces[index].name + ' ✓';
+     card.dataset.placed = index;
+     card.setAttribute('aria-label', pieces[index].name + ' zurücklegen');
+     card.onclick = () => {
+       if (matchBusy()) return;
+       const origin = card.getBoundingClientRect();
+       placed = placed.filter(item => item !== index);
+       selected = null;
+       drawMatch();
+       showFeedback('');
+       const source = $('piece' + index);
+       source.focus({preventScroll: true});
+       EicheFeedback.moveCard(source, origin);
+     };
+     list.append(card);
+   }
    if (targetIndex === 2) {
      target.classList.add('target-bin');
+     const label = document.createElement('span');
+     label.className = 'target-label';
+     label.textContent = name;
      const art = document.createElement('span');
      art.className = 'bin-art';
      const image = new Image();
      image.src = binStill;
      image.alt = '';
      art.append(image);
-     label.append(document.createElement('br'), list);
      target.append(art, label);
-   } else {
-     target.append(label, list);
    }
    target.onclick = () => { if (selected !== null) assign(selected, targetIndex); };
-   return target;
+   field.append(target, list);
+   return field;
  }));
  $('next').disabled = !matchComplete();
 }
- $('back').onclick=()=>go(step-1);$('next').onclick=()=>go(step+1);$('restart').onclick=()=>{joined=[];dominoChecked=false;placed=[];answer=-1;selected=null;go(0);document.querySelector('details').open=false};
+ $('back').onclick=()=>go(step-1);$('next').onclick=()=>go(step+1);$('restart').onclick=()=>{joined=Array(domino.length).fill(null);dominoChecked=false;placed=[];answer=-1;selected=null;go(0);document.querySelector('details').open=false};
  $('settingsButton').onclick=()=>{$('settings').hidden=!$('settings').hidden;$('settingsButton').setAttribute('aria-expanded',String(!$('settings').hidden))};
  for(const [id,prop,percent] of [['letters','--letters',false],['boardSize','--board',true]]){$(id).oninput=()=>{document.documentElement.style.setProperty(prop,percent?$(id).value+'%':$(id).value/100);$(id).nextElementSibling.value=$(id).value+' %'}}
  $('infoButton').onclick=()=>$('info').showModal();$('closeInfo').onclick=()=>$('info').close();
  const saved=EicheProgress.readForVisit(3);if(saved&&Number.isInteger(saved.step)&&saved.step>=0&&saved.step<=8){
-   step=saved.step;placed=Array.isArray(saved.placed)?[...new Set(saved.placed.filter(i=>Number.isInteger(i)&&pieces[i]))]:[];joined=Array.isArray(saved.joined)?saved.joined:[];dominoChecked=Boolean(saved.dominoChecked);answer=saved.answer===1?1:-1;
+   step = saved.step;
+   placed = Array.isArray(saved.placed)
+     ? [...new Set(saved.placed.filter(index => Number.isInteger(index) && pieces[index]))] : [];
+   if (Array.isArray(saved.joined)) {
+     const used = new Set();
+     joined = domino.map((_, index) => {
+       const part = saved.joined[index];
+       if (!Number.isInteger(part) || !domino[part] || used.has(part)) return null;
+       used.add(part);
+       return part;
+     });
+   }
+   dominoChecked = Boolean(saved.dominoChecked);
+   answer = saved.answer === 1 ? 1 : -1;
    const clips = ['skate', 'birds'];
    mutedFilms = Array.isArray(saved.mutedFilms) ? clips.filter(clip => saved.mutedFilms.includes(clip))
      : saved.filmMuted ? clips : [];

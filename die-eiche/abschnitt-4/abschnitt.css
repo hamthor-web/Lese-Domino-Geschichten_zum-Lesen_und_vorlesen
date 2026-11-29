@@ -99,7 +99,7 @@ nav > button:last-child { justify-self: end }
 .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin-top: .55rem }
 .choices .game-button { min-height: 68px; padding: .85em 12% }
 .ice-conversation { margin-top: .6rem; font-size: calc(1.06rem * var(--letters)) }
-.ice-conversation > summary { list-style: none; padding-inline: 1.5rem }
+.ice-conversation > summary { list-style: none; padding: .85rem 1.8rem; min-height: 68px }
 .ice-conversation > summary::-webkit-details-marker { display: none }
 .ice-conversation[open] > summary { margin-bottom: .45rem }
 .conversation-prompt { margin-top: .65rem; font-weight: 700 }
@@ -109,8 +109,8 @@ nav > button:last-child { justify-self: end }
 .conversation-tip p { margin-top: .25rem }
 .practice { margin-top: .55rem }
 .word-bank { display: flex; flex-wrap: wrap; gap: .38rem; align-items: center; min-height: 54px; margin-bottom: .45rem }
-.word, .slot { touch-action: none; user-select: none }
-.word-bank .word { min-width: 5.45rem; cursor: grab }
+.word, .slot { touch-action: manipulation; user-select: none }
+.word-bank .word { min-width: 5.45rem }
 .word-bank .word.used { cursor: default; opacity: 1 }
 .word-bank .word.used > span { visibility: hidden }
 .dominoes { max-width: 42rem; margin-inline: auto; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem }
@@ -149,21 +149,21 @@ nav > button:last-child { justify-self: end }
   border: 0; background: transparent; min-width: 0; padding: .2rem .1rem;
   font-size: calc(1.08rem * var(--letters)); font-weight: 700;
 }
-.slot:empty { touch-action: auto }
-.slot[data-word] { cursor: grab }
-.slot[aria-pressed="true"], .slot.drop-target { outline: 3px solid #42652a; outline-offset: -5px; border-radius: 12px }
-.order { display: grid; gap: .35rem; justify-items: start }
-.order-bank .word, .order .slot {
-  width: min(100%, 25rem);
-  min-height: 66px;
-  padding: .85rem 1.9rem;
-  font-size: calc(1rem * var(--letters));
+.order, .order-bank { display: grid; gap: .45rem }
+.order-bank { margin-top: .9rem }
+.order-card, .order .order-card {
+  width: 100%;
+  min-height: 62px;
+  border: 2px solid #ae8054;
+  border-radius: 12px;
+  padding: .65rem .85rem;
+  background: #fae8c7;
+  color: var(--ink);
+  font-size: calc(1.06rem * var(--letters));
+  font-weight: 700;
 }
-.order .slot { background: var(--clay) center / 100% 100% no-repeat }
-.drag-word {
-  position: fixed; top: 0; left: 0; z-index: 5; pointer-events: none; width: max-content;
-  max-width: 75vw; filter: drop-shadow(0 4px 6px #38261966);
-}
+.order .order-card:disabled { border-style: dashed; background: #fff0d6; opacity: 1; cursor: default }
+.order.solved .order-card { background: #e5efdb; border-color: #65825b; color: #284b2c }
 .practice .check { margin-top: .5rem }
 
 .film-toggle { min-width: 6rem }

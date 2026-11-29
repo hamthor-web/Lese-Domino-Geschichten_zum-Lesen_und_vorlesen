@@ -80,11 +80,25 @@ for (const cell of board.values()) {
   input.value = lettersFrom(saved?.letters?.[cell.key]).slice(-1);
   cell.input = input;
 
-  input.addEventListener('pointerdown', () => { skippedCrossings = null; });
   input.addEventListener('focus', () => {
     skippedCrossings = null;
     if (!cell.words.includes(selected)) select(cell.words.find(index => !solved.has(index)) ?? cell.words[0]);
     input.select();
+    if (!input.readOnly) {
+      const word = words[selected];
+      const index = word.cells.indexOf(cell);
+      let crossedFrom = index;
+      while (crossedFrom > 0 && word.cells[crossedFrom - 1].input.readOnly) crossedFrom--;
+      rememberCrossings(word, crossedFrom, index);
+    }
+  });
+  input.addEventListener('click', () => {
+    if (!input.readOnly) return;
+    const unfinished = cell.words.find(index => !solved.has(index));
+    if (solved.has(selected) && unfinished !== undefined) select(unfinished);
+    const word = words[selected];
+    const index = word.cells.indexOf(cell);
+    if (!focusNextCell(word, index)) focusNextCell(word, 0);
   });
   input.addEventListener('input', event => {
     if (!event.isComposing) enterLetter(cell, event.data);
@@ -128,8 +142,9 @@ function select(index, focus = false) {
   for (const cell of board.values()) cell.box.classList.toggle('active', cell.words.includes(index));
   for (const item of words) item.button.setAttribute('aria-pressed', String(item === word));
   if (focus) {
-    const blank = word.cells.findIndex(cell => !cell.input.readOnly && !cell.input.value);
-    if (!focusNextCell(word, Math.max(0, blank), [], 0)) word.cells[0].input.focus();
+    const unfinished = word.cells.findIndex(cell => cell.input.value !== cell.letter);
+    if (unfinished >= 0) focusNextCell(word, unfinished, [], 0);
+    else word.cells[0].input.focus();
   }
   save();
 }
@@ -168,13 +183,15 @@ function focusNextCell(word, start, carried = [], crossedFrom = start) {
   const index = word.cells.findIndex((cell, i) => i >= start && !cell.input.readOnly);
   if (index === -1) return false;
 
-  const cell = word.cells[index];
-  const crossed = word.cells.slice(crossedFrom, index)
-    .filter(item => item.input.readOnly)
-    .map(item => item.input.value);
-  cell.input.focus();
-  skippedCrossings = {cell, letters: carried.concat(crossed), value: cell.input.value};
+  word.cells[index].input.focus();
+  rememberCrossings(word, crossedFrom, index, carried);
   return true;
+}
+
+function rememberCrossings(word, start, end, carried = []) {
+  const cell = word.cells[end];
+  const crossed = word.cells.slice(start, end).filter(item => item.input.value === item.letter);
+  skippedCrossings = {cell, letters: carried.concat(crossed.map(item => item.letter)), value: cell.input.value};
 }
 
 function enterLetter(cell, data) {

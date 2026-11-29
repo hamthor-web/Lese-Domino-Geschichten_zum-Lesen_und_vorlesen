@@ -575,13 +575,7 @@ function puzzle() {
         wordFeedback = '';
         puzzle();
         const tile = activity.querySelectorAll('.cloud')[i].querySelectorAll('.tile')[placed];
-        const to = tile.getBoundingClientRect();
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          tile.animate([
-            {transform: 'translate(' + (from.left - to.left) + 'px,' + (from.top - to.top) + 'px)'},
-            {transform: 'none'}
-          ], {duration: 230, easing: 'ease-out'});
-        }
+        EicheFeedback.moveCard(tile, from);
         tile.focus({preventScroll:true});
       };
       slots.append(slot);

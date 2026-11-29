@@ -73,8 +73,6 @@ const summerStory = (() => {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let crosswordSolved = false;
   let selected = null;
-  let drag = null;
-  let suppressClick = false;
   const mutedFilms = new Set();
 
   function save() {
@@ -169,7 +167,7 @@ const summerStory = (() => {
   }
 
   function showMatch() {
-    paper('Wo sind die Tiere?', ['Ziehe die Tiere aus dem Text an ihren Platz. Du kannst auch erst das Tier und dann seinen Platz antippen.']);
+    paper('Wo sind die Tiere?', ['Tippe zuerst auf ein Tier aus dem Text und dann auf seinen Platz im Bild.']);
     const bank = document.createElement('div');
     bank.className = 'summer-animal-bank';
     bank.setAttribute('role', 'group');
@@ -180,6 +178,7 @@ const summerStory = (() => {
     const note = status(complete() ? completionFeedback() : '');
     function update() {
       const solved = complete();
+      targets.classList.toggle('beetle-selected', selected === 'beetle');
       next.disabled = !solved;
       for (const item of bank.children) {
         item.disabled = placed.has(item.dataset.animal);
@@ -207,7 +206,6 @@ const summerStory = (() => {
       token.append(image(animal.image), label);
       token.dataset.animal = id;
       token.onclick = event => {
-        if (suppressClick) return;
         selected = selected === id ? null : id;
         update();
         if (!selected) return;
@@ -359,8 +357,6 @@ const summerStory = (() => {
     film.pause();
     bookClip.pause();
     EichePageTurn.run(() => {
-      drag?.ghost?.remove();
-      drag = null;
       selected = null;
       step = target;
       render();
@@ -372,55 +368,6 @@ const summerStory = (() => {
     }, direction < 0);
   }
 
-  function pointToken(event) {
-    const token = event.target.closest('[data-animal]');
-    if (!token || token.disabled || !event.isPrimary || event.button !== 0) return;
-    suppressClick = false;
-    drag = {token, id: event.pointerId, x: event.clientX, y: event.clientY};
-    token.setPointerCapture(event.pointerId);
-  }
-
-  function pointMove(event) {
-    if (drag?.id !== event.pointerId) return;
-    if (!drag.ghost) {
-      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 8) return;
-      drag.ghost = image(animalCards[drag.token.dataset.animal].image);
-      drag.ghost.className = 'summer-drag-ghost';
-      document.body.append(drag.ghost);
-      suppressClick = true;
-    }
-    drag.ghost.style.transform = 'translate(' + event.clientX + 'px,' + event.clientY + 'px)';
-  }
-
-  function pointEnd(event) {
-    if (drag?.id !== event.pointerId) return;
-    const {token, ghost} = drag;
-    drag = null;
-    if (!ghost) return;
-    ghost.remove();
-    setTimeout(() => { suppressClick = false; }, 0);
-    if (event.type !== 'pointerup') return;
-    const destination = document.elementFromPoint(event.clientX, event.clientY);
-    if (token.dataset.animal === 'butterflies' && stage.contains(destination)) {
-      selected = 'butterflies';
-      stage.click();
-      return;
-    }
-    const target = destination?.closest('[data-place]');
-    if (target && stage.contains(target)) {
-      selected = token.dataset.animal;
-      target.click();
-      if (!placed.has(selected)) {
-        selected = null;
-        for (const item of screen.querySelectorAll('[data-animal]')) item.setAttribute('aria-pressed', 'false');
-      }
-    }
-  }
-
-  screen.addEventListener('pointerdown', pointToken);
-  window.addEventListener('pointermove', pointMove);
-  window.addEventListener('pointerup', pointEnd);
-  window.addEventListener('pointercancel', pointEnd);
   bookClip.addEventListener('ended', revealBookTitle);
   bookClip.addEventListener('error', revealBookTitle);
   byId('summer-back').onclick = () => changePage(-1);

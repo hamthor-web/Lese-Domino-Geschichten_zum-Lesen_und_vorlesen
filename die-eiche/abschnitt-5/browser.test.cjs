@@ -61,8 +61,11 @@ module.exports = async function checkSpring(context, base) {
     const originalImage = page.getByRole('group', {name: 'Frühlingsbild', exact: true});
     const searchImage = page.getByRole('group', {name: 'Suchbild', exact: true});
     const hit = (image, index) => image.locator('[data-find="' + index + '"]');
-    await hit(originalImage, 3).tap();
-    assert.ok(await hit(originalImage, 3).isHidden());
+    assert.ok(await page.getByText('Klicke die Fehler im zweiten Bild an.', {exact: true}).isVisible());
+    assert.equal(await originalImage.getByRole('button').count(), 0);
+    await originalImage.tap();
+    assert.equal(await page.locator('#foundCount').innerText(), '0 von 4 gefunden');
+    await hit(searchImage, 3).tap();
     assert.ok(await hit(searchImage, 3).isHidden());
     await hit(searchImage, 3).dispatchEvent('click');
     assert.equal(await page.locator('#foundCount').innerText(), '1 von 4 gefunden');
@@ -73,8 +76,8 @@ module.exports = async function checkSpring(context, base) {
     assert.equal(await counter.innerText(), '9 / 11');
     assert.ok(await page.locator('[data-patch="3"]').evaluate(image => image.classList.contains('visible')));
     assert.equal(await page.locator('#foundCount').innerText(), '1 von 4 gefunden');
-    for (const [image, index] of [[searchImage, 2], [originalImage, 1], [searchImage, 0]]) {
-      await hit(image, index).press('Enter');
+    for (const index of [2, 1, 0]) {
+      await hit(searchImage, index).press('Enter');
       assert.ok(await page.locator('[data-patch="' + index + '"].visible').count());
     }
     assert.equal(await page.locator('#foundCount').innerText(), '4 von 4 gefunden');
@@ -148,7 +151,7 @@ module.exports = async function checkSpring(context, base) {
     await page.getByRole('button', {name: 'Spiel fortsetzen'}).click();
     await page.waitForURL(joy);
     assert.equal(await counter.innerText(), '2 / 4');
-    await page.getByRole('button', {name: 'Mutterliebe', exact: true}).waitFor();
+    await page.getByRole('button', {name: 'Mutterliebe auseinandernehmen', exact: true}).waitFor();
     await sockenwolken.waitFor();
     assert.match(await sockenwolken.getAttribute('src'), /sockenwolken\.mp4$/);
     assert.ok(await sockenwolken.evaluate(video => video.paused));

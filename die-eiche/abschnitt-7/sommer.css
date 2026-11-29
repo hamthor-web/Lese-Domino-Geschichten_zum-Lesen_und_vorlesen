@@ -249,6 +249,18 @@ html body.summer-page { padding-block-end: env(safe-area-inset-bottom, 0px); }
   background: transparent;
   pointer-events: auto;
 }
+.oak-stage .beetle-selected .oak-target.beetle {
+  z-index: 1;
+  inset: 0;
+  transform: none;
+  width: 100%;
+  height: 100%;
+  clip-path: polygon(
+    7% 12%, 48% 10%, 82% 11%, 77% 24%, 80% 39%, 64% 50%,
+    54% 59%, 46% 65%, 48% 73%, 67% 87%, 56% 89%, 14% 88%,
+    9% 76%, 17% 62%, 20% 49%, 5% 43%, 6% 29%
+  );
+}
 .oak-stage .oak-target.starlings { --target-width: 17%; }
 .oak-stage .oak-target.mosquitoes { --target-width: 29%; --target-height: 32%; }
 .oak-stage .oak-target:disabled { pointer-events: none; }
@@ -265,22 +277,13 @@ html body.summer-page { padding-block-end: env(safe-area-inset-bottom, 0px); }
   align-items: center;
   justify-content: center;
   padding: .5rem .15rem;
-  touch-action: none;
+  touch-action: manipulation;
   user-select: none;
   hyphens: auto;
 }
 .summer-animal-bank button:disabled { opacity: 1; cursor: default; }
 .summer-animal-bank button:disabled > * { visibility: hidden; }
 .summer-animal-bank img { width: 76%; max-width: 5rem; height: 2.8rem; object-fit: contain; pointer-events: none; }
-.summer-drag-ghost {
-  position: fixed;
-  inset: 0 auto auto 0;
-  z-index: 70;
-  width: 5rem;
-  margin: -2rem 0 0 -2.5rem;
-  pointer-events: none;
-  transition: none;
-}
 @media (max-width: 575px) {
   .summer .topbar { grid-template-columns: minmax(0, 1fr) auto; }
   .summer .topbar .brand { grid-column: 1 / -1; }

@@ -20,7 +20,7 @@ const questions = {
     title: 'Warum ist Eis auf dem See auf dem Bild?',
     choices: [
       ['Weil es sehr kalt ist.', 'Genau! Bei großer Kälte kann das Wasser auf dem See gefrieren.'],
-      ['Weil der Kühlschrank offen stand.', 'Ein offener Kühlschrank macht den See draußen nicht kalt. Schau noch einmal auf das Bild.'],
+      ['Weil der Kühlschrank offen stand.', 'Ein offener Kühlschrank macht den See draußen nicht kalt. Überlege noch einmal.'],
       ['Weil bald Frühling ist.', 'Wenn es im Frühling wärmer wird, schmilzt das Eis. Wann kann Wasser gefrieren?'],
       ['Weil Winter ist.', '']
     ]
@@ -70,8 +70,6 @@ const fresh = () => ({
 
 let state = fresh();
 let selected = null;
-let drag = null;
-let suppressClick = false;
 let narration = null;
 
 function restore() {
@@ -106,7 +104,6 @@ function setPage(page, backward = false) {
   byId('bookClip')?.pause();
   stopSpeech();
   EichePageTurn.run(() => {
-    clearDrag();
     selected = null;
     state.page = page;
     save();
@@ -205,7 +202,7 @@ function iceConversationMarkup() {
     '<button class="game-button" type="button" data-topic="' + index + '" aria-pressed="false" aria-controls="conversationPrompt">' +
     questions.ice.choices[answer][0] + '</button>').join('');
   return '<details class="ice-conversation" id="iceConversation" hidden>' +
-    '<summary class="game-button">Darüber sprechen</summary>' +
+    '<summary class="game-button">Warum passen die anderen Antworten nicht?</summary>' +
     '<p id="conversationIntro">Such dir eine andere Antwort aus. Erzähl, warum sie nicht passt.</p>' +
     '<div class="choices" role="group" aria-labelledby="conversationIntro">' + topics + '</div>' +
     '<p class="conversation-prompt" id="conversationPrompt" aria-live="polite"></p>' +
@@ -271,31 +268,34 @@ function drawExercise(name, focusSelector) {
     const label = pairs
       ? 'Dominostein ' + (Math.floor(index / 2) + 1) + ', ' + (index % 2 ? 'rechtes' : 'linkes') + ' Feld'
       : 'Satzplatz ' + (index + 1);
-    const value = word === null ? '' : items[word];
-    const data = word === null ? '' : ' data-word="' + word + '" aria-pressed="' + (selected === word) + '"';
-    const style = pairs ? 'slot' : 'slot game-button';
-    return '<button type="button" class="' + style + '" data-slot="' + index + '"' + data +
-      ' aria-label="' + label + (value ? ', ' + value : ', leer') + '">' + value + '</button>';
+    const value = word === null ? (pairs ? '' : '…') : items[word];
+    const data = word === null ? '' : ' data-word="' + word + '"';
+    const style = pairs ? 'slot' : 'slot order-card';
+    return '<button type="button" class="' + style + '" data-slot="' + index + '"' + data + (!pairs && word === null ? ' disabled' : '') +
+      ' aria-label="' + label + (word !== null ? ', ' + value + ', zurücklegen' : ', leer') + '">' + value + '</button>';
   };
   const fields = slots.map(buildSlot);
   const target = pairs
     ? '<div class="dominoes">' + [0, 2, 4, 6].map(index => '<div class="domino">' + fields[index] + fields[index + 1] + '</div>').join('') + '</div>'
-    : '<div class="order">' + fields.join('') + '</div>';
-  const direction = pairs ? 'Lege passende Wörter auf denselben Dominostein.'
-    : 'Ziehe die Sätze in die Reihenfolge der Geschichte.';
+    : '<div class="order' + (solved ? ' solved' : '') + '">' + fields.join('') + '</div>';
+  const direction = pairs
+    ? 'Tippe zuerst auf ein Wort und dann auf seine Stelle im Domino. Passende Wörter gehören auf denselben Stein.'
+    : 'Tippe die Sätze in der Reihenfolge der Geschichte an. Jeder Satz springt ins erste freie Feld. Tippe einen abgelegten Satz an, um ihn zurückzulegen.';
   const checkLabel = pairs ? 'Wörter prüfen' : 'Reihenfolge prüfen';
   const bankStyle = pairs ? 'word-bank' : 'word-bank order-bank';
+  const cardStyle = pairs ? 'game-button word' : 'order-card word';
   const cards = bank.map(word => {
     const label = '<span>' + items[word] + '</span>';
     if (slots.includes(word)) {
-      return '<button type="button" class="game-button word used" disabled aria-hidden="true">' + label + '</button>';
+      return '<button type="button" class="' + cardStyle + ' used" disabled aria-hidden="true">' + label + '</button>';
     }
-    return '<button type="button" class="game-button word" data-word="' + word + '" aria-pressed="' +
+    return '<button type="button" class="' + cardStyle + '" data-word="' + word + '" aria-pressed="' +
       (selected === word) + '">' + label + '</button>';
   });
-  screen.innerHTML = paper(title, '<p>' + direction + ' Du kannst auch erst die Karte und dann das Feld antippen.</p>') +
-    '<div class="practice"><div class="' + bankStyle + '" role="group" aria-label="Karten"' + (solved ? ' hidden' : '') + '>' +
-    cards.join('') + '</div>' + target +
+  const source = '<div class="' + bankStyle + '" role="group" aria-label="Karten"' + (solved ? ' hidden' : '') + '>' +
+    cards.join('') + '</div>';
+  screen.innerHTML = paper(title, '<p>' + direction + '</p>') +
+    '<div class="practice">' + (pairs ? source + target : target + source) +
     '<button type="button" class="game-button check" data-check' + (slots.includes(null) || solved ? ' hidden' : '') + '>' + checkLabel + '</button>' +
     '<p class="feedback" id="feedback" role="status"></p></div>';
   next.disabled = !solved;
@@ -303,18 +303,12 @@ function drawExercise(name, focusSelector) {
   if (focusSelector) screen.querySelector(focusSelector)?.focus({preventScroll: true});
 }
 
-function moveWord(word, index) {
-  const slots = state[state.page];
-  const previous = slots.indexOf(word);
-  if (previous >= 0 && previous !== index) slots[previous] = slots[index];
-  slots[index] = word;
-  updateSlots('[data-slot="' + index + '"]');
-}
-
-function updateSlots(focusSelector) {
+function updateSlots(focusSelector, source) {
+  const origin = source.getBoundingClientRect();
   selected = null;
   save();
   drawExercise(state.page, focusSelector);
+  EicheFeedback.moveCard(screen.querySelector(focusSelector), origin);
 }
 
 function checkExercise() {
@@ -326,10 +320,6 @@ function checkExercise() {
 screen.addEventListener('click', event => {
   const target = event.target.closest('button');
   if (!target) return;
-  if (suppressClick && event.detail !== 0) {
-    suppressClick = false;
-    return;
-  }
   if (target.hasAttribute('data-answer')) {
     answer(Number(target.dataset.answer));
   } else if (target.hasAttribute('data-topic')) {
@@ -339,15 +329,25 @@ screen.addEventListener('click', event => {
   } else if (target.hasAttribute('data-slot')) {
     const index = Number(target.dataset.slot);
     const card = state[state.page][index];
-    if (selected !== null && selected !== card) moveWord(selected, index);
-    else if (card !== null) {
+    if (card !== null) {
       state[state.page][index] = null;
-      updateSlots('.word[data-word="' + card + '"]');
+      updateSlots('.word[data-word="' + card + '"]', target);
+    } else if (selected !== null) {
+      const source = screen.querySelector('.word[data-word="' + selected + '"]');
+      state[state.page][index] = selected;
+      updateSlots('[data-slot="' + index + '"]', source);
     }
   } else if (target.hasAttribute('data-word')) {
     const card = Number(target.dataset.word);
+    if (state.page === 'order') {
+      const index = state.order.indexOf(null);
+      if (index === -1) return;
+      state.order[index] = card;
+      updateSlots('[data-slot="' + index + '"]', target);
+      return;
+    }
     selected = selected === card ? null : card;
-    for (const button of screen.querySelectorAll('[data-word]')) {
+    for (const button of screen.querySelectorAll('.word[data-word]')) {
       button.setAttribute('aria-pressed', String(Number(button.dataset.word) === selected));
     }
   } else if (target.dataset.speech === 'start') {
@@ -357,53 +357,6 @@ screen.addEventListener('click', event => {
     status('');
   }
 });
-
-function destination(event) {
-  const slot = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-slot]');
-  return slot && screen.contains(slot) ? slot : null;
-}
-
-function clearDrag() {
-  drag?.ghost?.remove();
-  screen.querySelector('.drop-target')?.classList.remove('drop-target');
-  drag = null;
-}
-
-screen.addEventListener('pointerdown', event => {
-  suppressClick = false;
-  const tile = event.target.closest('[data-word]');
-  if (!tile || !event.isPrimary || event.button !== 0) return;
-  drag = {id: event.pointerId, word: Number(tile.dataset.word), x: event.clientX, y: event.clientY, label: tile.textContent};
-});
-
-window.addEventListener('pointermove', event => {
-  if (event.pointerId !== drag?.id) return;
-  if (!drag.ghost && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 8) return;
-  if (!drag.ghost) {
-    drag.ghost = document.createElement('span');
-    drag.ghost.className = 'drag-word game-button';
-    drag.ghost.textContent = drag.label;
-    drag.ghost.setAttribute('aria-hidden', 'true');
-    document.body.append(drag.ghost);
-  }
-  drag.ghost.style.transform = 'translate(' + (event.clientX + 10) + 'px,' + (event.clientY + 10) + 'px)';
-  screen.querySelector('.drop-target')?.classList.remove('drop-target');
-  destination(event)?.classList.add('drop-target');
-});
-
-window.addEventListener('pointerup', event => {
-  if (event.pointerId !== drag?.id) return;
-  const slot = drag.ghost ? destination(event) : null;
-  const word = drag.word;
-  suppressClick = Boolean(drag.ghost);
-  clearDrag();
-  if (slot) moveWord(word, Number(slot.dataset.slot));
-});
-
-window.addEventListener('pointercancel', event => {
-  if (event.pointerId === drag?.id) clearDrag();
-});
-window.addEventListener('blur', clearDrag);
 
 function stopSpeech() {
   if (!narration) return;

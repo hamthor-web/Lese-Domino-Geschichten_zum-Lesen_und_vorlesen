@@ -111,10 +111,10 @@ function drawDifferences() {
     return '<button type="button" class="hit" data-find="' + index + '" aria-label="Bildbereich ' + (index + 1) +
       '" style="left:' + x + '%;top:' + y + '%;width:' + width + '%;height:' + height + '%"></button>';
   }).join('');
-  screen.innerHTML = paper('Finde die Fehler', 'Tippe in einem der beiden Bilder auf die vier Unterschiede.') +
+  screen.innerHTML = paper('Finde die Fehler', 'Klicke die Fehler im zweiten Bild an.') +
     '<p class="feedback" id="foundCount" role="status"></p><div class="image-pair">' +
     '<div class="search-scene" role="group" aria-label="Frühlingsbild">' +
-    '<img src="' + media + 'fruehling.webp" alt="Frühlingsbild als Vorlage">' + targets + '</div>' +
+    '<img src="' + media + 'fruehling.webp" alt="Frühlingsbild als Vorlage"></div>' +
     '<div class="search-scene" role="group" aria-label="Suchbild">' +
     '<img id="comparisonImage" src="' + media + 'suchbild.webp" alt="Suchbild mit vier Unterschieden">' + overlays +
     '<img id="springResult" class="patch" src="' + media + 'fruehling.webp" alt="">' + targets + '</div></div>';
@@ -124,7 +124,7 @@ function drawDifferences() {
 function updateDifferences() {
   for (const index of state.found) {
     screen.querySelector('[data-patch="' + index + '"]').classList.add('visible');
-    for (const hit of screen.querySelectorAll('[data-find="' + index + '"]')) hit.hidden = true;
+    screen.querySelector('[data-find="' + index + '"]').hidden = true;
   }
   const solved = state.found.length === corrections.length;
   if (solved) byId('comparisonImage').alt = 'Das korrigierte Frühlingsbild';

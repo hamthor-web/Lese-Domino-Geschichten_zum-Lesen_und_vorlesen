@@ -67,8 +67,6 @@ function restore() {
 let state = restore();
 let selected = null;
 let attempt = null;
-let drag = null;
-let ignorePointerClick = false;
 
 function save() {
   EicheProgress.save(section, state);
@@ -96,8 +94,8 @@ function paper(title, content = '') {
 }
 
 function drawExercise() {
-  screen.innerHTML = paper('Ziehe die Wörter zusammen',
-    '<p>Tippe zwei Wörter in der richtigen Reihenfolge an oder ziehe das erste auf das zweite. Aus zwei Karten kannst du ein Quatschwort bauen. Finde es!</p>') +
+  screen.innerHTML = paper('Setze Wörter zusammen',
+    '<p>Tippe zwei Wörter in der richtigen Reihenfolge an. Tippe auf ein zusammengesetztes Wort, um seine Karten zurückzulegen. Aus zwei Karten kannst du ein Quatschwort bauen. Finde es!</p>') +
     '<div class="word-game"><div class="compound-bank" role="group" aria-label="Lose Wörter"></div>' +
     '<p class="feedback" id="feedback" role="status"></p>' +
     '<div class="compound-results" role="group" aria-label="Zusammengesetzte Wörter"></div>' +
@@ -156,6 +154,7 @@ function showJoinedWord(first, second) {
   const {word} = findCompound(first, second);
   const button = makeButton(word);
   button.dataset.joined = word;
+  button.setAttribute('aria-label', word + ' auseinandernehmen');
   screen.querySelector('.compound-results').append(button);
   return button;
 }
@@ -331,7 +330,6 @@ screen.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
   if (button.hasAttribute('data-part')) {
-    if (ignorePointerClick && event.detail) return;
     const id = Number(button.dataset.part);
     if (selected === id) select(null);
     else if (selected === null) {
@@ -343,57 +341,22 @@ screen.addEventListener('click', event => {
   } else if (button.hasAttribute('data-split-word')) {
     resolveAttempt();
   } else if (button.dataset.joined) {
-    if (!attempt) announce(button.dataset.joined + ' ist richtig!');
+    if (attempt) return;
+    const index = state.pairs.findIndex(([first, second]) => findCompound(first, second).word === button.dataset.joined);
+    const [[first, second]] = state.pairs.splice(index, 1);
+    const origin = button.getBoundingClientRect();
+    button.remove();
+    select(null);
+    setPartsUsed([first, second], false);
+    updateExerciseCompletion();
+    save();
+    announce('');
+    partButton(first).focus({preventScroll: true});
+    EicheFeedback.moveCard(partButton(first), origin);
+    EicheFeedback.moveCard(partButton(second), origin);
   } else if (button.dataset.speech === 'start') speech.start(original);
   else if (button.dataset.speech === 'stop') speech.stop();
 });
-
-function dropTarget(event) {
-  return document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-part]:enabled');
-}
-
-screen.addEventListener('pointerdown', event => {
-  if (!event.isPrimary || event.button !== 0) return;
-  const button = event.target.closest('[data-part]:enabled');
-  if (button) {
-    ignorePointerClick = false;
-    drag = {id: event.pointerId, first: Number(button.dataset.part), x: event.clientX, y: event.clientY};
-  }
-});
-
-window.addEventListener('pointermove', event => {
-  if (!drag || drag.id !== event.pointerId) return;
-  if (!drag.ghost && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 9) return;
-  if (!drag.ghost) {
-    select(drag.first);
-    const ghost = document.createElement('div');
-    ghost.className = 'game-button drag-word';
-    ghost.textContent = parts[drag.first];
-    ghost.setAttribute('aria-hidden', 'true');
-    document.body.append(ghost);
-    drag.ghost = ghost;
-  }
-  drag.ghost.style.transform = 'translate(' + (event.clientX + 10) + 'px,' + (event.clientY + 10) + 'px)';
-  drag.target?.classList.remove('drop-target');
-  drag.target = dropTarget(event);
-  if (drag.target !== partButton(drag.first)) drag.target?.classList.add('drop-target');
-});
-
-function finishDrag(event) {
-  if (!drag || drag.id !== event.pointerId) return;
-  const {first, ghost, target} = drag;
-  drag = null;
-  if (!ghost) return;
-  ghost.remove();
-  target?.classList.remove('drop-target');
-  ignorePointerClick = true;
-  const destination = event.type === 'pointerup' ? dropTarget(event) : null;
-  if (destination && destination !== partButton(first)) combine(first, Number(destination.dataset.part));
-  else select(null);
-}
-
-window.addEventListener('pointerup', finishDrag);
-window.addEventListener('pointercancel', finishDrag);
 
 const oakFilmControls = EicheFilmControls.connect(film, byId('film').querySelector('.film-controls'));
 

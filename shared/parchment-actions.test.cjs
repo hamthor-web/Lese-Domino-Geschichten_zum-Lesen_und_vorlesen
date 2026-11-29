@@ -175,7 +175,8 @@ async function checkOakOrderingFeedback(context) {
     assert.match(await feedback.textContent(), /Passt das so/);
     assert.ok(await next.isDisabled());
     await page.locator('#slots button').nth(1).click();
-    await page.locator('#slots button').nth(1).click();
+    assert.equal(await page.locator('#slots button').nth(2).innerText(), 'haben dicke Mützen');
+    await page.locator('#slots button').nth(2).click();
     await domino.nth(2).click();
     await domino.nth(0).click();
     assert.ok(!await page.locator('#domino').isVisible());
@@ -185,11 +186,18 @@ async function checkOakOrderingFeedback(context) {
 
     await resume(3, {step: 5, placed: [0]});
     await checkBlank(page.locator('#piece0'));
-    assert.match(await page.locator('#targets [data-target="0"]').innerText(), /Kinder/);
+    const matchTarget = index => page.locator('#targets [data-target="' + index + '"]');
+    assert.equal(await matchTarget(0).innerText(), '');
+    assert.equal(await matchTarget(1).innerText(), '');
+    await page.getByRole('button', {name: 'Kinder zurücklegen'}).tap();
+    assert.ok(await page.locator('#piece0').isEnabled());
+    await page.locator('#piece0').tap();
+    await matchTarget(0).tap();
+    await checkBlank(page.locator('#piece0'));
     await page.locator('#piece3').click();
     await page.locator('#targets [data-target="2"]').click();
     await checkBlank(page.locator('#piece3'));
-    assert.match(await page.locator('#targets [data-target="2"]').innerText(), /Trauben/);
+    assert.ok(await page.getByRole('button', {name: 'Trauben zurücklegen'}).isVisible());
     for (const index of [1, 2]) {
       await page.locator('#piece' + index).click();
       await page.locator('#targets [data-target="1"]').click();
@@ -199,22 +207,28 @@ async function checkOakOrderingFeedback(context) {
 
     const check = page.locator('[data-check]');
     const slot = index => page.locator('[data-slot="' + index + '"]');
-    async function place(card, index) {
-      await page.locator('[data-word="' + card + '"]').click();
-      await slot(index).click();
-    }
+    await resume(4, {page: 'ice'});
+    await page.getByRole('button', {name: 'Weil der Kühlschrank offen stand.'}).tap();
+    assert.match(await feedback.textContent(), /Überlege noch einmal/);
+    await page.getByRole('button', {name: 'Weil es sehr kalt ist.'}).tap();
+    assert.ok(await page.getByText('Warum passen die anderen Antworten nicht?', {exact: true}).isVisible());
 
     await resume(4, {page: 'order', order: [2, 1, null]});
     const bank = page.locator('.word-bank');
     assert.equal(await bank.locator('button').count(), 3);
     for (const card of await bank.locator('button:disabled').all()) await checkBlank(card);
     assert.ok(!await check.isVisible());
-    await place(0, 2);
+    await bank.locator('[data-word="0"]').tap();
+    assert.equal(await slot(2).innerText(), 'Ein Sonnenstrahl trifft die Eiche.');
     await check.click();
     for (const card of await bank.locator('button').all()) await checkBlank(card);
     assert.match(await feedback.textContent(), /Was passiert zuerst/);
     assert.ok(await next.isDisabled());
-    await slot(2).dragTo(slot(0));
+    await slot(0).tap();
+    await slot(2).tap();
+    assert.equal(await slot(1).innerText(), 'Der Baum wird wach.');
+    await bank.locator('[data-word="0"]').tap();
+    await bank.locator('[data-word="2"]').tap();
     assert.ok(!await bank.isVisible());
     assert.ok(!await check.isVisible());
     assert.match(await feedback.textContent(), praise);
@@ -233,7 +247,9 @@ async function checkOakOrderingFeedback(context) {
     assert.ok(await bank.locator('button[data-word="0"]').isVisible());
     assert.ok(!await check.isVisible());
     assert.ok(await next.isDisabled());
-    await place(0, 7);
+    await bank.locator('[data-word="0"]').tap();
+    assert.equal(await slot(7).innerText(), '');
+    await slot(7).tap();
     assert.ok(!await bank.isVisible());
     assert.ok(!await check.isVisible());
     assert.match(await feedback.textContent(), praise);
@@ -259,6 +275,13 @@ async function checkOakOrderingFeedback(context) {
     await part(6).click();
     await part(4).click();
     assert.ok(!await compoundBank.isVisible());
+    assert.ok(await next.isEnabled());
+    await page.locator('[data-joined="Sonnenschein"]').tap();
+    assert.equal(await part(0).innerText(), 'Schein');
+    assert.equal(await part(8).innerText(), 'Sonnen');
+    assert.ok(await next.isDisabled());
+    await part(8).tap();
+    await part(0).tap();
     assert.ok(await next.isEnabled());
     await page.locator('[data-split-nonsense]').click();
     assert.ok(await compoundBank.isVisible());

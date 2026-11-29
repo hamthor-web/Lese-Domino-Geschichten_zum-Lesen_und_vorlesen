@@ -133,19 +133,13 @@ module.exports = async function checkSummer(context, base) {
     assert.equal(await page.locator('#oak-animals .pigeons').count(), 1);
 
     await page.setViewportSize({width: 1100, height: 800});
-    async function dragTo(animal, target, horizontal = .5, vertical = .5) {
-      await token(animal).scrollIntoViewIfNeeded();
-      const source = await token(animal).boundingBox();
-      const destination = await target.boundingBox();
-      await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(destination.x + destination.width * horizontal, destination.y + destination.height * vertical, {steps: 12});
-      await page.mouse.up();
-    }
-    await dragTo('Schmetterlinge', artwork, .15, .8);
+    await token('Schmetterlinge').tap();
+    await artwork.tap({position: {x: 80, y: 70}});
     await page.getByRole('status').filter({hasText: butterflyHint}).waitFor();
     assert.equal(await page.locator('#oak-animals img').count(), 1);
-    await dragTo('Käfer', spot('Rinde'));
+    await token('Käfer').tap();
+    const oakBounds = await artwork.boundingBox();
+    await artwork.tap({position: {x: oakBounds.width * .63, y: oakBounds.height * .28}});
     assert.ok(await placedToken('beetle').isDisabled());
     assert.ok(await placedToken('beetle').isVisible());
     await token('Stare').tap();
@@ -201,9 +195,17 @@ module.exports = async function checkSummer(context, base) {
     async function playWord(index) {
       const [word, row, column, down] = entries[index];
       await clues.nth(index).click();
-      if (index === 6) {
+      if (index === 2) {
+        assert.ok(await tile(2, 2).evaluate(input => input.readOnly));
+        assert.equal(await tile(0, 2).inputValue(), 'E');
+        await page.keyboard.type('eier');
+        assert.equal(await tile(1, 2).inputValue(), 'I');
+        assert.equal(await tile(3, 2).inputValue(), 'R');
+      } else if (index === 6) {
         assert.ok(await tile(0, 2).evaluate(input => input.readOnly));
-        await page.keyboard.type('nest');
+        await page.keyboard.type('n');
+        await tile(0, 2).tap();
+        await page.keyboard.type('est');
       } else {
         for (const [offset, letter] of [...word].entries()) {
           const field = tile(row + (down ? offset : 0), column + (down ? 0 : offset));
