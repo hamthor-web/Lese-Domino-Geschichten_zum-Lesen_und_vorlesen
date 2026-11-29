@@ -37,6 +37,7 @@ async function checkStoryEntrances(page) {
     await link.click();
     await page.waitForURL(welcome.href);
     assert.equal(await page.getByRole('heading', {level: 1}).innerText(), name);
+    await checkGameSelectionLink(page, name);
     if (name === 'Silvana') silvanaWelcome = page.url();
     const start = page.getByRole('link', {name: 'Spiel beginnen', exact: true});
     assert.ok(await start.isVisible(), name + ' · Spiel beginnen fehlt');
@@ -102,7 +103,23 @@ async function checkActions(page, description) {
 }
 
 
+async function checkGameSelectionLink(page, description) {
+  const link = page.getByRole('link', {name: 'Zur Spielauswahl', exact: true});
+  const info = page.getByRole('button', {name: /Informationen (?:&|und) Kontakt/});
+  await info.waitFor();
+  assert.equal(await link.count(), 1, description);
+  assert.equal(await link.evaluate(node => node.href), new URL(base).href, description);
+  assert.ok(await link.evaluate(node => node.closest('header') && getComputedStyle(node).position !== 'fixed'),
+    description + ' · Spielauswahl gehört in den Kopfbereich');
+  const exit = await link.boundingBox();
+  const trigger = await info.boundingBox();
+  assert.ok(exit && trigger && exit.x + exit.width <= trigger.x &&
+    Math.abs(exit.y + exit.height / 2 - trigger.y - trigger.height / 2) <= 1,
+    description + ' · Spielauswahl links neben dem Info-Knopf');
+}
+
 async function checkAppInfo(page, description) {
+  await checkGameSelectionLink(page, description);
   const trigger = page.getByRole('button', {name: 'Informationen & Kontakt', exact: true});
   const dialog = page.getByRole('dialog', {name: 'Informationen & Kontakt'});
   const bounds = await trigger.boundingBox();
@@ -300,6 +317,7 @@ async function checkOakPageTurns(context) {
     for (let section = 1; section <= 7; section++) {
       await page.emulateMedia({reducedMotion: 'no-preference'});
       await page.goto(base + 'die-eiche/abschnitt-' + section + '/?neu=1');
+      await checkGameSelectionLink(page, 'Eichenabschnitt ' + section);
       const next = page.locator(section === 2 ? '#showQuestion' : section === 7 ? '#summer-next' : '#next');
       const back = page.locator(section === 7 ? '#summer-back' : '#back');
       const counter = page.locator(section === 7 ? '#summer-counter' : '#counter');

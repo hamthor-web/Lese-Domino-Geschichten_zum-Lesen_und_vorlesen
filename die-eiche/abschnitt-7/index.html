@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Die Eiche · Sommer</title>
-  <link rel="stylesheet" href="../abschnitt-4/abschnitt.css?v=4">
-  <link rel="stylesheet" href="../../shared/game-selection.css">
-  <link rel="stylesheet" href="sommer.css?v=11">
+  <link rel="stylesheet" href="../abschnitt-4/abschnitt.css?v=5">
+  <link rel="stylesheet" href="../../shared/game-selection.css?v=20261129">
+  <link rel="stylesheet" href="sommer.css?v=12">
   <link rel="stylesheet" href="../page-turn.css">
   <link rel="stylesheet" href="../filmsteuerung.css">
   <script src="../page-turn.js" defer></script>
@@ -22,7 +22,10 @@
     <header class="topbar">
       <div class="brand"><strong>Die Eiche</strong>Geschichten zum Lesen und Vorlesen</div>
       <button class="settings-button" id="settingsButton" type="button" aria-expanded="false" aria-controls="settings">Aa · Größe ändern</button>
-      <button class="info-button" id="infoButton" type="button" aria-label="Informationen und Kontakt" aria-haspopup="dialog" aria-controls="info">i</button>
+      <div class="game-header-actions">
+        <a class="game-selection-link" href="../../">Zur Spielauswahl</a>
+        <button class="info-button" id="infoButton" type="button" aria-label="Informationen und Kontakt" aria-haspopup="dialog" aria-controls="info">i</button>
+      </div>
     </header>
 
     <div class="settings" id="settings" hidden>
@@ -126,7 +129,6 @@
       <button class="game-button" id="summer-next" type="button">Weiter</button>
       <button class="game-button" id="replay" type="button" hidden>Abschnitt noch einmal</button>
     </nav>
-    <a class="game-selection-link" href="../../">Zur Spielauswahl</a>
   </main>
 
   <dialog id="info" aria-labelledby="infoTitle">

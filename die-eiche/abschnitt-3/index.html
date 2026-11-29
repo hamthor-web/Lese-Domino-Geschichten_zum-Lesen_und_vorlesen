@@ -82,11 +82,10 @@ nav { margin-top: 16px }
 main { width: min(100%, 1460px) }
 .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; margin-bottom: 8px }
 .brand { display: grid }
-.info { grid-area: 1 / 3; width: 48px; min-height: 48px; border-radius: 50%; border: 2px solid #8c4829; background: #fae4bd; color: #60391f; font-weight: bold }
+.info { width: 48px; min-height: 48px; border-radius: 50%; border: 2px solid #8c4829; background: #fae4bd; color: #60391f; font-weight: bold }
 #settingsButton { grid-area: 1 / 2; width: min(100%, 22rem); min-width: min(100%, 240px); font-size: calc(.98rem * var(--letters)) }
 @media (max-width: 620px) {
   .topbar { grid-template-columns: minmax(0, 1fr) auto }
-  .info { grid-column: 2 }
   #settingsButton { grid-area: 2 / 1 / 3 / -1; justify-self: start }
 }
 .scene-menu { margin: 12px 0; font-size: calc(1rem * var(--letters)) }
@@ -227,9 +226,9 @@ video.scene-film{pointer-events:none}
     64%,100%{opacity:0;transform:translate(100%,-95%) rotate(24deg)}
   }
   @media(prefers-reduced-motion:reduce){.bin-art.shake,.bin-word{animation:none}}
-</style><link rel="stylesheet" href="../page-turn.css"><link rel="stylesheet" href="../filmsteuerung.css"><link rel="stylesheet" href="../../shared/game-selection.css"></head>
+</style><link rel="stylesheet" href="../page-turn.css"><link rel="stylesheet" href="../filmsteuerung.css"><link rel="stylesheet" href="../../shared/game-selection.css?v=20261129"></head>
 <body><main>
-<header class="topbar"><div class="brand"><strong>Die Eiche</strong>Geschichten zum Lesen und Vorlesen</div><button class="info" id="infoButton" aria-label="Informationen und Kontakt">i</button><button class="action" id="settingsButton" aria-expanded="false">Aa · Größe ändern</button></header>
+<header class="topbar"><div class="brand"><strong>Die Eiche</strong>Geschichten zum Lesen und Vorlesen</div><div class="game-header-actions"><a class="game-selection-link" href="../../">Zur Spielauswahl</a><button class="info" id="infoButton" aria-label="Informationen und Kontakt">i</button></div><button class="action" id="settingsButton" aria-expanded="false">Aa · Größe ändern</button></header>
 <div class="settings" id="settings" hidden><label>Schriftgröße <input id="letters" type="range" min="100" max="150" step="5" value="100"><output>100 %</output></label><label>Spielfeldgröße <input id="boardSize" type="range" min="75" max="135" step="5" value="100"><output>100 %</output></label></div>
 <details class="scene-menu"><summary class="action oak">Anderen Abschnitt<br>noch einmal erleben</summary><a class="action oak" href="../abschnitt-1/?neu=1">Die Eiche</a><a class="action oak" href="../abschnitt-2/?neu=1">Spuren der Zeit</a><button class="action oak" id="restart">Winterschlaf</button>
   <a class="action oak" href="../abschnitt-4/?neu=1" data-replay-section="4" hidden>Erste warme Sonnenstrahlen</a>
@@ -239,7 +238,6 @@ video.scene-film{pointer-events:none}
 </details>
 <section id="screen"></section>
 <nav><button id="back" class="action oak">Zurück</button><span class="counter" id="counter" aria-live="polite"></span><button id="next" class="action oak">Weiter</button></nav>
-<a class="game-selection-link" href="../../">Zur Spielauswahl</a>
 <footer>In deinem Tempo. Ohne Zeitdruck.</footer>
 </main><dialog id="info"><h2>Informationen &amp; Kontakt</h2><p>Die Eiche · Heike Amthor</p><p>Sprecherin: Nadine Weder.</p><button class="action oak" id="closeInfo">Schließen</button></dialog>
 <script src="../spielstand.js?v=7"></script><script src="../page-turn.js"></script><script src="../aufgaben-feedback.js"></script><script src="../filmsteuerung.js"></script><script>

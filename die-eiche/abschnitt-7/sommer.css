@@ -191,8 +191,6 @@ html body.summer-page { padding-block-end: env(safe-area-inset-bottom, 0px); }
   }
 }
 
-.summer .topbar { grid-template-columns: minmax(0, 1fr) auto auto; }
-.summer > .game-selection-link { margin-block: .85rem .5rem; }
 .summer-layout { align-items: start; }
 .summer-layout .art { transition: none; }
 #summer-screen .read-aloud {
@@ -285,10 +283,6 @@ html body.summer-page { padding-block-end: env(safe-area-inset-bottom, 0px); }
 .summer-animal-bank button:disabled > * { visibility: hidden; }
 .summer-animal-bank img { width: 76%; max-width: 5rem; height: 2.8rem; object-fit: contain; pointer-events: none; }
 @media (max-width: 575px) {
-  .summer .topbar { grid-template-columns: minmax(0, 1fr) auto; }
-  .summer .topbar .brand { grid-column: 1 / -1; }
-  .summer .topbar .settings-button { grid-column: 1; grid-row: 2; }
-  .summer .topbar .info-button { grid-column: 2; grid-row: 2; }
   .summer-layout:has(#oak-targets:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
   .summer-layout:has(#oak-targets:not([hidden])) #summer-screen { display: contents; }
   .summer-layout:has(#oak-targets:not([hidden])) .paper { grid-row: 1; }

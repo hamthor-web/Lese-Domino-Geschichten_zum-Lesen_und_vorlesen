@@ -19,7 +19,7 @@ header, nav { justify-content: space-between }
 .topbar { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 10px }
 .brand { display: grid; font-size: calc(1rem * var(--letters)) }
 .brand strong { font-size: calc(1.35rem * var(--letters)) }
-.info { width: 48px; min-height: 48px; border-radius: 50%; border: 2px solid #8c4829; color: #60391f; background: #fae4bd; font-weight: bold; grid-column: 3; grid-row: 1 }
+.info { width: 48px; min-height: 48px; border-radius: 50%; border: 2px solid #8c4829; color: #60391f; background: #fae4bd; font-weight: bold }
 .scene-menu { margin: 12px 0; font-size: calc(1rem * var(--letters)) }
 .scene-menu summary.decor, .replay { width: min(100%, 340px); cursor: pointer; list-style: none }
 .scene-menu summary::-webkit-details-marker { display: none }
@@ -30,7 +30,6 @@ dialog { width: min(92vw, 560px); max-height: 90svh; overflow: auto; border: 2px
 .info-links { display: grid; gap: 9px; margin: 12px 0 }
 @media (max-width: 620px) {
   .topbar { grid-template-columns: minmax(0,1fr) auto }
-  .topbar .info { grid-column: 2 }
   .topbar .tool { grid-column: 1 / -1; justify-self: start }
 }
 h1, h2, p { margin: 0 }
@@ -176,13 +175,16 @@ body:has(#dreamCinema[open]) { overflow: hidden }
 </style>
 <link rel="stylesheet" href="../page-turn.css">
 
-  <link rel="stylesheet" href="../../shared/game-selection.css">
+  <link rel="stylesheet" href="../../shared/game-selection.css?v=20261129">
 </head>
 <body>
 <main>
 <header class="topbar">
   <div class="brand"><strong>Die Eiche</strong><span>Geschichten zum Lesen und Vorlesen</span></div>
-  <button class="info" id="infoBtn" type="button" aria-label="Informationen und Kontakt" aria-haspopup="dialog" aria-controls="info">i</button>
+  <div class="game-header-actions">
+    <a class="game-selection-link" href="../../">Zur Spielauswahl</a>
+    <button class="info" id="infoBtn" type="button" aria-label="Informationen und Kontakt" aria-haspopup="dialog" aria-controls="info">i</button>
+  </div>
   <button type="button" class="tool" id="settingsBtn" aria-controls="settings" aria-expanded="false">Aa · Größe ändern</button>
 </header>
 <div class="settings" id="settings" hidden>
@@ -820,7 +822,5 @@ updateReplay();
 render();
 if (step === 0) showIntro();
 </script>
-
-  <a class="game-selection-link" href="../../">Zur Spielauswahl</a>
 </body>
 </html>

@@ -35,6 +35,8 @@
   dialog.addEventListener('close', () => button.focus({preventScroll: true}));
 
   header.classList.add('has-app-info');
-  header.prepend(button);
+  const actions = header.querySelector('.game-header-actions');
+  if (actions) actions.append(button);
+  else header.prepend(button);
   document.body.append(dialog);
 })();

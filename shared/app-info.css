@@ -2,7 +2,7 @@
   position: relative;
 }
 
-.topbar.has-app-info {
+.topbar.has-app-info:not(:has(> .game-header-actions)) {
   padding-inline-end: max(64px, 5vw);
 }
 
@@ -24,6 +24,8 @@
   font: 700 26px/1 Georgia, serif;
   cursor: pointer;
 }
+
+.game-header-actions #appInfoButton { position: static; }
 
 #appInfo {
   box-sizing: border-box;
