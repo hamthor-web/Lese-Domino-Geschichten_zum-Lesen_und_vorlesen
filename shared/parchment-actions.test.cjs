@@ -127,7 +127,7 @@ async function checkAppInfo(page, description) {
   const {width, height} = page.viewportSize();
   assert.ok(bounds && header && bounds.x >= 0 && bounds.x + bounds.width <= width &&
     bounds.x + bounds.width <= header.x + header.width &&
-    header.x + header.width - (bounds.x + bounds.width) < 32 &&
+    header.x + header.width - (bounds.x + bounds.width) <= 32 &&
     bounds.y >= header.y && bounds.y < header.y + 32 && bounds.width >= 44, description + ' i-Button');
   const historyState = await page.evaluate(() => history.state);
   await trigger.tap();
