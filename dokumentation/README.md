@@ -4,7 +4,7 @@ GitHub ist ab 22.11.2026 der vorgesehene zentrale Ablageort für die laufenden E
 
 - [Masterübersicht](MASTERUEBERSICHT.md)
 - [Gemeinsame Spielregeln](GEMEINSAME_SPIELREGELN.md)
-- [Gestaltungsrichtlinien](GESTALTUNGSRICHTLINIEN.md)
+- [Verbindliche Gestaltungsrichtlinien für das Bündel](GESTALTUNGSRICHTLINIEN.md) und [Gestaltung und Bedienung der Eiche](Die_Eiche/GESTALTUNG_UND_BEDIENUNG.md)
 - [Entscheidungsprotokoll](ENTSCHEIDUNGSPROTOKOLL.md)
 - [Spielakte Spinnwebenreichtum](Spinnwebenreichtum/SPIELAKTE.md) und [Entscheidungen](Spinnwebenreichtum/ENTSCHEIDUNGEN.md)
 - [Spielakte Die Eiche](Die_Eiche/SPIELAKTE.md) und [Entscheidungen](Die_Eiche/ENTSCHEIDUNGEN.md)
@@ -19,5 +19,5 @@ Diese Verwaltung gilt zunächst für **dieses** Geschichten-Repository, nicht f�
 
 - Die gemeinsame Spielauswahl liegt unter `/`. Sie verlinkt auf die Begrüßungsseiten `/silvana/` und `/die-eiche/`. Die Adressen beziehen sich auf den Projektpfad und funktionieren auch unter dem Repository-Präfix von GitHub Pages.
 - Der [Browser-Test](../shared/parchment-actions.test.cjs) folgt den beiden Links tatsächlich, prüft die jeweilige Begrüßungsseite und öffnet über „Spiel beginnen“ den ersten Abschnitt. Beim anschließenden Prüfen der Silvana-Schaltflächen verwendet der Test die so bestätigte Silvana-Adresse.
-- Beim Einbau eines weiteren Abschnitts zusätzlich den Übergang vom vorherigen Abschnitt, „Spiel fortsetzen“ mit einem gespeicherten Stand im neuen Abschnitt und die Rückkehr zur Spielauswahl im Browser prüfen. Bei geänderten Einstiegspfaden die Links und die Browser-Prüfung im selben Commit aktualisieren.
+- Beim Einbau eines weiteren Abschnitts zusätzlich den Übergang vom vorherigen Abschnitt, „Spiel fortsetzen“ mit einem gespeicherten Stand im neuen Abschnitt sowie Position und Funktion von „Zur Spielauswahl“ im Browser prüfen. Bei geänderten Einstiegspfaden die Links und die Browser-Prüfung im selben Commit aktualisieren.
 - Den Einstiegstest und die Schaltflächenprüfung aus dem Repository-Stamm mit `node shared/parchment-actions.test.cjs` ausführen. Der GitHub-Workflow [Silvana Browserprüfung](../.github/workflows/silvana-browser.yml) führt sie bei Änderungen an den Spielseiten automatisch aus.

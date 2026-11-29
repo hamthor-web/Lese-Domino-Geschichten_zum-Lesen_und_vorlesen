@@ -78,11 +78,11 @@ Die Antwortbuttons zu „Was träumt die Eiche?“ bleiben gleich hoch und richt
 
 ## Zur gemeinsamen Spielauswahl · 23.11.2026
 
-„Zur Spielauswahl“ steht als kleine Schaltfläche unten rechts auf der Startseite dieser Geschichte und auf allen Spielseiten. Sie führt zur gemeinsamen Startseite mit „Die Eiche“ und „Silvana“. Beim Wechsel bleibt der vorhandene Spielstand gespeichert.
+Seit dem 29.11.2026 steht „Zur Spielauswahl“ auf der Begrüßungsseite und allen Spielseiten oben direkt links neben dem Info-Knopf. Der Link scrollt mit der Kopfzeile und führt zur gemeinsamen Startseite mit „Die Eiche“ und „Silvana“. Beim Wechsel bleibt der vorhandene Spielstand gespeichert.
 
 ## Fortsetzen, neu spielen und zurücksetzen · 23.11.2026
 
-„Spiel fortsetzen“ öffnet den zuletzt gespielten Abschnitt am gespeicherten Bildschirm. „Spiel neu starten“ öffnet die erste Seite von Abschnitt 1. Freigeschaltete Abschnitte bleiben erhalten. Sobald Abschnitt 2 freigespielt ist, lässt er sich auf der Startseite und in der Abschnittsauswahl direkt anwählen. Über die Abschnittsauswahl beginnt ein Abschnitt mit einem einzigen Tipp auf seiner ersten Seite. „Spiel zurücksetzen“ löscht nach Bestätigung Zwischenstände und Freischaltungen. Das Begrüßungspergament und die darunterliegenden Schaltflächen werden vertikal zentriert. Der Zugang zur gemeinsamen Spielauswahl bleibt unten rechts auch bei geöffnetem Abschnittsmenü erreichbar.
+„Spiel fortsetzen“ öffnet den zuletzt gespielten Abschnitt am gespeicherten Bildschirm. „Spiel neu starten“ öffnet die erste Seite von Abschnitt 1. Freigeschaltete Abschnitte bleiben erhalten. Sobald Abschnitt 2 freigespielt ist, lässt er sich auf der Startseite und in der Abschnittsauswahl direkt anwählen. Über die Abschnittsauswahl beginnt ein Abschnitt mit einem einzigen Tipp auf seiner ersten Seite. „Spiel zurücksetzen“ löscht nach Bestätigung Zwischenstände und Freischaltungen. Das Begrüßungspergament und die darunterliegenden Schaltflächen werden vertikal zentriert.
 
 ## Einheitliche Startseiten · 24.11.2026
 
@@ -136,7 +136,7 @@ Die drei Antwortanimationen zur Traumfrage in Abschnitt 1 zoomen in 1,8 Sekunden
 
 ## Papierkorb beim Wortsortieren · 25. November 2026
 
-In „Winterschlaf“ sortieren die Kinder vier Wortkarten. „Kinder“ kommt aufs Eis, „Krähen“ und „Tauben“ in die Äste, „Trauben“ zum Knetkorb „Nicht im Lesetext“. Eine richtige Karte verschwindet im Korb. Bei einer falschen Karte schüttelt sich der Korb, spuckt die Karte wieder aus und schließt den Deckel. Die Karte kehrt zu den übrigen Wörtern zurück. Zuordnen geht durch Ziehen oder durch Antippen der Karte und der Ablagefläche. Bei reduzierter Bewegung zeigt der Korb sein Standbild und die Aufgabe gibt weiterhin Textfeedback.
+In „Winterschlaf“ sortieren die Kinder vier Wortkarten. „Kinder“ kommt aufs Eis, „Krähen“ und „Tauben“ in die Äste, „Trauben“ zum Knetkorb „Nicht im Lesetext“. Eine richtige Karte verschwindet im Korb. Bei einer falschen Karte schüttelt sich der Korb, spuckt die Karte wieder aus und schließt den Deckel. Die Karte kehrt zu den übrigen Wörtern zurück. Seit dem 29.11.2026 tippen die Kinder zum Zuordnen zuerst die Karte und dann das passende Bild oder den Korb an. Bei reduzierter Bewegung zeigt der Korb sein Standbild und die Aufgabe gibt weiterhin Textfeedback.
 
 ## Einheitliche Initialen in der Eichenrinde · 25. November 2026
 
@@ -158,7 +158,7 @@ Fehler: Der Übergang zu Abschnitt 2 oder 3 lud den alten Zwischenstand des Ziel
 ## 28. November 2026 · Der Frühling beginnt
 
 - **Implementiert:** [Abschnitt 5](../../die-eiche/abschnitt-5/) beginnt nach dem Buchausblick in „Erste warme Sonnenstrahlen“ mit der ersten Lesekarte. Die freigegebene Vorschau enthält elf Seiten mit drei Lesetexten, fünf Fragen, Fisch- und Knospenfilm, vier Bildunterschieden, dem vollständigen Vorlesetext und der Schlussanimation.
-- **Suchbild:** Jede der vier Stellen ist in beiden Bildern antippbar und zählt einmal. Das Suchbild zeigt nach jedem Treffer die passende Frühlingskorrektur. Nach dem letzten Treffer zeigt es das vollständige Frühlingsbild.
+- **Suchbild:** Seit dem 29.11.2026 ist jede der vier Stellen im zweiten Bild antippbar und zählt einmal. Das erste Bild ist die Vorlage. Das Suchbild zeigt nach jedem Treffer die passende Frühlingskorrektur. Nach dem letzten Treffer zeigt es das vollständige Frühlingsbild.
 - **Spielstand:** Seiten, gelöste Fragen und gefundene Bildunterschiede bleiben beim Verlassen erhalten. „Spiel fortsetzen“ lädt den Zwischenstand. Der Buchübergang und „Anderen Abschnitt noch einmal erleben“ starten den Zielabschnitt auf seiner ersten Seite. „Spiel zurücksetzen“ erfasst Abschnitt 5.
 - **Info und Ausblick:** Das runde Info-I enthält Impressum, Datenschutz, Website und E-Mail. Würstchen öffnet das Buch mit Originalton. Auf der rechten Buchseite erscheint „Die Freude der Eiche“. Der Weiter-Button führt zu Abschnitt 6.
 - **Browserprüfung:** Der automatisierte Test prüft den Start über Abschnitt 4 bei vorhandenem Spielstand, die Aufgaben, das Fortsetzen mit teilweise gelöstem Suchbild, die Abschnittswahl, den vollständigen Info-Dialog, den Buchausblick und das Zurücksetzen. Er läuft in der bestehenden Prüfung der Schaltflächen.
@@ -174,10 +174,10 @@ Fehler: Der Übergang zu Abschnitt 2 oder 3 lud den alten Zwischenstand des Ziel
 ## 28. November 2026 · Sommer
 
 - **Gestaltung:** Der Sommer verwendet die freigegebene Eichen-Lesekarte mit Andika, die Knetrahmen, getrennte Schrift- und Spielfeldregler, das Info-I und die Abschnittswahl. Das gelieferte Eichenbild bleibt beim Wechsel des Formats unverzerrt. Das Raster der Schlussaufgabe liegt direkt auf der Knetwiese.
-- **Implementiert:** Nach dem Buchausblick „Sommer“ folgen vier Lesetexte, die Auswahlfrage zu den Tauben, die Verständnisfrage zu den Käfern und die Zuordnung von Tauben, Käfern, Staren und Mücken am Eichenbild. Der Lesetext zum Lichtvorhang steht vor der Zuordnung, damit alle vier Aufenthaltsorte im Lesetext vorkamen. Die Zuordnung funktioniert durch Ziehen oder Antippen. Der Originaltext steht auf einer Vorleseseite mit deutscher Browserstimme. Das bestehende Kreuzworträtsel ist die letzte Aufgabe.
+- **Implementiert:** Nach dem Buchausblick „Sommer“ folgen vier Lesetexte, die Auswahlfrage zu den Tauben, die Verständnisfrage zu den Käfern und die Zuordnung von Tauben, Käfern, Staren und Mücken am Eichenbild. Der Lesetext zum Lichtvorhang steht vor der Zuordnung, damit alle vier Aufenthaltsorte im Lesetext vorkamen. Seit dem 29.11.2026 erfolgt die Zuordnung durch Antippen des Tiers und seines Platzes. Der Originaltext steht auf einer Vorleseseite mit deutscher Browserstimme. Das bestehende Kreuzworträtsel ist die letzte Aufgabe.
 - **Medien:** Die gelieferten Illustrationen für Eiche, Käfer, Tauben, Stare und Schmetterlinge sind eingebunden. Aus dem Mücken-MP4 entstand eine transparente WebP-Animation für den Lichtvorhang. Bei reduzierter Bewegung erscheint ein freigestelltes Standbild.
 - **Spielstand:** Abschnitt 7 speichert die Seite, die beantworteten Fragen, die platzierten Tiere und die Kreuzworträtsel-Buchstaben. Spielstände aus der bisherigen reinen Kreuzworträtselfassung öffnen weiterhin das Rätsel mit den gespeicherten Buchstaben und Bildern. „Anderen Abschnitt noch einmal erleben“ startet den Sommer beim ersten Lesetext.
-- **Getestet:** Der [Browser-Test](../../die-eiche/abschnitt-7/browser.test.cjs) prüft die Abfolge, beide Größenregler, Auswahlfragen, Ziehen und Antippen, das Laden der transparenten Animation, die Vorleseaufrufe mit simulierter Stimme, alle sieben Wörter und Flugziele, Fortsetzen und Wiederholen. Er läuft mit `shared/parchment-actions.test.cjs`. Die Sommerseiten wurden in Desktop- und Smartphone-Ansichten in Chromium visuell kontrolliert.
+- **Getestet:** Der [Browser-Test](../../die-eiche/abschnitt-7/browser.test.cjs) prüft die Abfolge, beide Größenregler, Auswahlfragen, Antippen und Zuordnen, das Laden der transparenten Animation, die Vorleseaufrufe mit simulierter Stimme, alle sieben Wörter und Flugziele, Fortsetzen und Wiederholen. Er läuft mit `shared/parchment-actions.test.cjs`. Die Sommerseiten wurden in Desktop- und Smartphone-Ansichten in Chromium visuell kontrolliert.
 - **Veröffentlicht:** Der [Sommerabschnitt auf GitHub Pages](https://hamthor-web.github.io/Lese-Domino-Geschichten_zum-Lesen_und_vorlesen/die-eiche/abschnitt-7/) folgt dem Hauptzweig.
 
 ## 29. November 2026 · Ton für Fischsprung und Quatschwörter

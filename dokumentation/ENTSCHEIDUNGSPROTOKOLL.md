@@ -1,5 +1,5 @@
-# Entscheidung sprotokoll
-Stand 22.11.2026. Ausschließlich bestätigte Beschlüsse, keine Behauptung neuer Codeänderungen.
+# Entscheidungsprotokoll
+Stand 29.11.2026. Ausschließlich bestätigte Beschlüsse, keine Behauptung neuer Codeänderungen.
 
 | Datum | Bereich | Beschluss | Quelle |
 | --- | --- | --- | --- |
@@ -16,5 +16,7 @@ Stand 22.11.2026. Ausschließlich bestätigte Beschlüsse, keine Behauptung neue
 | 24.11.2026 | Gemeinsame Startseite | Der Button zum Elterntext heißt „Warum ist hier ein Würstchen?“. | [Spielaktennachtrag](GEMEINSAME_STARTSEITE_APP_STATUS_2026-11-24.md) |
 | 25.11.2026 | Die Eiche · Winterschlaf | Der Knet-Papierkorb nimmt „Trauben“ an. Falsche Karten schüttelt er ab und spuckt sie wieder aus. | [Spielakte](Die_Eiche/SPIELAKTE.md) |
 | 25.11.2026 | Die Eiche und gemeinsame Startseite | Einheitliche Gravur „H&A“. Startbildschirm vertikal zentrieren und Denkblasen weiter in den freien Randbereich rücken. | [Die Eiche](Die_Eiche/SPIELAKTE.md) · [Startseite](GEMEINSAME_STARTSEITE_APP_STATUS_2026-11-24.md) |
+| 29.11.2026 | Silvana und Die Eiche | „Zur Spielauswahl“ in jeder Kopfzeile direkt links neben dem Info-Knopf. | [Gestaltungsrichtlinien](GESTALTUNGSRICHTLINIEN.md#rückkehr-zur-spielauswahl) |
+| 29.11.2026 | Die Eiche | Einheitliche Regeln für Lesekarten, Filmsteuerung, Antippen und Zurücklegen. Domino und Bildzuordnung verwenden eine bewusst gewählte Zielstelle. Suchbild und Kreuzworträtsel folgen ihren festgelegten Aufgabenregeln. | [Gestaltung und Bedienung](Die_Eiche/GESTALTUNG_UND_BEDIENUNG.md) |
 
 Änderungen am Implementierungsstatus werden gesondert mit GitHub-Quellen belegt.

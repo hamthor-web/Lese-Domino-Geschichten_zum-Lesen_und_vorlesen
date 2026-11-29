@@ -1,14 +1,19 @@
 # Gestaltungsrichtlinien
-Stand 28.11.2026.
+Stand 29.11.2026. Verbindlich für neue und überarbeitete Seiten dieses Geschichtenbündels.
 
 ## Für alle Geschichten
 - Den verfügbaren Bildschirm sinnvoll nutzen; Smartphone und Tablet in Hoch- und Querformat berücksichtigen.
 - Große kindgerechte, kontrastreiche Schrift und ausreichend große, gut erreichbare Buttons.
 - Unabhängige Regler für **Schriftgröße** und **Spielfeldgröße**; alle Inhalte bleiben beim Vergrößern erreichbar.
-- Alle Bedienbuttons einer Ansicht gleich breit und gleich hoch, orientiert am größten benötigten Button; bei wenig Platz Umbruch/Stapeln erlauben.
+- Zusammengehörige Bedienbuttons gleich breit und gleich hoch anlegen. Die längste Beschriftung bestimmt den Platzbedarf. Bei wenig Platz sind Zeilenumbruch oder Stapeln möglich.
 - Dekorierte Ränder unverzerrt lassen; nur neutrale Mittelflächen strecken.
 - Bewährte Schrift der aktuellen Umsetzung: **Andika**, mit Arial/sans-serif als Ersatz. Leseflächen auch bei plastischen Illustrationen ruhig und deutlich halten.
 - Vor Freigabe die Formate und beide Größenregler testen; Simulation und echte Gerätetests getrennt ausweisen.
+
+## Rückkehr zur Spielauswahl
+
+- „Zur Spielauswahl“ steht auf den Begrüßungsseiten und in jedem spielbaren Abschnitt von Silvana und der Eiche oben direkt links neben dem runden Info-Knopf. Der Link steht in der Kopfzeile und scrollt mit der Seite. Beide Bedienelemente bleiben auch bei schmalem Bildschirm und großer Schrift nebeneinander.
+- Der Link führt zur gemeinsamen Spielauswahl. Beim Verlassen bleibt der Spielstand erhalten. „Spiel fortsetzen“ führt zurück zum gespeicherten Abschnitt und Spielstand.
 
 ## Individuelle Bildwelten
 - **Spinnwebenreichtum:** eigene märchenhafte Pastellwelt; Spinnweben-/Pergamentbuttons bleiben Teil dieser Geschichte.
