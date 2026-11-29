@@ -51,6 +51,7 @@
   from { opacity: .5; transform: scale(.9) }
   to { opacity: 1; transform: scale(1) }
 }
+.word-game .feedback { scroll-margin-block: .75rem }
 #attemptNotice { text-align: center }
 .nonsense-reward {
   display: grid;
@@ -60,12 +61,10 @@
   color: #28502c;
 }
 .nonsense-reward figcaption { font-size: calc(1.2rem * var(--letters)) }
-.nonsense-reward strong {
-  display: grid;
-  place-items: center;
-  min-height: 54px;
+.nonsense-reward [data-split-nonsense] {
   padding: .5rem 2.1rem;
-  background: var(--clay) center / 100% 100% no-repeat;
+  font-size: inherit;
+  color: inherit;
 }
 .nonsense-reward figcaption span { display: block; margin-top: .25rem; font-weight: 700 }
 .nonsense-reward video {

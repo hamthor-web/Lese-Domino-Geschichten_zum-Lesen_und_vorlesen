@@ -133,9 +133,35 @@ module.exports = async function checkSpring(context, base) {
     assert.match(await sockenwolken.getAttribute('src'), /sockenwolken\.mp4$/);
     assert.ok(await sockenwolken.evaluate(video => video.paused));
     assert.ok(await next.isDisabled());
-    for (const [first, second] of [['Eichen', 'Baum'], ['hell', 'grün'], ['Sonnen', 'Schein']]) {
-      await combineWords(first, second);
-    }
+    await combineWords('Baum', 'Eichen');
+    const wrongNotice = page.locator('#attemptNotice');
+    assert.match(await wrongNotice.innerText(), /^Lies noch einmal\./);
+    await page.waitForFunction(() => {
+      const bounds = document.getElementById('attemptNotice').getBoundingClientRect();
+      return bounds.top >= 0 && bounds.bottom <= window.innerHeight;
+    });
+    await page.getByRole('button', {name: 'Baumeichen wieder trennen'}).click();
+
+    await combineWords('Eichen', 'Baum');
+    const feedback = page.locator('#feedback');
+    assert.equal(await feedback.innerText(), 'Eichenbaum ist richtig!');
+    await page.waitForFunction(() => {
+      const bounds = document.getElementById('feedback').getBoundingClientRect();
+      return bounds.top >= 0 && bounds.bottom <= window.innerHeight;
+    });
+    await combineWords('hell', 'grün');
+    await combineWords('Sonnen', 'Schein');
+    assert.ok(await next.isEnabled());
+    await reward.getByRole('button', {name: 'Sockenwolken wieder trennen'}).click();
+    assert.ok(await next.isDisabled());
+    assert.ok(await reward.isHidden());
+    assert.ok(await word('Socken').isVisible());
+    assert.ok(await word('Wolken').isVisible());
+    await page.reload();
+    assert.ok(await next.isDisabled());
+    assert.ok(await reward.isHidden());
+    await combineWords('Wolken', 'Socken');
+    assert.ok(await next.isEnabled());
     await next.click();
     await page.getByRole('heading', {name: 'Jetzt höre der Geschichte zu!'}).waitFor();
     await page.reload();
@@ -153,6 +179,10 @@ module.exports = async function checkSpring(context, base) {
     assert.match(await wolkensocken.getAttribute('src'), /wolkensocken\.mp4$/);
     await rewardControls.getByRole('button', {name: 'Abspielen', exact: true}).click();
     await page.waitForFunction(() => document.querySelector('#nonsenseResult video').currentTime > 0);
+    await reward.getByRole('button', {name: 'Wolkensocken wieder trennen'}).click();
+    assert.equal(await wolkensocken.count(), 0);
+    assert.ok(await word('Wolken').isVisible());
+    assert.ok(await word('Socken').isVisible());
 
     await page.goto(oak);
     await page.getByRole('button', {name: 'Spiel zurücksetzen'}).click();

@@ -99,11 +99,10 @@ function drawExercise() {
   screen.innerHTML = paper('Ziehe die Wörter zusammen',
     '<p>Tippe zwei Wörter in der richtigen Reihenfolge an oder ziehe das erste auf das zweite. Aus zwei Karten kannst du ein Quatschwort bauen. Finde es!</p>') +
     '<div class="word-game"><div class="compound-bank" role="group" aria-label="Lose Wörter"></div>' +
+    '<p class="feedback" id="feedback" role="status"></p>' +
     '<div class="compound-results" role="group" aria-label="Zusammengesetzte Wörter"></div>' +
     '<div id="wordAttempt" class="compound-attempt" hidden></div>' +
-    '<div id="nonsenseResult" hidden></div>' +
-    '<p id="attemptNotice" class="feedback" role="status"></p>' +
-    '<p class="feedback" id="feedback" role="status"></p></div>';
+    '<div id="nonsenseResult" hidden></div></div>';
   const bank = screen.querySelector('.compound-bank');
   for (const [id, part] of parts.entries()) {
     const button = makeButton(part);
@@ -153,7 +152,7 @@ function showNonsense({newlySolved = false} = {}) {
   const controls = connectFilmControls(figure);
   result.hidden = false;
   if (newlySolved) {
-    figure.querySelector('figcaption').focus();
+    figure.querySelector('[data-split-nonsense]').focus();
     if (!motion.matches) controls.play();
   }
 }
@@ -184,23 +183,44 @@ function reviewAttempt(first, second) {
   questionMark.setAttribute('aria-hidden', 'true');
   questionMark.textContent = '?';
   const panel = byId('wordAttempt');
-  panel.replaceChildren(questionMark, combined);
+  const notice = document.createElement('p');
+  notice.id = 'attemptNotice';
+  notice.className = 'feedback';
+  notice.setAttribute('role', 'status');
+  panel.replaceChildren(questionMark, combined, notice);
   panel.hidden = false;
   announce('');
   const prompt = reviewPrompts[Math.floor(Math.random() * reviewPrompts.length)];
-  byId('attemptNotice').textContent = 'Lies noch einmal. ' + prompt;
+  notice.textContent = 'Lies noch einmal. ' + prompt;
   combined.focus();
+  notice.scrollIntoView({block: 'nearest'});
 }
 
-function resolveAttempt() {
+function resolveAttempt({focus = true} = {}) {
   if (!attempt) return;
   const {first, second} = attempt;
   attempt = null;
   byId('wordAttempt').hidden = true;
-  byId('attemptNotice').textContent = '';
+  byId('wordAttempt').replaceChildren();
   screen.querySelector('.compound-bank').inert = false;
   partButton(first).hidden = false;
   partButton(second).hidden = false;
+  if (focus) partButton(first).focus();
+}
+
+function splitNonsense() {
+  const first = state.nonsenseWord === 'Wolkensocken' ? nonsense[0] : nonsense[1];
+  select(null);
+  resolveAttempt({focus: false});
+  const result = byId('nonsenseResult');
+  result.querySelector('video').pause();
+  result.replaceChildren();
+  result.hidden = true;
+  state.nonsenseWord = null;
+  for (const id of nonsense) partButton(id).hidden = false;
+  announce('');
+  next.disabled = !exerciseComplete();
+  save();
   partButton(first).focus();
 }
 
@@ -226,6 +246,7 @@ function combine(first, second, keyboard = false) {
   joined.classList.add('just-joined');
   if (keyboard) joined.focus();
   announce(exerciseComplete() ? EicheFeedback.praise() + ' Du hast alle Wörter sortiert.' : pair.word + ' ist richtig!');
+  byId('feedback').scrollIntoView({block: 'nearest'});
   save();
   next.disabled = !exerciseComplete();
 }
@@ -302,6 +323,8 @@ screen.addEventListener('click', event => {
       select(id);
       announce('');
     } else combine(selected, id, event.detail === 0);
+  } else if (button.hasAttribute('data-split-nonsense')) {
+    splitNonsense();
   } else if (button.hasAttribute('data-split-word')) {
     resolveAttempt();
   } else if (button.dataset.joined) {

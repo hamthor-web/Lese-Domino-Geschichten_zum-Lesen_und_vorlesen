@@ -165,7 +165,7 @@ Fehler: Der Übergang zu Abschnitt 2 oder 3 lud den alten Zwischenstand des Ziel
 ## 28. November 2026 · Die Freude der Eiche
 
 - **Implementiert:** [Abschnitt 6](../../die-eiche/abschnitt-6/) folgt auf den Buchausblick von Abschnitt 5. Er enthält Lesetext und Eichenfilm mit Blätterrauschen, eine Runde zusammengesetzter Wörter und den Originaltext zum Vorlesen.
-- **Wortaufgabe:** Mutterliebe, Eichenbaum, hellgrün und Sonnenschein werden in der passenden Reihenfolge zusammengesetzt. Fehlversuche erscheinen im Knetbutton mit grünem Fragezeichen und wechselnder Rückmeldung. Wolkensocken und Sockenwolken zeigen jeweils ihr Knetbild.
+- **Wortaufgabe:** Mutterliebe, Eichenbaum, hellgrün und Sonnenschein werden in der passenden Reihenfolge zusammengesetzt. Fehlversuche erscheinen im Knetbutton mit grünem Fragezeichen und wechselnder Rückmeldung. Die Textrückmeldungen stehen bei den Wortkarten und dem angezeigten Fehlversuch, oberhalb des Quatschwortfilms. Wer auf „Wolkensocken“ oder „Sockenwolken“ tippt, gibt beide Wortkarten frei und kann sie neu zusammensetzen.
 - **Spielstand:** „Spiel fortsetzen“ lädt die gespeicherte Seite, die gelösten Wortpaare und das gefundene Quatschwort. Ein neuer Besuch über den Buchübergang oder die Abschnittswahl beginnt auf der ersten Leseseite. „Spiel zurücksetzen“ erfasst auch Abschnitt 6.
 - **Buchausblick:** Würstchen öffnet das Buch mit Originalton. Auf der rechten Seite erscheint „Sommer“ mit Kringel.
 - **Browserprüfung:** Der bestehende Browserlauf prüft den Einstieg über Abschnitt 5, das Verlassen über die Spielauswahl, das Wiederaufnehmen einer teilweise gelösten Wortaufgabe, das Neuladen der Vorlese- und Buchseite und das Zurücksetzen.
