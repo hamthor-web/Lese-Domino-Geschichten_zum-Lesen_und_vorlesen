@@ -21,9 +21,12 @@ async function run(){
   for(const [text,board] of [[100,100],[160,100],[100,160],[160,160]]){
    await page.evaluate(([t,b])=>{for(const [id,v] of [['textSize',t],['boardSize',b]]){const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));}},[text,board]);
    await stable();
-   const art=await page.locator('#introTitle').boundingBox(),brand=await page.locator('.brand').boundingBox();
-   assert.ok(art.y>=brand.y+brand.height,'Titelbild unter dem Namenskopf');
-   assert.equal(await page.locator('.brand').evaluate(e=>e.nextElementSibling.id),'introTitle');
+   const art=await page.locator('.topbar > #introTitle').boundingBox();
+   for(const selector of ['.brand', '.game-header-actions']){
+    const headerItem=await page.locator('.topbar > '+selector).boundingBox();
+    assert.ok(headerItem&&art&&art.y>=headerItem.y+headerItem.height-1,
+      'Titelbild muss unter '+selector+' stehen');
+   }
    assert.equal(await page.locator('.chapterline, .steps').count(),0);
    for(const selector of ['#settingsToggle','#sceneMenu','.reading-layout','.restore']){
     const element=page.locator(selector);if(await element.count())assert.ok((await element.boundingBox()).y>=art.y+art.height,selector+' muss unter dem Titelbild stehen');
@@ -37,7 +40,7 @@ async function run(){
  const hero=await page.locator('#introTitle').boundingBox();
  assert.equal(await page.locator('.restore').count(),0);
  assert.ok((await page.locator('#settingsToggle').boundingBox()).y>=hero.y+hero.height);
- console.log('PASS: Titelbild unmittelbar unter dem Namenskopf vor sämtlichen Bedienelementen; 24 Ansichten und Wiederbesuch mit gespeichertem Stand.');
+ console.log('PASS: Titelbild unter dem Namenskopf und den Kopfschaltflächen, vor den Spielbedienelementen; 24 Ansichten und Wiederbesuch mit gespeichertem Stand.');
  await page.setViewportSize({width:412,height:915});
  await page.evaluate(()=>{for(const id of ['textSize','boardSize']){const e=document.getElementById(id);e.value=100;e.dispatchEvent(new Event('input',{bubbles:true}));}});
  await stable();await page.locator('#toRead').click();

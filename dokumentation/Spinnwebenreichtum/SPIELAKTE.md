@@ -21,11 +21,11 @@ Für eine Freigabe aktuelle GitHub-Version, Szeneübergänge, Hoch-/Querformat, 
 
 ## Zur gemeinsamen Spielauswahl · 23.11.2026
 
-Seit dem 29.11.2026 steht „Zur Spielauswahl“ auf der Begrüßungsseite und allen Spielseiten oben direkt links neben dem Info-Knopf. Der Link scrollt mit der Kopfzeile und führt zur gemeinsamen Startseite mit „Die Eiche“ und „Silvana“. Beim Wechsel bleibt der vorhandene Spielstand gespeichert.
+„Zur Spielauswahl“ steht als kleine Schaltfläche unten rechts auf der Startseite dieser Geschichte und auf allen Spielseiten. Sie führt zur gemeinsamen Startseite mit „Die Eiche“ und „Silvana“. Beim Wechsel bleibt der vorhandene Spielstand gespeichert.
 
 ## Startseite und Vorlesefunktion · 23.11.2026
 
-Das Begrüßungspergament und die darunterliegenden Schaltflächen werden vertikal zentriert. „Geschichte vorlesen“ verwendet die vollständige Textfassung aus Szene 14 mit der Browserstimme. Der Text lässt sich auf Wunsch mitlesen.
+Das Begrüßungspergament und die darunterliegenden Schaltflächen werden vertikal zentriert. „Geschichte vorlesen“ verwendet die vollständige Textfassung aus Szene 14 mit der Browserstimme. Der Text lässt sich auf Wunsch mitlesen. Der Zugang zur gemeinsamen Spielauswahl bleibt unten rechts auch bei geöffnetem Szenenmenü erreichbar.
 
 ## Einheitliche Startseite und Speicherstand · 24.11.2026
 
@@ -38,3 +38,9 @@ Auf Heikes Bildschirmfotos wurde der untere Textabstand im Querformat als zu ger
 ## Installieren und Aktualisieren · 24.11.2026
 
 [Gemeinsame Startseite mit Installations- und Updatestatus](../GEMEINSAME_STARTSEITE_APP_STATUS_2026-11-24.md).
+
+## Verbindliche Anweisung für Browserprüfungen bei Layoutänderungen · 29.11.2026
+
+- In der Silvana-Einführung stehen „Zur Spielauswahl“ und das Info-I in `.game-header-actions` im Namenskopf. Der Container darf im HTML zwischen `.brand` und `#introTitle` stehen. Eine Prüfung mit `nextElementSibling` würde deshalb trotz korrekter Darstellung fehlschlagen.
+- Der [Einführungstest](../../vorschau-einfuehrung/tests/browser.cjs) prüft die **sichtbare Anordnung** anhand der Elementpositionen. Das Titelbild steht unter dem Namenskopf und seinen Kopfschaltflächen sowie vor den Einstellungen, der Szenenauswahl und dem Lesebereich. Diese Prüfungen gelten im Hoch- und Querformat und bei beiden Größenreglern.
+- Bei Änderungen am gemeinsamen Seitenkopf, an Navigation oder CSS den Einführungstest vor dem Push aus dem Repository-Stamm mit `node vorschau-einfuehrung/tests/browser.cjs` ausführen. Bei einer Fehlermeldung zuerst die tatsächliche Darstellung mit der hinterlegten Anforderung abgleichen und die veraltete Annahme oder den Layoutfehler an der jeweiligen Stelle korrigieren.
