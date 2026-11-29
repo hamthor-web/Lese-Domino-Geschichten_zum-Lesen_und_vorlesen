@@ -21,9 +21,9 @@ const summerStory = (() => {
   ];
   const choices = {
     birds: {question: 'Wer hat den Streit mit den Krähen gewonnen?', answers: ['Tauben', 'Käfer', 'Specht'], correct: 0},
-    beetles: {question: 'Warum suchen die Käfer süßen Saft?', answers: [
+    beetles: {question: 'Was denkst du, warum suchen die Käfer nach süßem Saft?', answers: [
       'Weil sie den essen möchten.', 'Weil sie ein Haus daraus bauen.', 'Weil sie darin baden möchten.', 'Weil sie ihre Schuhe damit kleben wollen.'
-    ], correct: 0, retryMessages: [
+    ], correct: 0, success: 'Richtig! Viele Käfer lieben den süßen Saft!', retryMessages: [
       'Denk noch mal nach: Kann das stimmen?',
       'Meinst du wirklich?',
       'Klingt lustig, aber ist das wahr?',
@@ -136,7 +136,8 @@ const summerStory = (() => {
     const options = document.createElement('div');
     options.className = 'choices summer-choices';
     screen.append(options);
-    const note = status(answers.has(id) ? 'Richtig!' : '');
+    const success = choice.success ?? 'Richtig!';
+    const note = status(answers.has(id) ? success : '');
     const retryMessages = choice.retryMessages ?? ['Lies noch einmal und versuche es erneut.'];
     let wrongAttempts = 0;
     next.disabled = !answers.has(id);
@@ -151,7 +152,7 @@ const summerStory = (() => {
         }
         answers.add(id);
         option.setAttribute('aria-pressed', 'true');
-        note.textContent = 'Richtig!';
+        note.textContent = success;
         next.disabled = false;
         save();
       };
