@@ -6,16 +6,18 @@
   <title>Die Eiche · Sommer</title>
   <link rel="stylesheet" href="../abschnitt-4/abschnitt.css?v=5">
   <link rel="stylesheet" href="../../shared/game-selection.css?v=20261129">
-  <link rel="stylesheet" href="sommer.css?v=12">
+  <link rel="stylesheet" href="sommer.css?v=13">
   <link rel="stylesheet" href="../page-turn.css">
   <link rel="stylesheet" href="../filmsteuerung.css">
+  <link rel="stylesheet" href="../buch-weiter.css">
+  <script src="../buch-weiter.js" defer></script>
   <script src="../page-turn.js" defer></script>
   <script src="../filmsteuerung.js" defer></script>
   <script src="../spielstand.js?v=8" defer></script>
   <script src="../aufgaben-feedback.js" defer></script>
   <script src="../../shared/story-speech.js" defer></script>
-  <script src="sommer-geschichte.js?v=11" defer></script>
-  <script src="kreuzwortraetsel.js?v=7" defer></script>
+  <script src="sommer-geschichte.js?v=12" defer></script>
+  <script src="kreuzwortraetsel.js?v=8" defer></script>
 </head>
 <body class="summer-page">
   <main class="summer">
@@ -121,7 +123,10 @@
       <div id="summer-book-film-controls" class="film-controls" hidden>
         <button class="game-button film-toggle" type="button">Abspielen</button>
       </div>
-      <a class="game-button" id="summer-to-autumn" href="../abschnitt-8/?neu=1" hidden>Weiter zu Herbst</a>
+      <button class="buch-weiter" id="summer-to-autumn" type="button" aria-label="Weiter zu Herbst" disabled hidden>
+        <video src="../../assets/die-eiche/abschnitt-8/wuerstchen-weiter.mp4" width="540" height="358" muted playsinline preload="none" aria-hidden="true"></video>
+        <span hidden>Weiter zu Herbst</span>
+      </button>
     </section>
 
     <nav class="summer-nav" aria-label="Abschnittsseiten">
@@ -129,7 +134,6 @@
       <button class="game-button" id="summer-back" type="button" hidden>Zurück</button>
       <span class="counter" id="summer-counter" aria-live="polite"></span>
       <button class="game-button" id="summer-next" type="button">Weiter</button>
-      <button class="game-button" id="replay" type="button" hidden>Abschnitt noch einmal</button>
     </nav>
   </main>
 

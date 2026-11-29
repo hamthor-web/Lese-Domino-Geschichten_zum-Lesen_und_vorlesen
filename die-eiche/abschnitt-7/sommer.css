@@ -210,8 +210,7 @@ html body.summer-page { padding-block-end: env(safe-area-inset-bottom, 0px); }
 .summer-nav .game-button { width: 100%; max-width: 18rem; justify-self: center; }
 .summer-nav .counter { grid-column: 2; align-self: center; }
 #summer-previous, #summer-back { grid-column: 1; }
-#summer-next, #replay { grid-column: 3; }
-#summer-crossword:not([hidden]) ~ .summer-nav #replay { grid-row: 2; }
+#summer-next { grid-column: 3; }
 #summer-book .book-stage { width: min(var(--board), 50svh, 34rem); }
 
 .oak-stage { position: relative; isolation: isolate; }

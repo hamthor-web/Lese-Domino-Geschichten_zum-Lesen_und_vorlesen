@@ -354,9 +354,6 @@ if (solved.size === words.length) {
 }
 select(selected);
 renderProgress();
-byId('replay').onclick = () => {
-  if (confirm('Abschnitt noch einmal beginnen?')) location.assign('?neu=1');
-};
 byId('summer-back').addEventListener('click', () => {
   speech.stop();
   if (!finale.hidden) finishFinale();

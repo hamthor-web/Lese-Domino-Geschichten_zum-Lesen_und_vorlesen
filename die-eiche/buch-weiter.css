@@ -1,0 +1,15 @@
+.buch-weiter {
+  display: block;
+  width: min(42%, 13rem);
+  min-width: 7rem;
+  margin: .5rem 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.buch-weiter:disabled { cursor: default; }
+.buch-weiter video { display: block; width: 100%; height: auto; border-radius: .65rem; }
+.buch-weiter span { display: block; padding: .55em; border: 1px solid #795b44; border-radius: .65rem; background: #fff1d5; }

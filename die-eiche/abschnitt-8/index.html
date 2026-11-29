@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Die Eiche · Herbst</title>
 <link rel="stylesheet" href="../page-turn.css">
+<link rel="stylesheet" href="../buch-weiter.css">
 <style>
 @font-face{font-family:Andika;src:url('../../vorschau-einfuehrung/assets/fonts/Andika-Regular.ttf') format('truetype');font-display:swap}
 @font-face{font-family:Andika;src:url('../../vorschau-einfuehrung/assets/fonts/Andika-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
@@ -202,12 +203,17 @@ footer{text-align:center;font-size:.75rem;margin-top:1rem}
         <img src="../../assets/die-eiche/abschnitt-2/kringel.png" alt="">
       </h3>
     </div>
-    <p class="feedback book-notice" id="bookNotice" hidden>Hier geht die Geschichte bald weiter.</p>
+    <button class="buch-weiter" id="autumn-advance" type="button" aria-label="Weiter zu Veränderung" disabled hidden>
+      <video src="../../assets/die-eiche/abschnitt-8/wuerstchen-weiter.mp4" width="540" height="358" muted playsinline preload="none" aria-hidden="true"></video>
+      <span hidden>Weiter</span>
+    </button>
+    <p class="feedback book-notice" id="bookNotice" role="status"></p>
   </template>
 
 <script src="../spielstand.js?v=8"></script>
 <script src="../page-turn.js"></script>
-<script src="herbst.js"></script>
+<script src="../buch-weiter.js"></script>
+<script src="herbst.js?v=2"></script>
 
 </body>
 </html>

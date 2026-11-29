@@ -63,12 +63,16 @@ function refreshNavigation(){next.disabled=!pageSolved()||current===pages.length
 function drawBook(){
  layout.replaceChildren(document.querySelector('#bookTransition').content.cloneNode(true));
  const clip=layout.querySelector('#bookClip');
+ const notice=layout.querySelector('#bookNotice');
+ const bookAdvance=createEicheBookAdvance(layout.querySelector('#autumn-advance'), () => {
+   if(!EichePageTurn.busy) notice.textContent='Hier geht es bald weiter.';
+ });
  function revealTitle(){
    if(!clip.isConnected||clip.hidden)return;
    clip.hidden=true;
    layout.querySelector('#bookStill').hidden=false;
    layout.querySelector('#bookTitle').hidden=false;
-   layout.querySelector('#bookNotice').hidden=false;
+   bookAdvance.show();
    EicheProgress.complete(section);
    refreshNavigation();
  }
@@ -110,7 +114,7 @@ function turn(step) {
  const target = current + step;
  if (EichePageTurn.busy || !pages[target]) return;
  stopSpeech();
- layout.querySelector('video')?.pause();
+ layout.querySelectorAll('video').forEach(video => video.pause());
  EichePageTurn.run(() => {
    current = target;
    save();

@@ -69,7 +69,9 @@ const summerStory = (() => {
   const bookFilmControls = byId('summer-book-film-controls');
   const bookStill = byId('summer-book-still');
   const bookTitle = byId('summer-book-title');
-  const replay = byId('replay');
+  const bookAdvance = createEicheBookAdvance(byId('summer-to-autumn'), () => {
+    if (!EichePageTurn.busy) location.assign('../abschnitt-8/?neu=1');
+  });
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let crosswordSolved = false;
   let selected = null;
@@ -86,7 +88,7 @@ const summerStory = (() => {
 
   function finishCrossword() {
     crosswordSolved = true;
-    if (pages[step].crossword) next.hidden = replay.hidden = false;
+    if (pages[step].crossword) next.hidden = false;
   }
 
   function button(text) {
@@ -298,13 +300,13 @@ const summerStory = (() => {
     bookFilmControls.hidden = true;
     bookStill.hidden = false;
     bookTitle.hidden = false;
-    byId('summer-to-autumn').hidden = false;
+    bookAdvance.show();
     EicheProgress.complete(7);
-    replay.hidden = false;
   }
 
   function showBook() {
-    bookStill.hidden = bookTitle.hidden = byId('summer-to-autumn').hidden = true;
+    bookStill.hidden = bookTitle.hidden = true;
+    bookAdvance.hide();
     bookClip.hidden = false;
     bookFilmControls.hidden = true;
     if (motion.matches || bookClip.error) {
@@ -322,7 +324,6 @@ const summerStory = (() => {
     byId('summer-previous').hidden = step > 0;
     next.hidden = Boolean(page.book || (page.crossword && !crosswordSolved));
     next.disabled = false;
-    replay.hidden = !page.crossword || !crosswordSolved;
     book.hidden = !page.book;
     byId('summer-crossword').hidden = !page.crossword;
     byId('story-title').hidden = byId('summer-layout').hidden = Boolean(page.crossword || page.book);
@@ -359,6 +360,7 @@ const summerStory = (() => {
     speech.stop();
     film.pause();
     bookClip.pause();
+    bookAdvance.hide();
     EichePageTurn.run(() => {
       selected = null;
       step = target;
