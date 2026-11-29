@@ -540,7 +540,7 @@ function puzzle() {
   checkpoint();
   const solved = arrangements[2].solved;
   const left = arrangements.filter(item => !item.solved).length;
-  activity.innerHTML = '<h2>Welches Wort passt?</h2><p>Die Äste sehen aus wie …</p><div class="clouds"></div><p class="feedback" role="status"></p>';
+  activity.innerHTML = '<h2>Welches Wort passt?</h2><p>Die Äste sehen aus wie …</p><p>Tippe die Buchstaben in der richtigen Reihenfolge an, um ein Wort zu legen.</p><div class="clouds"></div><p class="feedback" role="status"></p>';
   const clouds = activity.querySelector('.clouds');
   words.forEach(([, letters], i) => {
     const entry = arrangements[i];

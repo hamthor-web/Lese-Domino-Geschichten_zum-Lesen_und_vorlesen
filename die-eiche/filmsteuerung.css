@@ -1,0 +1,21 @@
+.film-controls {
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  justify-content: center;
+  align-items: center;
+  gap: .25rem;
+  margin: .4rem auto 0;
+}
+
+.film-controls:has(.film-sound:not([hidden])) {
+  grid-template-columns: 2.75rem minmax(0, max-content) 2.75rem;
+}
+
+.film-controls:has(.film-sound:not([hidden])) .film-toggle { grid-column: 2 }
+.film-controls .film-toggle { min-height: 44px; padding-inline: .8rem }
+.film-controls .film-sound {
+  width: 2.75rem;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.25rem;
+}

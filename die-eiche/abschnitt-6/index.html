@@ -4,15 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Die Eiche · Die Freude der Eiche</title>
-  <link rel="stylesheet" href="../abschnitt-4/abschnitt.css?v=2">
-  <link rel="stylesheet" href="abschnitt.css?v=6">
+  <link rel="stylesheet" href="../abschnitt-4/abschnitt.css?v=4">
+  <link rel="stylesheet" href="abschnitt.css?v=7">
   <link rel="stylesheet" href="../../shared/game-selection.css">
   <link rel="stylesheet" href="../page-turn.css">
+  <link rel="stylesheet" href="../filmsteuerung.css">
   <script src="../page-turn.js" defer></script>
+  <script src="../filmsteuerung.js" defer></script>
   <script src="../spielstand.js?v=7" defer></script>
   <script src="../aufgaben-feedback.js" defer></script>
   <script src="../../shared/story-speech.js" defer></script>
-  <script src="abschnitt.js?v=9" defer></script>
+  <script src="abschnitt.js?v=10" defer></script>
 </head>
 <body>
   <main>
@@ -49,9 +51,7 @@
           src="../../assets/die-eiche/abschnitt-6/eiche-blaetter.mp4"></video>
         <div class="film-controls" role="group" aria-label="Filmsteuerung">
           <button id="filmToggle" class="game-button film-toggle" type="button">Abspielen</button>
-          <label><span class="sr-only">Wiedergabeposition</span><input id="filmSeek" type="range" min="0" max="1000" value="0" disabled></label>
-          <output id="filmTime">0:00</output>
-          <button id="filmSound" data-film-sound class="game-button" type="button">Ton an</button>
+          <button class="game-button film-sound" type="button" aria-label="Ton einschalten">🔇</button>
         </div>
       </figure>
       <section id="screen" aria-labelledby="stepTitle"></section>
@@ -78,14 +78,15 @@
         <img src="../../assets/die-eiche/abschnitt-2/kringel.png" alt="">
       </h3>
     </div>
+    <div id="bookFilmControls" class="film-controls" hidden>
+      <button class="game-button film-toggle" type="button">Abspielen</button>
+    </div>
   </template>
 
   <template id="rewardFilmControls">
     <div class="film-controls" role="group" aria-label="Filmsteuerung">
       <button class="game-button film-toggle" type="button">Abspielen</button>
-      <label><span class="sr-only">Wiedergabeposition</span><input type="range" min="0" max="1000" value="0" disabled></label>
-      <output>0:00</output>
-      <button class="game-button" type="button" data-film-sound>Ton aus</button>
+      <button class="game-button film-sound" type="button" aria-label="Ton ausschalten">🔊</button>
     </div>
   </template>
 

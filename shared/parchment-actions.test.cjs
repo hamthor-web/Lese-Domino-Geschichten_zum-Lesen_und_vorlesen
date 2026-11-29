@@ -150,6 +150,7 @@ async function checkOakOrderingFeedback(context) {
     }
 
     await resume(1, {step: 5, found: 3, dreamCorrect: true});
+    await page.getByText(/Tippe die Buchstaben in der richtigen Reihenfolge an/).waitFor();
     const cloud = page.locator('.cloud').first();
     await cloud.getByRole('button', {name: 'B', exact: true}).click();
     await checkBlank(cloud.locator('.tile').nth(4));
@@ -279,6 +280,7 @@ async function checkOakPageTurns(context) {
       const next = page.locator(section === 2 ? '#showQuestion' : section === 7 ? '#summer-next' : '#next');
       const back = page.locator(section === 7 ? '#summer-back' : '#back');
       const counter = page.locator(section === 7 ? '#summer-counter' : '#counter');
+      await counter.filter({hasText: /\d+\s*\/\s*\d+/}).waitFor({state: 'attached'});
       const title = await counter.textContent();
       const layer = page.locator('.turn-layer');
       await next.click();

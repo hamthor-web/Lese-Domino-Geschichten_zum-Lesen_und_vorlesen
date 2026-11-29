@@ -151,7 +151,7 @@ function render() {
     screen.innerHTML = paper('Die Eiche wird wach', '<p>Schau auf den Zweig. Die Knospe öffnet sich einen Spalt. Eine grüne Spitze schaut heraus.</p>');
     if (!state.filmStarted && !reducedMotion.matches) {
       video.currentTime = 0;
-      playFilm();
+      filmControls.play();
     }
   } else if (page === 'listen') {
     screen.innerHTML = paper('Mach es dir gemütlich und höre der Geschichte zu', original.map(text => '<p>' + text + '</p>').join('')) +
@@ -437,45 +437,13 @@ function startSpeech() {
   speechSynthesis.speak(utterance);
 }
 
-const filmToggle = byId('filmToggle');
-const seek = byId('filmSeek');
-const formatTime = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
-function updateFilm() {
-  const ready = Number.isFinite(video.duration) && video.duration > 0;
-  const duration = ready ? video.duration : 0;
-  filmToggle.textContent = video.paused ? 'Abspielen' : 'Pause';
-  seek.disabled = !ready;
-  seek.value = ready ? Math.round(video.currentTime / duration * 1000) : 0;
-  byId('filmTime').value = formatTime(video.currentTime) + (ready ? ' / ' + formatTime(duration) : '');
-}
-
-function playFilm() {
-  video.play().catch(updateFilm);
-}
-
-video.controls = false;
-byId('film').querySelector('.film-controls').hidden = false;
-for (const event of ['loadedmetadata', 'play', 'pause', 'ended', 'timeupdate', 'seeked']) {
-  video.addEventListener(event, updateFilm);
-}
+const filmControls = EicheFilmControls.connect(video, byId('film').querySelector('.film-controls'));
 video.addEventListener('playing', () => {
   if (state.page === 'film' && !state.filmStarted) {
     state.filmStarted = true;
     save();
   }
 });
-filmToggle.addEventListener('click', () => {
-  if (video.paused) {
-    if (video.ended) video.currentTime = 0;
-    playFilm();
-  } else {
-    video.pause();
-  }
-});
-seek.addEventListener('input', () => {
-  if (!seek.disabled) video.currentTime = Number(seek.value) / 1000 * video.duration;
-});
-
 byId('back').addEventListener('click', () => {
   if (EichePageTurn.busy) return;
   const pages = route();
@@ -509,5 +477,4 @@ for (const [id, variable, asPercent] of [['letters', '--letters', false], ['boar
 
 restore();
 save();
-updateFilm();
 render();

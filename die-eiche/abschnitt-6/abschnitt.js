@@ -166,7 +166,7 @@ function showNonsense({newlySolved = false} = {}) {
   result.replaceChildren(byId(state.nonsenseWord).content.cloneNode(true));
   const figure = result.querySelector('figure');
   figure.append(byId('rewardFilmControls').content.cloneNode(true));
-  const controls = connectFilmControls(figure);
+  const controls = EicheFilmControls.connect(figure.querySelector('video'), figure.querySelector('.film-controls'));
   result.hidden = false;
   if (newlySolved) {
     figure.querySelector('[data-split-nonsense]').focus();
@@ -281,11 +281,13 @@ function drawOriginal() {
 function drawBook() {
   screen.replaceChildren(byId('bookTransition').content.cloneNode(true));
   const clip = byId('bookClip');
+  const controls = byId('bookFilmControls');
   next.hidden = true;
 
   function revealTitle() {
     if (!clip.isConnected || clip.hidden) return;
     clip.hidden = true;
+    controls.hidden = true;
     byId('bookStill').hidden = false;
     byId('bookTitle').hidden = false;
     next.hidden = false;
@@ -297,9 +299,7 @@ function drawBook() {
   }
   clip.addEventListener('ended', revealTitle, {once: true});
   clip.addEventListener('error', revealTitle, {once: true});
-  clip.play().catch(() => {
-    if (clip.isConnected && !clip.hidden) clip.controls = true;
-  });
+  EicheFilmControls.playTransition(clip, controls, revealTitle);
 }
 
 function render() {
@@ -395,55 +395,7 @@ function finishDrag(event) {
 window.addEventListener('pointerup', finishDrag);
 window.addEventListener('pointercancel', finishDrag);
 
-function formatTime(seconds) {
-  return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
-}
-
-function connectFilmControls(figure) {
-  const video = figure.querySelector('video');
-  const toggle = figure.querySelector('.film-toggle');
-  const sound = figure.querySelector('[data-film-sound]');
-  const seek = figure.querySelector('input[type="range"]');
-  const time = figure.querySelector('output');
-
-  function update() {
-    const ready = Number.isFinite(video.duration) && video.duration > 0;
-    toggle.textContent = video.ended ? 'Noch einmal ansehen' : video.paused ? 'Abspielen' : 'Pause';
-    sound.textContent = video.muted ? 'Ton an' : 'Ton aus';
-    seek.disabled = !ready;
-    seek.value = ready ? Math.round(video.currentTime / video.duration * 1000) : 0;
-    time.value = formatTime(video.currentTime) + (ready ? ' / ' + formatTime(video.duration) : '');
-  }
-
-  function play() {
-    video.play().catch(update);
-  }
-
-  for (const event of ['loadedmetadata', 'play', 'pause', 'ended', 'timeupdate', 'seeked', 'volumechange']) {
-    video.addEventListener(event, update);
-  }
-  seek.addEventListener('input', () => {
-    if (!seek.disabled) video.currentTime = Number(seek.value) / 1000 * video.duration;
-  });
-  toggle.addEventListener('click', () => {
-    if (video.paused) {
-      if (video.ended) video.currentTime = 0;
-      play();
-    } else video.pause();
-  });
-  sound.addEventListener('click', () => {
-    video.muted = !video.muted;
-    if (!video.muted && video.paused) {
-      if (video.ended) video.currentTime = 0;
-      play();
-    }
-    update();
-  });
-  update();
-  return {play, update};
-}
-
-const oakFilmControls = connectFilmControls(byId('film'));
+const oakFilmControls = EicheFilmControls.connect(film, byId('film').querySelector('.film-controls'));
 
 back.addEventListener('click', () => navigate(state.page - 1));
 next.addEventListener('click', () => {

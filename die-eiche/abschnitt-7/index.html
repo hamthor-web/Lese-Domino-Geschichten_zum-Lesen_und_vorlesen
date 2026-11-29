@@ -4,15 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Die Eiche · Sommer</title>
-  <link rel="stylesheet" href="../abschnitt-4/abschnitt.css?v=2">
+  <link rel="stylesheet" href="../abschnitt-4/abschnitt.css?v=4">
   <link rel="stylesheet" href="../../shared/game-selection.css">
   <link rel="stylesheet" href="sommer.css?v=11">
   <link rel="stylesheet" href="../page-turn.css">
+  <link rel="stylesheet" href="../filmsteuerung.css">
   <script src="../page-turn.js" defer></script>
+  <script src="../filmsteuerung.js" defer></script>
   <script src="../spielstand.js?v=7" defer></script>
   <script src="../aufgaben-feedback.js" defer></script>
   <script src="../../shared/story-speech.js" defer></script>
-  <script src="sommer-geschichte.js?v=10" defer></script>
+  <script src="sommer-geschichte.js?v=11" defer></script>
   <script src="kreuzwortraetsel.js?v=7" defer></script>
 </head>
 <body class="summer-page">
@@ -53,9 +55,8 @@
         <div id="summer-film" hidden>
           <video id="summer-video" playsinline preload="metadata" width="1056" height="594"></video>
           <div class="film-controls" role="group" aria-label="Filmsteuerung">
-            <button class="game-button" id="summer-film-toggle" type="button">Noch einmal ansehen</button>
-            <label><span class="sr-only">Wiedergabeposition</span><input id="summer-film-seek" type="range" min="0" max="5" step="0.05" value="0" disabled></label>
-            <button class="game-button" id="summer-film-sound" type="button">Ton ausschalten</button>
+            <button class="game-button film-toggle" type="button">Noch einmal abspielen</button>
+            <button class="game-button film-sound" type="button" aria-label="Ton ausschalten">🔊</button>
           </div>
           <p class="feedback" id="summer-film-feedback" role="status"></p>
         </div>
@@ -112,6 +113,9 @@
           <span>Herbst</span>
           <img src="../../assets/die-eiche/abschnitt-2/kringel.png" alt="">
         </h2>
+      </div>
+      <div id="summer-book-film-controls" class="film-controls" hidden>
+        <button class="game-button film-toggle" type="button">Abspielen</button>
       </div>
     </section>
 

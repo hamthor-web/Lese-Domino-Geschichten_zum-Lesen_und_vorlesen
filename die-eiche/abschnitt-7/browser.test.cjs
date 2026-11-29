@@ -74,7 +74,8 @@ module.exports = async function checkSummer(context, base) {
     await page.getByRole('button', {name: 'Ton ausschalten', exact: true}).click();
     assert.ok(await clip.evaluate(video => video.muted));
     await clip.evaluate(video => { video.currentTime = 2; });
-    await page.getByRole('button', {name: 'Noch einmal ansehen', exact: true}).click();
+    assert.equal(await page.locator('#summer-film .film-controls input').count(), 0);
+    await page.getByRole('button', {name: 'Noch einmal abspielen', exact: true}).click();
     assert.ok(await clip.evaluate(video => video.currentTime < 1));
     await next.click();
     assert.ok(await clip.evaluate(video => video.paused));
@@ -97,6 +98,8 @@ module.exports = async function checkSummer(context, base) {
     await next.click();
     await page.getByText(/Am Abend geht die Sonne unter/).waitFor();
     await playFilm('sommer-muecken-tanzen');
+    assert.ok(!await clip.evaluate(video => video.muted));
+    await page.getByRole('button', {name: 'Ton ausschalten', exact: true}).click();
     assert.ok(await clip.evaluate(video => video.muted));
     await page.getByRole('button', {name: 'Ton einschalten', exact: true}).click();
     assert.ok(!await clip.evaluate(video => video.muted));

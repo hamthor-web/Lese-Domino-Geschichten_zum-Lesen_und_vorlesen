@@ -38,9 +38,13 @@ module.exports = async function checkSpring(context, base) {
     assert.match(await page.locator('#springVideo').getAttribute('src'), /fisch\.mp4$/);
     const filmSound = page.locator('#filmSound');
     assert.ok(await filmSound.isVisible());
+    const fish = page.locator('#springVideo');
+    assert.equal(await page.locator('#film .film-controls input, #film .film-controls output').count(), 0);
+    if (await fish.evaluate(video => video.muted)) await filmSound.click();
+    assert.equal(await filmSound.getAttribute('aria-label'), 'Ton ausschalten');
     await filmSound.click();
-    if ((await filmSound.innerText()) === 'Ton an') await filmSound.click();
-    assert.equal(await filmSound.innerText(), 'Ton aus');
+    assert.equal(await filmSound.getAttribute('aria-label'), 'Ton einschalten');
+    assert.ok(await fish.evaluate(video => video.muted));
     await next.click();
     await page.getByRole('button', {name: 'Fliegen', exact: true}).click();
     await next.click();
@@ -54,7 +58,13 @@ module.exports = async function checkSpring(context, base) {
     }
 
     assert.ok(await next.isDisabled());
-    await page.locator('[data-find="3"]').click();
+    const originalImage = page.getByRole('group', {name: 'Frühlingsbild', exact: true});
+    const searchImage = page.getByRole('group', {name: 'Suchbild', exact: true});
+    const hit = (image, index) => image.locator('[data-find="' + index + '"]');
+    await hit(originalImage, 3).tap();
+    assert.ok(await hit(originalImage, 3).isHidden());
+    assert.ok(await hit(searchImage, 3).isHidden());
+    await hit(searchImage, 3).dispatchEvent('click');
     assert.equal(await page.locator('#foundCount').innerText(), '1 von 4 gefunden');
     await page.getByRole('link', {name: 'Zur Spielauswahl'}).click();
     await page.getByRole('link', {name: 'Die Eiche', exact: true}).click();
@@ -63,9 +73,13 @@ module.exports = async function checkSpring(context, base) {
     assert.equal(await counter.innerText(), '9 / 11');
     assert.ok(await page.locator('[data-patch="3"]').evaluate(image => image.classList.contains('visible')));
     assert.equal(await page.locator('#foundCount').innerText(), '1 von 4 gefunden');
-    for (const index of [2, 1, 0]) {
-      await page.locator('[data-find="' + index + '"]').press('Enter');
+    for (const [image, index] of [[searchImage, 2], [originalImage, 1], [searchImage, 0]]) {
+      await hit(image, index).press('Enter');
+      assert.ok(await page.locator('[data-patch="' + index + '"].visible').count());
     }
+    assert.equal(await page.locator('#foundCount').innerText(), '4 von 4 gefunden');
+    assert.match(await page.locator('#springResult.visible').getAttribute('src'), /fruehling\.webp$/);
+    assert.equal(await page.locator('.image-pair .hit:visible').count(), 0);
     await next.click();
 
     await page.getByRole('heading', {name: 'Mach es dir gemütlich und höre der Geschichte zu'}).waitFor();
@@ -121,7 +135,13 @@ module.exports = async function checkSpring(context, base) {
     await page.waitForFunction(() => document.querySelector('#nonsenseResult video').currentTime > 0);
     await rewardControls.getByRole('button', {name: 'Pause', exact: true}).click();
     assert.ok(await sockenwolken.evaluate(video => video.paused));
-    assert.ok(await rewardControls.getByRole('slider', {name: 'Wiedergabeposition'}).isEnabled());
+    assert.equal(await rewardControls.locator('input, output').count(), 0);
+    const control = await rewardControls.getByRole('button', {name: 'Abspielen', exact: true}).boundingBox();
+    assert.ok(Math.abs(control.x + control.width / 2 - (videoBox.x + videoBox.width / 2)) < 2);
+    await sockenwolken.evaluate(video => { video.currentTime = video.duration - .1; return video.play(); });
+    const replayFilm = rewardControls.getByRole('button', {name: 'Noch einmal abspielen', exact: true});
+    await replayFilm.click();
+    assert.ok(await sockenwolken.evaluate(video => video.currentTime < 1));
 
     await page.getByRole('link', {name: 'Zur Spielauswahl'}).click();
     await page.getByRole('link', {name: 'Die Eiche', exact: true}).click();

@@ -1,6 +1,5 @@
 #film { max-width: min(var(--board), 24rem) }
 #film video { clip-path: inset(0 round 9.7%) }
-#filmToggle { min-width: 9rem; padding-inline: 1rem }
 .layout.wide #screen { max-width: 51rem }
 .word-game { width: var(--board); margin: .65rem auto 0 }
 .compound-bank, .compound-results {

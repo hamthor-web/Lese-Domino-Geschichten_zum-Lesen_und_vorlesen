@@ -33,12 +33,11 @@ const screen = byId('screen');
 const back = byId('back');
 const next = byId('next');
 const film = byId('springVideo');
-const filmToggle = byId('filmToggle');
 const filmSound = byId('filmSound');
 let fishMuted = false;
-const seek = byId('filmSeek');
-const filmTime = byId('filmTime');
-const formatTime = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+const filmControls = EicheFilmControls.connect(film, byId('film').querySelector('.film-controls'), {
+  onMute(muted) { fishMuted = muted; }
+});
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const speech = createStorySpeech(() => {
   const feedback = byId('speechFeedback');
@@ -112,20 +111,26 @@ function drawDifferences() {
     return '<button type="button" class="hit" data-find="' + index + '" aria-label="Bildbereich ' + (index + 1) +
       '" style="left:' + x + '%;top:' + y + '%;width:' + width + '%;height:' + height + '%"></button>';
   }).join('');
-  screen.innerHTML = paper('Finde die Fehler', 'Tippe auf die vier Unterschiede.') +
-    '<div class="image-pair"><div class="search-scene"><img src="' + media + 'fruehling.webp" alt="Frühlingsbild als Vorlage"></div>' +
-    '<div class="search-scene"><img src="' + media + 'suchbild.webp" alt="Frühlingsbild mit vier Unterschieden">' +
-    overlays + targets + '</div></div><p class="feedback" id="foundCount" role="status"></p>';
+  screen.innerHTML = paper('Finde die Fehler', 'Tippe in einem der beiden Bilder auf die vier Unterschiede.') +
+    '<p class="feedback" id="foundCount" role="status"></p><div class="image-pair">' +
+    '<div class="search-scene" role="group" aria-label="Frühlingsbild">' +
+    '<img src="' + media + 'fruehling.webp" alt="Frühlingsbild als Vorlage">' + targets + '</div>' +
+    '<div class="search-scene" role="group" aria-label="Suchbild">' +
+    '<img id="comparisonImage" src="' + media + 'suchbild.webp" alt="Suchbild mit vier Unterschieden">' + overlays +
+    '<img id="springResult" class="patch" src="' + media + 'fruehling.webp" alt="">' + targets + '</div></div>';
   updateDifferences();
 }
 
 function updateDifferences() {
   for (const index of state.found) {
     screen.querySelector('[data-patch="' + index + '"]').classList.add('visible');
-    screen.querySelector('[data-find="' + index + '"]').hidden = true;
+    for (const hit of screen.querySelectorAll('[data-find="' + index + '"]')) hit.hidden = true;
   }
+  const solved = state.found.length === corrections.length;
+  if (solved) byId('comparisonImage').alt = 'Das korrigierte Frühlingsbild';
+  byId('springResult').classList.toggle('visible', solved);
   byId('foundCount').textContent = state.found.length + ' von ' + corrections.length + ' gefunden';
-  next.disabled = state.found.length !== corrections.length;
+  next.disabled = !solved;
 }
 
 function drawReading() {
@@ -142,11 +147,13 @@ function drawReading() {
 function drawBook() {
   screen.replaceChildren(byId('bookTransition').content.cloneNode(true));
   const clip = byId('bookClip');
+  const controls = byId('bookFilmControls');
   next.hidden = true;
 
   function revealTitle() {
     if (!clip.isConnected || clip.hidden) return;
     clip.hidden = true;
+    controls.hidden = true;
     byId('bookStill').hidden = false;
     byId('bookTitle').hidden = false;
     next.hidden = false;
@@ -158,30 +165,7 @@ function drawBook() {
   }
   clip.addEventListener('ended', revealTitle, {once: true});
   clip.addEventListener('error', revealTitle, {once: true});
-  clip.play().catch(() => {
-    if (clip.isConnected && !clip.hidden) clip.controls = true;
-  });
-}
-
-function updateFilmControl() {
-  const ready = Number.isFinite(film.duration) && film.duration > 0;
-  filmToggle.textContent = film.ended ? 'Noch einmal ansehen' : film.paused ? 'Abspielen' : 'Pause';
-  filmSound.textContent = film.muted ? 'Ton an' : 'Ton aus';
-  seek.disabled = !ready;
-  seek.value = ready ? Math.round(film.currentTime / film.duration * 1000) : 0;
-  filmTime.value = formatTime(film.currentTime) + (ready ? ' / ' + formatTime(film.duration) : '');
-}
-
-function playFilm(allowMutedFallback = false) {
-  const source = film.getAttribute('src');
-  film.play().catch(error => {
-    if (allowMutedFallback && error.name === 'NotAllowedError' &&
-        film.getAttribute('src') === source && !film.muted) {
-      film.muted = true;
-      playFilm();
-    }
-    updateFilmControl();
-  });
+  EicheFilmControls.playTransition(clip, controls, revealTitle);
 }
 
 function render() {
@@ -197,8 +181,8 @@ function render() {
     film.muted = !clip.hasSound || fishMuted;
     film.src = media + clip.file;
     film.setAttribute('aria-label', clip.label);
-    if (!motion.matches) playFilm(true);
-    updateFilmControl();
+    if (!motion.matches) filmControls.play(true);
+    filmControls.update();
   } else if (film.hasAttribute('src')) {
     film.removeAttribute('src');
     film.load();
@@ -240,32 +224,9 @@ screen.addEventListener('click', event => {
     state.found.push(index);
     save();
     updateDifferences();
-    if (event.detail === 0) (screen.querySelector('.hit:not([hidden])') || next).focus();
+    if (event.detail === 0) (button.parentElement.querySelector('.hit:not([hidden])') || next).focus();
   } else if (button.dataset.speech === 'start') speech.start(original);
   else if (button.dataset.speech === 'stop') speech.stop();
-});
-
-for (const event of ['loadedmetadata', 'play', 'pause', 'ended', 'timeupdate', 'seeked', 'volumechange']) {
-  film.addEventListener(event, updateFilmControl);
-}
-seek.addEventListener('input', () => {
-  if (!seek.disabled) film.currentTime = Number(seek.value) / 1000 * film.duration;
-});
-filmToggle.addEventListener('click', () => {
-  if (film.paused) {
-    if (film.ended) film.currentTime = 0;
-    playFilm();
-  } else film.pause();
-});
-
-filmSound.addEventListener('click', () => {
-  fishMuted = !film.muted;
-  film.muted = fishMuted;
-  if (!fishMuted) {
-    film.currentTime = 0;
-    playFilm();
-  }
-  updateFilmControl();
 });
 
 back.addEventListener('click', () => goTo(state.page - 1));

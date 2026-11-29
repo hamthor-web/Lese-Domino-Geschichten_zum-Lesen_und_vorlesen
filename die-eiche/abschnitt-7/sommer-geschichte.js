@@ -62,13 +62,11 @@ const summerStory = (() => {
   const overlays = byId('oak-animals');
   const targets = byId('oak-targets');
   const film = byId('summer-video');
-  const filmToggle = byId('summer-film-toggle');
-  const filmSeek = byId('summer-film-seek');
   const filmFeedback = byId('summer-film-feedback');
-  const filmSound = byId('summer-film-sound');
   const next = byId('summer-next');
   const book = byId('summer-book');
   const bookClip = byId('summer-book-clip');
+  const bookFilmControls = byId('summer-book-film-controls');
   const bookStill = byId('summer-book-still');
   const bookTitle = byId('summer-book-title');
   const replay = byId('replay');
@@ -77,7 +75,7 @@ const summerStory = (() => {
   let selected = null;
   let drag = null;
   let suppressClick = false;
-  let mutedByChoice = false;
+  const mutedFilms = new Set();
 
   function save() {
     EicheProgress.save(7, {step, answers: [...answers], placed: [...placed], crossword});
@@ -262,26 +260,19 @@ const summerStory = (() => {
     status(speech.available ? '' : 'Auf diesem Gerät kannst du die Geschichte mitlesen.').id = 'summer-speech-status';
   }
 
-  function updateFilmControls() {
-    const ready = Number.isFinite(film.duration) && film.duration > 0;
-    filmSeek.disabled = !ready;
-    filmSeek.max = ready ? film.duration : 5;
-    filmSeek.value = film.currentTime;
-  }
-
-  function playFilm(allowMutedFallback = false) {
-    const source = film.src;
-    filmFeedback.textContent = '';
-    film.play().catch(error => {
-      if (error.name === 'AbortError' || film.src !== source || byId('summer-film').hidden) return;
-      if (allowMutedFallback && error.name === 'NotAllowedError' && !film.muted) {
-        film.muted = true;
-        playFilm();
-        return;
+  const filmControls = EicheFilmControls.connect(film, byId('summer-film').querySelector('.film-controls'), {
+    replayOnly: true,
+    onMute(muted) {
+      if (muted) mutedFilms.add(film.src);
+      else mutedFilms.delete(film.src);
+    },
+    onError() {
+      if (!byId('summer-film').hidden) {
+        filmFeedback.textContent = 'Das Video kann gerade nicht abgespielt werden.';
       }
-      if (error.name !== 'NotAllowedError') filmFeedback.textContent = 'Das Video kann gerade nicht abgespielt werden.';
-    });
-  }
+    }
+  });
+  film.addEventListener('playing', () => { filmFeedback.textContent = ''; });
 
   function showReadingFilm(clip) {
     film.pause();
@@ -292,26 +283,10 @@ const summerStory = (() => {
     film.setAttribute('aria-label', clip.description);
     film.poster = assetPath + clip.file + '.webp';
     film.src = assetPath + clip.file + '.mp4';
-    film.muted = mutedByChoice;
-    updateFilmControls();
-    if (!motion.matches) playFilm(true);
+    film.muted = mutedFilms.has(film.src);
+    filmControls.update();
+    if (!motion.matches) filmControls.play(true);
   }
-
-  for (const event of ['loadedmetadata', 'play', 'pause', 'ended', 'timeupdate']) {
-    film.addEventListener(event, updateFilmControls);
-  }
-  filmToggle.onclick = () => {
-    film.currentTime = 0;
-    playFilm();
-  };
-  filmSeek.oninput = () => { film.currentTime = Number(filmSeek.value); };
-  film.addEventListener('volumechange', () => {
-    filmSound.textContent = film.muted ? 'Ton einschalten' : 'Ton ausschalten';
-  });
-  filmSound.onclick = () => {
-    mutedByChoice = !film.muted;
-    film.muted = mutedByChoice;
-  };
 
   const speech = createStorySpeech(() => {
     const note = byId('summer-speech-status');
@@ -321,6 +296,7 @@ const summerStory = (() => {
   function revealBookTitle() {
     if (book.hidden || bookClip.hidden) return;
     bookClip.hidden = true;
+    bookFilmControls.hidden = true;
     bookStill.hidden = false;
     bookTitle.hidden = false;
     replay.hidden = false;
@@ -329,15 +305,13 @@ const summerStory = (() => {
   function showBook() {
     bookStill.hidden = bookTitle.hidden = true;
     bookClip.hidden = false;
-    bookClip.controls = false;
+    bookFilmControls.hidden = true;
     if (motion.matches || bookClip.error) {
       revealBookTitle();
       return;
     }
     if (bookClip.readyState) bookClip.currentTime = 0;
-    bookClip.play().catch(() => {
-      if (!book.hidden && !bookClip.hidden) bookClip.controls = true;
-    });
+    EicheFilmControls.playTransition(bookClip, bookFilmControls, revealBookTitle);
   }
 
   function render() {

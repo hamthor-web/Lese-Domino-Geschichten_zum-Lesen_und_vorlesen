@@ -6,7 +6,7 @@ Stand 28.11.2026. Gilt für neue und überarbeitete Eichenabschnitte. Der freige
 
 - Vorhandene Eichenabschnitte als Layoutvorlage verwenden. Neben dem Bild steht die Lesekarte, bei schmalen Bildschirmen darunter. Die Originaleiche bleibt im handgemachten Knetstil wiedererkennbar.
 - Texte, Fragen und Aufgabenanweisungen stehen auf der hellen Lesekarte mit Eichenlaubrahmen. Vorlage ist [der Lesekartenhintergrund](../../assets/die-eiche/abschnitt-4/lesekarte.webp). Andika gut lesbar und kontrastreich setzen. Schriftgröße und Spielfeldgröße lassen sich getrennt einstellen.
-- Vor/Zurück, Einstellungen, Antwort- und Aktionsbuttons sowie Mediensteuerung stehen außerhalb des Lesefelds. Bei Videos gehört der Wiedergabestreifen unter das Bild.
+- Vor/Zurück, Einstellungen, Antwort- und Aktionsbuttons sowie Mediensteuerung stehen außerhalb des Lesefelds. Der Wiedergabeknopf steht mittig unter dem Video. Bei Videos mit Ton schaltet ein Lautsprechersymbol rechts daneben den Ton des jeweiligen Films ein oder aus.
 
 ## Buttons und Dominosteine
 

@@ -4,13 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Die Eiche · Erste warme Sonnenstrahlen</title>
-  <link rel="stylesheet" href="abschnitt.css?v=3">
+  <link rel="stylesheet" href="abschnitt.css?v=4">
   <link rel="stylesheet" href="../../shared/game-selection.css">
   <link rel="stylesheet" href="../page-turn.css">
+  <link rel="stylesheet" href="../filmsteuerung.css">
   <script src="../page-turn.js" defer></script>
+  <script src="../filmsteuerung.js" defer></script>
   <script src="../spielstand.js?v=7" defer></script>
   <script src="../aufgaben-feedback.js" defer></script>
-  <script src="abschnitt.js?v=7" defer></script>
+  <script src="abschnitt.js?v=8" defer></script>
 </head>
 <body>
   <main>
@@ -44,14 +46,12 @@
         <img src="../../assets/die-eiche/abschnitt-4/eiche.webp" alt="Die knorrige Eiche steht neben einem zugefrorenen See. Ein Sonnenstrahl trifft ihre kahlen Zweige." width="1150" height="863">
       </figure>
       <figure id="film" class="art" hidden>
-        <video id="budVideo" controls muted playsinline preload="metadata"
+        <video id="budVideo" muted playsinline preload="metadata"
           aria-label="Eine Knospe an der Eiche öffnet sich, zeigt eine kleine grüne Spitze und schließt sich wieder."
           poster="../../assets/die-eiche/abschnitt-4/knospe-start.webp"
           src="../../assets/die-eiche/abschnitt-4/knospe.mp4" width="720" height="720"></video>
-        <div class="film-controls" role="group" aria-label="Filmsteuerung" hidden>
+        <div class="film-controls" role="group" aria-label="Filmsteuerung">
           <button type="button" id="filmToggle" class="game-button film-toggle">Abspielen</button>
-          <label><span class="sr-only">Wiedergabeposition</span><input id="filmSeek" type="range" min="0" max="1000" value="0"></label>
-          <output id="filmTime">0:00</output>
         </div>
       </figure>
       <section id="screen" aria-labelledby="stepTitle"></section>
