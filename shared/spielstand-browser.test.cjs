@@ -36,6 +36,11 @@ async function run(browser) {
     await page.getByRole('dialog', {name: 'Wer spielt heute?'}).waitFor({state: 'hidden'});
   }
 
+  // An installed copy can still serve the old script at its unversioned URL.
+  await context.route(new URL('shared/spielerauswahl.js', base).href, route => route.fulfill({
+    contentType: 'text/javascript',
+    body: "document.getElementById('profil-altstaende').hidden = !window.Spielerprofile.hasUnassignedProgress();",
+  }));
   await newPage();
   await page.goto(base);
   await page.evaluate(() => {
@@ -43,6 +48,12 @@ async function run(browser) {
     localStorage.setItem('silvana-intro-v1', '{"solved":true}');
   });
   await create('Ada');
+  await button('Profil: Ada').tap();
+  const chooser = page.getByRole('dialog', {name: 'Wer spielt heute?'});
+  await chooser.waitFor();
+  assert.equal(await chooser.getByRole('button', {name: 'Ada', exact: true}).getAttribute('aria-current'), 'true');
+  await chooser.getByRole('button', {name: 'Schließen'}).tap();
+  await chooser.waitFor({state: 'hidden'});
   await link('Die Eiche').click();
   assert.ok(await button('Spiel fortsetzen').isDisabled());
   await link('Spiel beginnen').click();
