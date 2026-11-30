@@ -14,14 +14,6 @@ window.Spielerprofile = (() => {
     return Array.isArray(profiles) ? profiles : [];
   }
 
-  function hasUnassignedProgress() {
-    try {
-      return Array.from({length: 10}, (_, index) => 'die-eiche-checkpoint-v1-' + (index + 1))
-        .concat('silvana-intro-v1', 'silvana-last-screen-v1', 'silvana-completed-scenes-v1')
-        .some(key => localStorage.getItem(key) !== null);
-    } catch { return false; }
-  }
-
   function active() {
     try {
       const id = sessionStorage.getItem(selectionKey);
@@ -71,5 +63,5 @@ window.Spielerprofile = (() => {
     return {get, write, current, profileId: profile?.id};
   }
 
-  return {list, active, select, create, remove, story, hasUnassignedProgress};
+  return {list, active, select, create, remove, story};
 })();

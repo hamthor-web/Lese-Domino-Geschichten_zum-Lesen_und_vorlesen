@@ -7,7 +7,6 @@
   const switchButton = document.getElementById('profil-wechsel');
   const deleteButton = document.getElementById('profil-loeschen');
   const closeButton = document.getElementById('profil-schliessen');
-  document.getElementById('profil-altstaende').hidden = !profiles.hasUnassignedProgress();
   const status = document.getElementById('profil-status');
 
   function update() {
