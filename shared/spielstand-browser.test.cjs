@@ -161,8 +161,13 @@ async function run(browser) {
   await click('.scene-menu summary');
   await link('Noch eine Lesetreppe legen').tap();
   await page.locator('#counter').filter({hasText: 'Lesetreppe 2 / 5'}).waitFor();
+  assert.ok(!await button('Noch eine?').isVisible());
+  await click('.scene-menu summary');
+  await link('Noch eine Lesetreppe legen').waitFor();
+  await click('.scene-menu summary');
   const secondStair = await stairMoves(1);
   await place(secondStair[0]);
+  assert.ok(!await button('Noch eine?').isVisible());
   await button('Zurück zur Geschichte').tap();
   await page.locator('#snow-end-title').waitFor();
   assert.deepEqual(await page.evaluate(() => EicheProgress.readForVisit(10)), mainEnd);
@@ -172,6 +177,9 @@ async function run(browser) {
   assert.equal(await page.locator(`[data-cell="${secondStair[0].cell}"] span`).textContent(), secondStair[0].letter);
   for (const move of secondStair.slice(1)) await place(move);
   await page.locator('#words.solved').waitFor();
+  await button('Noch eine?').tap();
+  await page.locator('#counter').filter({hasText: 'Lesetreppe 3 / 5'}).waitFor();
+  assert.ok(!await button('Noch eine?').isVisible());
   await button('Zurück zur Geschichte').tap();
   await page.locator('#snow-end-title').waitFor();
   await click('.scene-menu summary');

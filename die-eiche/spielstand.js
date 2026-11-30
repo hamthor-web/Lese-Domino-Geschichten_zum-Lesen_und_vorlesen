@@ -105,7 +105,7 @@ window.EicheProgress = (() => {
         }
       });
     } catch {}
-    if (number === 9 && !replay && !extraStairs) dispatchEvent(new Event('eiche-stairs-progress'));
+    if (number === 9 && !replay) dispatchEvent(new Event('eiche-stairs-progress'));
   }
 
   function latest() {
@@ -142,7 +142,7 @@ window.EicheProgress = (() => {
 
   function updateReplay() {
     const data = store.get();
-    const available = !replay && !extraStairs && nextExtra(data) !== null;
+    const available = !replay && nextExtra(data) !== null;
     const status = document.querySelector('[data-replay-note]');
     if (status) status.hidden = Boolean(data.unlocked?.length || available);
     const links = [...document.querySelectorAll('[data-replay-section]')];

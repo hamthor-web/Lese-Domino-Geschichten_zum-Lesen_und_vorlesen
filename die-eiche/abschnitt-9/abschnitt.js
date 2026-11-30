@@ -18,6 +18,7 @@ const stairsGame = (() => {
   const back = get('back');
   const feedback = get('feedback');
   const more = get('more-stairs');
+  if (EicheProgress.extraStairs) more.textContent = 'Noch eine?';
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   function newPuzzle(puzzle) {
