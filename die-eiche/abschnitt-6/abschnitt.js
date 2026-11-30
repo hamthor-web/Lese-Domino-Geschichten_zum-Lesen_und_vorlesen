@@ -317,7 +317,7 @@ function render() {
     screen.innerHTML = paper('Lies selbst', '<p>' + reading + '</p>');
     if (!motion.matches) {
       if (film.readyState) film.currentTime = 0;
-      oakFilmControls.play();
+      oakFilmControls.play(true);
     }
     oakFilmControls.update();
   } else if (page === 1) drawExercise();
@@ -367,7 +367,7 @@ back.addEventListener('click', () => {
   else navigate(state.page - 1);
 });
 const bookAdvance = createEicheBookAdvance(byId('bookAdvance'), () => {
-  if (!EichePageTurn.busy) location.assign('../abschnitt-7/?einstieg=1');
+  if (!EichePageTurn.busy) EicheProgress.advance(6);
 });
 next.addEventListener('click', () => {
   if (EichePageTurn.busy) return;

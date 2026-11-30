@@ -35,7 +35,7 @@
   }
   function ready(showFallback=false){
    video.hidden=showFallback;
-   enable('Weiter zu Der Händler',()=>location.assign('../szene-4/'),showFallback?'Weiter':'');
+   enable('Weiter zu Der Händler',()=>SilvanaProgress.advance(4),showFallback?'Weiter':'');
   }
   function play(){
    button.disabled=true;
@@ -69,15 +69,15 @@
   if($('next'))$('next').onclick=()=>go(phase===1?3:phase+1);
   if(phase===1){
    document.querySelectorAll('.picture-choice').forEach(button=>button.onclick=()=>choosePicture(Number(button.dataset.picture)));
-   $('answer').oninput=()=>draft=$('answer').value;
+   $('answer').oninput=()=>{draft=$('answer').value;saveTask();};
    $('answerForm').onsubmit=e=>{e.preventDefault();if(imagesReady&&pictureSelected&&!state.done&&!firstAccepted)check($('answer').value,'first');};
-   $('correction').oninput=()=>correctionDraft=$('correction').value;
+   $('correction').oninput=()=>{correctionDraft=$('correction').value;saveTask();};
    $('correctionForm').onsubmit=e=>{e.preventDefault();if(imagesReady&&pictureSelected&&!state.done&&correctionShown)check($('correction').value,'correction');};
    $('helpForm').onsubmit=e=>{e.preventDefault();if(imagesReady&&pictureSelected&&!state.done)check([...$('letterRow').querySelectorAll('input')].map(i=>i.value).join(''),'correction');};
    $('retryImages').onclick=()=>{loadToken++;loadImages();};
    updateAnswer();loadImages();
   }
-  if(phase===3){setupCompletionVideo();$('again').onclick=()=>{state=A.initial();hint=null;draft='';correctionDraft='';firstFeedback='';correctionFeedback='';correctionShown=false;firstAccepted=false;pictureSelected=false;comparisonVisible=false;selectionFeedback='';helpValues=['','','',''];go(0);}}
+  if(phase===3){setupCompletionVideo();$('again').onclick=()=>location.assign('?neu=1')}
 
  }
  async function loadImages(){
@@ -123,8 +123,10 @@
   if(!wasHelp&&state.help)$('letterRow').querySelector('input:not([readonly])').focus();
   else if(!wasShown&&correctionShown)$('correction').focus();
  }
+ function saveTask(){SilvanaProgress.saveTask({state, hint, draft, correctionDraft, firstFeedback, correctionFeedback, correctionShown, firstAccepted, pictureSelected, comparisonVisible, selectionFeedback, helpValues});}
  function updateAnswer(){
   if(!$('answer'))return;
+  saveTask();
   $('answerDialog').hidden=!pictureSelected;
   $('selectionFeedback').textContent=selectionFeedback;
   $('selectionFeedback').hidden=!selectionFeedback;
@@ -150,7 +152,7 @@
     const input=document.createElement('input');input.type='text';input.maxLength=1;input.autocomplete='off';input.spellcheck=false;input.autocapitalize='none';
     input.setAttribute('aria-label','Buchstabe '+(i+1)+' von 4');
     input.readOnly=i===hint.fixed;input.value=input.readOnly?hint.word[i]:helpValues[i];
-    input.oninput=()=>{input.value=input.value.replace(/[^a-zA-Z]/g,'').slice(0,1).toLowerCase();helpValues[i]=input.value;};
+    input.oninput=()=>{input.value=input.value.replace(/[^a-zA-Z]/g,'').slice(0,1).toLowerCase();helpValues[i]=input.value;saveTask();};
     $('letterRow').append(input);
    }
   }
@@ -166,7 +168,7 @@
  window.addEventListener('pagehide',()=>{loadToken++;stopAudio();});
  fetch('content.json?v=3').then(r=>{if(!r.ok)throw Error('Text');return r.json();}).then(data=>{
   if(typeof data.simple!=='string'||typeof data.original!=='string'||!Array.isArray(data.images)||data.images.length!==2||data.images.some(im=>typeof im.matchesText!=='boolean')||data.images.filter(im=>im.matchesText===false).length!==1)throw Error('Inhalt');
-  content=data;if(SilvanaProgress.completed().includes(3) && new URLSearchParams(location.search).get('abschnitt')==='abschluss'){phase=3;state.done=true;}if (!SilvanaProgress.connect(phase, screen => {loadToken++; stopAudio(); phase = screen === 2 ? 3 : screen; if(screen >= 2) state.done = true; render();})) render();
+  content=data;const task = SilvanaProgress.task(); if (task) { ({state, hint, draft, correctionDraft, firstFeedback, correctionFeedback, correctionShown, firstAccepted, pictureSelected, comparisonVisible, selectionFeedback, helpValues} = task); }if(SilvanaProgress.sceneComplete() && new URLSearchParams(location.search).get('abschnitt')==='abschluss'){phase=3;state.done=true;}if (!SilvanaProgress.connect(phase, screen => {loadToken++; stopAudio(); phase = screen === 2 ? 3 : screen; if(screen >= 2) state.done = true; render();}, 3, 3)) render();
  }).catch(()=>{$('game').innerHTML='<section class="panel"><h1>Die Geschichte konnte nicht geladen werden.</h1><button class="primary" id="retry">Erneut laden</button></section>';$('retry').onclick=()=>location.reload();});
 })();
 

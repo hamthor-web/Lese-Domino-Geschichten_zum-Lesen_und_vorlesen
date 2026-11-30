@@ -4,6 +4,7 @@ GitHub ist ab 22.11.2026 der vorgesehene zentrale Ablageort für die laufenden E
 
 - [Masterübersicht](MASTERUEBERSICHT.md)
 - [Gemeinsame Spielregeln](GEMEINSAME_SPIELREGELN.md)
+- [Spielstand und Spielerprofile](SPIELSTAND_UND_PROFILE.md)
 - [Verbindliche Gestaltungsrichtlinien für das Bündel](GESTALTUNGSRICHTLINIEN.md) und [Gestaltung und Bedienung der Eiche](Die_Eiche/GESTALTUNG_UND_BEDIENUNG.md)
 - [Entscheidungsprotokoll](ENTSCHEIDUNGSPROTOKOLL.md)
 - [Spielakte Spinnwebenreichtum](Spinnwebenreichtum/SPIELAKTE.md) und [Entscheidungen](Spinnwebenreichtum/ENTSCHEIDUNGEN.md)

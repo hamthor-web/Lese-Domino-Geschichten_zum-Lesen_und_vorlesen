@@ -21,8 +21,8 @@ module.exports = async function checkSpring(context, base) {
 
     // Open the preceding chapter's closing page with an existing spring save.
     await page.evaluate(() => {
-      localStorage.setItem('die-eiche-checkpoint-v1-4', JSON.stringify({page: 'finish'}));
-      localStorage.setItem('die-eiche-checkpoint-v1-5', JSON.stringify({page: 8, found: [1, 2]}));
+      EicheProgress.save(4, {page: 'finish'});
+      EicheProgress.save(5, {page: 8, found: [1, 2]});
     });
     await page.goto(fourth);
     await page.getByRole('button', {name: 'Weiter zu Der Frühling beginnt', exact: true}).click();
@@ -100,24 +100,26 @@ module.exports = async function checkSpring(context, base) {
     await page.goto(fourth);
     await replay.locator('summary').click();
     await springChoice.click();
-    await page.waitForURL(spring);
+    await page.waitForURL(url => url.searchParams.has('wiederholung'));
     assert.equal(await counter.innerText(), '1 / 11');
+    await page.goto(oak);
 
     const joy = oak + 'abschnitt-6/';
     await page.evaluate(() => {
-      localStorage.setItem('die-eiche-checkpoint-v1-5', JSON.stringify({page: 10}));
-      localStorage.setItem('die-eiche-checkpoint-v1-6', JSON.stringify({
+      EicheProgress.save(5, {page: 10});
+      EicheProgress.save(6, {
         page: 2, pairs: [[1, 5], [3, 7], [9, 2], [8, 0]], nonsenseWord: 'Wolkensocken'
-      }));
+      });
     });
     await page.goto(spring);
     await page.getByRole('button', {name: 'Weiter zu Die Freude der Eiche'}).click();
-    await page.waitForURL(joy);
+    await page.waitForURL(url => url.pathname.endsWith('/abschnitt-6/') && !url.searchParams.has('einstieg'));
     assert.equal(await counter.innerText(), '1 / 4');
     assert.equal(new URL(page.url()).search, '');
     await next.click();
     assert.ok(await page.locator('[data-joined="Mutterliebe"]').isVisible());
-    await page.goto(joy + '?neu=1');
+    await page.evaluate(() => EicheProgress.save(6, {page: 0}));
+    await page.goto(joy);
     await next.click();
     const word = name => page.getByRole('button', {name, exact: true}).and(page.locator('[data-part]'));
     async function combineWords(first, second) {
@@ -152,7 +154,7 @@ module.exports = async function checkSpring(context, base) {
     await page.getByRole('link', {name: 'Zur Spielauswahl'}).click();
     await page.getByRole('link', {name: 'Die Eiche', exact: true}).click();
     await page.getByRole('button', {name: 'Spiel fortsetzen'}).click();
-    await page.waitForURL(joy);
+    await page.waitForURL(url => url.pathname.endsWith('/abschnitt-6/') && !url.searchParams.has('einstieg'));
     assert.equal(await counter.innerText(), '2 / 4');
     await page.getByRole('button', {name: 'Mutterliebe auseinandernehmen', exact: true}).waitFor();
     await sockenwolken.waitFor();
@@ -198,6 +200,7 @@ module.exports = async function checkSpring(context, base) {
     await page.getByRole('heading', {name: 'Sommer', exact: true}).waitFor();
     assert.equal(await counter.innerText(), '4 / 4');
 
+    await page.evaluate(() => EicheProgress.complete(6));
     await page.goto(joy + '?neu=1');
     await next.click();
     await combineWords('Wolken', 'Socken');
@@ -213,8 +216,8 @@ module.exports = async function checkSpring(context, base) {
     await page.goto(oak);
     await page.getByRole('button', {name: 'Spiel zurücksetzen'}).click();
     assert.ok(await page.getByRole('button', {name: 'Spiel fortsetzen'}).isDisabled());
-    assert.equal(await page.evaluate(() => localStorage.getItem('die-eiche-checkpoint-v1-5')), null);
-    assert.equal(await page.evaluate(() => localStorage.getItem('die-eiche-checkpoint-v1-6')), null);
+    assert.equal(await page.evaluate(() => Spielerprofile.story('eiche', '../').get().checkpoints[5]), undefined);
+    assert.equal(await page.evaluate(() => Spielerprofile.story('eiche', '../').get().checkpoints[6]), undefined);
     assert.deepEqual(errors, []);
     console.log('PASS: Frühlingsabschnitt und Die Freude der Eiche, Spielstand, Abschnittswahl, Info-I und Buchausblicke.');
   } finally {

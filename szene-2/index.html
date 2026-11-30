@@ -1,4 +1,5 @@
 <!doctype html><html lang="de"><head>
+<script src="../shared/spielerprofile.js"></script>
 <script src="../shared/progress.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Silvana – Szene 2: Vorstellung</title>
 <link rel="stylesheet" href="../vorschau-einfuehrung/styles.css?v=8">
 <style>
@@ -180,7 +181,7 @@ function showAnimatedNext(){
   fallback.textContent='Weiter';
   button.disabled=false;
   button.setAttribute('aria-label','Weiter zu Die Spinnen im Wald');
-  button.onclick=()=>location.assign('../szene-3/');
+  button.onclick=()=>SilvanaProgress.advance(3);
  }
  async function play(retry=false){
   button.disabled=true;
@@ -217,12 +218,12 @@ $('game').innerHTML=out;
 if(phase===1){$('back').onclick=()=>location.assign(SilvanaProgress.previousScene(1));$('next').onclick=()=>go(2)}
 if(phase===2){$('back').onclick=()=>go(1);document.querySelectorAll('.crate-preview').forEach(b=>b.onclick=()=>openCrate(b))}
 if(phase===3){$('back').onclick=()=>go(2);pictureDone=false;startRolls();}
-if(phase===4){audio=mountStoryReading($('game').firstElementChild,original,{id:'audio'});showAnimatedNext();$('back').onclick=()=>go(3);$('again').onclick=()=>{mistakes=0;pictureDone=false;go(1)}}
+if(phase===4){audio=mountStoryReading($('game').firstElementChild,original,{id:'audio'});showAnimatedNext();$('back').onclick=()=>go(3);$('again').onclick=()=>location.assign('?neu=1')}
 }
 window.addEventListener('pagehide',stop);
-if(SilvanaProgress.completed().includes(2)){
+if(SilvanaProgress.sceneComplete()){
  if(new URLSearchParams(location.search).get('abschnitt')==='abschluss')phase=4;
 }
-if (!SilvanaProgress.connect(phase, screen => {clearPhase(); stop(); phase = screen === 'solved' ? 4 : screen === 0 ? 1 : screen; render();})) render();
+if (!SilvanaProgress.connect(phase, screen => {clearPhase(); stop(); phase = screen === 'solved' ? 4 : screen === 0 ? 1 : screen; render();}, 2, 4)) render();
 </script>
 </body></html>

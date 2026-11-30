@@ -150,7 +150,7 @@ function render() {
     screen.innerHTML = paper('Die Eiche wird wach', '<p>Schau auf den Zweig. Die Knospe öffnet sich einen Spalt. Eine grüne Spitze schaut heraus.</p>');
     if (!state.filmStarted && !reducedMotion.matches) {
       video.currentTime = 0;
-      filmControls.play();
+      filmControls.play(true);
     }
   } else if (page === 'listen') {
     screen.innerHTML = paper('Mach es dir gemütlich und höre der Geschichte zu', original.map(text => '<p>' + text + '</p>').join('')) +
@@ -407,7 +407,7 @@ byId('back').addEventListener('click', () => {
   else EicheProgress.previousPage(section);
 });
 const bookAdvance = createEicheBookAdvance(byId('bookAdvance'), () => {
-  if (!EichePageTurn.busy) location.assign('../abschnitt-5/?einstieg=1');
+  if (!EichePageTurn.busy) EicheProgress.advance(4);
 });
 next.addEventListener('click', () => {
   if (EichePageTurn.busy) return;

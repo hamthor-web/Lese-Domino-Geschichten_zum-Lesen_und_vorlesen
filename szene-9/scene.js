@@ -16,6 +16,14 @@
   const cards = [[], []];
   let selection = null;
   let speech;
+  let solved = [];
+
+  function saveTask() {
+    SilvanaProgress.saveTask({
+      solved,
+      selection: selection ? {half: selection.half, pair: selection.pair} : null,
+    });
+  }
 
   function show(section) {
     SilvanaProgress.checkpoint(section);
@@ -29,6 +37,7 @@
     if (selection === card) {
       clearSelection();
       byId('feedback').textContent = '';
+      saveTask();
       return;
     }
     if (!selection || selection.half === card.half) {
@@ -38,15 +47,19 @@
       byId('feedback').textContent = card.half === 0
         ? 'Tippe jetzt auf ein Satzende.'
         : 'Tippe jetzt auf einen Satzanfang.';
+      saveTask();
       return;
     }
     const matches = selection.pair === card.pair;
     clearSelection();
     if (!matches) {
       byId('feedback').textContent = 'Die beiden Teile passen noch nicht zusammen. Lies sie noch einmal.';
+      saveTask();
       return;
     }
 
+    solved.push(card.pair);
+    saveTask();
     for (const column of cards) column[card.pair].button.hidden = true;
     const pair = document.createElement('li');
     const [start, end] = sentences[card.pair];
@@ -74,6 +87,7 @@
   }
 
   function resetActivity() {
+    solved = [];
     clearSelection();
     for (const card of cards.flat()) card.button.hidden = false;
     byId('pairs').replaceChildren();
@@ -135,7 +149,7 @@
         const response = await fetch('../szene-10/index.html', {method: 'HEAD', cache: 'no-store'});
         if (transition.hidden) return;
         if (response.ok) {
-          location.assign('../szene-10/');
+          SilvanaProgress.advance(10);
           return;
         }
       } catch {
@@ -174,11 +188,7 @@
   };
   byId('taskReading').append(...Array.from(byId('readingText').children, paragraph => paragraph.cloneNode(true)));
   byId('showText').onclick = () => setReadingHelp(byId('taskReading').hidden);
-  byId('retry').onclick = () => {
-    speech.stop();
-    resetActivity();
-    show('activity');
-  };
+  byId('retry').onclick = SilvanaProgress.repeatActivity;
   speech = mountStoryReading(byId('storyEnd'), original, {id: 'listen', statusId: 'speechStatus'});
   window.addEventListener('pagehide', () => speech.stop());
 
@@ -202,12 +212,14 @@
     speech.stop();
     if (screen === 'reading') { video.pause(); show('reading'); return; }
     show('activity');
-    if (screen === 'finish') {
-      resetActivity();
-      for (let i = 0; i < sentences.length; i++) {
-        selectCard(cards[0][i]);
-        selectCard(cards[1][i]);
-      }
-    } else if (!byId('repeat').hidden) resetActivity();
-  }, 9);
+    const task = SilvanaProgress.task();
+    resetActivity();
+    const pairs = screen === 'finish' ? [...sentences.keys()] : task?.solved ?? [];
+    for (const pair of pairs) {
+      selectCard(cards[0][pair]);
+      selectCard(cards[1][pair]);
+    }
+    const selected = task?.selection;
+    if (selected && pairs.length < sentences.length) selectCard(cards[selected.half][selected.pair]);
+  }, 9, 'finish', 'activity');
 })();

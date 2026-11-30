@@ -35,7 +35,7 @@ const EicheFilmControls = {
           video.muted = true;
           return play();
         }
-        if (error.name !== 'NotAllowedError') onError?.(error);
+        onError?.(error);
       }).finally(update);
     }
 

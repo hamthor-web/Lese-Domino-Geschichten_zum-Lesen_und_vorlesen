@@ -1,8 +1,10 @@
 'use strict';
+const {useTestProfile} = require('../../shared/browser-profile-fixture.cjs');
 
 const assert = require('node:assert/strict');
 module.exports = async function checkAutumn(browser, base) {
 const ctx = await browser.newContext({viewport: {width: 393, height: 852}, reducedMotion: 'reduce'});
+await useTestProfile(ctx);
 try {
   const p = await ctx.newPage();
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -23,7 +25,7 @@ try {
   assert.equal(await q.locator('#counter').innerText(),'4 / 8');
   assert.equal(await q.locator('.word-prompt').innerText(),'Satz 2 von 3');
   assert.equal(await q.locator('[data-pos="3"]').getAttribute('aria-pressed'),'true');
-  assert.equal(await q.evaluate(()=>JSON.parse(localStorage.getItem('die-eiche-checkpoint-v1-8')).words[0].solved),true);
+  assert.equal(await q.evaluate(()=>Spielerprofile.story('eiche', '../../').get().checkpoints[8].words[0].solved),true);
   await q.locator('.scene-menu summary').click();
   assert.equal(await q.locator('[data-replay-section="8"]').isVisible(),false);
   for (const position of [10, 16, 20, 23]) await q.locator('[data-pos="' + position + '"]').click();
@@ -46,14 +48,14 @@ try {
   assert.equal(await q.locator('#bookTitle span').innerText(),'Veränderung');
   assert.equal(await q.locator('[data-replay-section="8"]').isVisible(),true);
   await q.locator('[data-replay-section="8"]').click();
-  await q.waitForURL('**/abschnitt-8/');
+  await q.waitForURL(url => url.searchParams.has('wiederholung'));
   assert.equal(await q.locator('#counter').innerText(),'1 / 8');
-  assert.equal(await q.evaluate(()=>JSON.parse(localStorage.getItem('die-eiche-checkpoint-v1-8')).words[0].solved),false);
+  assert.equal(await q.evaluate(()=>Spielerprofile.story('eiche', '../../').get().checkpoints[8].words[0].solved),true);
   await q.goto(oak);
   await q.getByRole('link',{name:'Spiel noch einmal starten'}).click();
   await q.waitForURL('**/abschnitt-1/');
-  assert.equal(await q.evaluate(()=>localStorage.getItem('die-eiche-checkpoint-v1-8')),null);
-  assert.equal(await q.evaluate(()=>EicheProgress.isComplete(8)),false);
+  assert.equal(await q.evaluate(()=>Spielerprofile.story('eiche', '../../').get().checkpoints[8]),undefined);
+  assert.equal(await q.evaluate(()=>EicheProgress.isComplete(8)),true);
   assert.deepEqual(errors,[]);
   console.log('PASS Herbst: Fortsetzen nach Tab-Schließen, gelöste Aufgabe, Zwischenstand, Freigabe, Abschnittswiederholung, kompletter Neustart');
 } finally {

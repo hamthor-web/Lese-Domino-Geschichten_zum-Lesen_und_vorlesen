@@ -1,4 +1,5 @@
 'use strict';
+const {useTestProfile} = require('./browser-profile-fixture.cjs');
 
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
@@ -156,7 +157,7 @@ async function checkOakOrderingFeedback(context) {
   const feedback = page.locator('#feedback');
   try {
     async function resume(section, checkpoint) {
-      await page.goto(base + 'die-eiche/abschnitt-' + section + '/?neu=1');
+      await page.goto(base + 'die-eiche/abschnitt-' + section + '/');
       await page.evaluate(({section, checkpoint}) => EicheProgress.save(section, checkpoint), {section, checkpoint});
       await page.reload();
     }
@@ -317,7 +318,7 @@ async function checkOakPageTurns(context) {
   try {
     for (let section = 1; section <= 7; section++) {
       await page.emulateMedia({reducedMotion: 'no-preference'});
-      await page.goto(base + 'die-eiche/abschnitt-' + section + '/?neu=1');
+      await page.goto(base + 'die-eiche/abschnitt-' + section + '/');
       await checkGameSelectionLink(page, 'Eichenabschnitt ' + section);
       const next = page.locator(section === 2 ? '#showQuestion' : section === 7 ? '#summer-next' : '#next');
       const back = page.locator(section === 7 ? '#summer-back' : '#back');
@@ -367,15 +368,20 @@ async function checkOakPageTurns(context) {
       if (i === 119) throw Error('Spielauswahl nicht erreichbar: ' + base);
       await delay(500);
     }
-    browser = await chromium.launch({channel: 'chrome'});
+    browser = await chromium.launch({...(process.env.CHROMIUM_PATH ? {executablePath: process.env.CHROMIUM_PATH} : {channel: 'chrome'})});
     const context = await browser.newContext({hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block'});
+await useTestProfile(context);
     await context.addInitScript(() => {
       const screen = new URL(location.href).searchParams.get('test-screen');
       if (screen !== null) {
         try {
           const value = /^\d+$/.test(screen) ? Number(screen) : screen;
-          localStorage.setItem('silvana-completed-scenes-v1', JSON.stringify(Array.from({length: 14}, (_, i) => i + 1)));
-          history.replaceState({silvana: {version: '', screen: value}}, '');
+          const key = 'lesegeschichten-spielstand-v1:browser-test:silvana';
+          const path = location.pathname.split('/').filter(Boolean).at(-1);
+          const data = JSON.parse(localStorage.getItem(key)) || {};
+          data.unlocked = Array.from({length: 14}, (_, i) => i + 1);
+          (data.scenes ??= {})[path] = {screen: value};
+          localStorage.setItem(key, JSON.stringify(data));
         } catch {}
       }
       Object.defineProperty(window, 'speechSynthesis', {value: {

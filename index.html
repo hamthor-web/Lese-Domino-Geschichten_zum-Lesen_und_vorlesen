@@ -13,6 +13,8 @@ layout: null
   <meta name="apple-mobile-web-app-title" content="Lesegeschichten">
   <title>Geschichten zum Lesen und Vorlesen</title>
   <script src="shared/installieren.js?v=7" defer></script>
+  <script src="shared/spielerprofile.js" defer></script>
+  <script src="shared/spielerauswahl.js" defer></script>
   <script src="shared/geschichtenauswahl.js?v=3" defer></script>
   <style>
     @font-face { font-family: Andika; src: url('vorschau-einfuehrung/assets/fonts/Andika-Regular.ttf'); font-weight: 400; font-display: swap }
@@ -127,11 +129,20 @@ layout: null
       .scene-media { margin-top: 2.7rem }
       h1 { margin: .4rem 0; font-size: 1.65rem }
     }
+    #spielerprofile { width: min(27rem, calc(100% - 1rem)); max-height: 90dvh; padding: 1.25rem; border: 1px solid #79917f; border-radius: 1rem; background: #f7fbf7; color: #173c2a; }
+    #spielerprofile::backdrop { background: #173c2add; }
+    #spielerprofile h2 { margin-top: 0; }
+    #profil-liste, #profil-anlegen { display: grid; gap: .55rem; margin-block: .85rem; }
+    #spielerprofile button, #spielerprofile input { min-height: 44px; padding: .45rem .75rem; border: 1px solid #79917f; border-radius: .6rem; color: inherit; font: inherit; }
+    #spielerprofile button { background: #e7f3e8; font-weight: bold; cursor: pointer; }
+    #spielerprofile button[aria-current] { border-width: 2px; }
+    .profil-werkzeuge { display: flex; flex-wrap: wrap; gap: .5rem; }
   </style>
 </head>
 <body>
   <div class="landing">
     <div class="parent-tools">
+      <button class="parent-info" id="profil-wechsel" type="button">Profil wählen</button>
       <button class="parent-info" id="eltern-button" type="button" aria-controls="eltern-informationen" aria-expanded="false">Warum ist hier ein Würstchen?</button>
     </div>
     <div class="landing-content">
@@ -164,5 +175,21 @@ layout: null
     <h2 class="note note-heading" tabindex="-1">Für die Eltern und Lesebegleiter</h2>
     <p class="note">Wie uns Reinhard Mey lehrte, sind wir alle nur kleine Würstchen. Doch ich denke, arm sind wir dabei nicht unbedingt. Tatsächlich sind wir alle kleine Könige, und es kommt nur darauf an, was wir daraus machen. Aus diesem Grund habe ich die Figur des Kleinen Würstchens ins Leben gerufen. Mein Wunsch ist es, dass seine Größe Ihrem Kind Freude beim Entdecken schenkt!</p>
   </footer>
+  <dialog id="spielerprofile" aria-labelledby="profil-titel">
+    <h2 id="profil-titel">Wer spielt heute?</h2>
+    <p>Jedes Profil hat auf diesem Gerät seinen eigenen Spielstand.</p>
+    <p id="profil-altstaende" hidden>Ältere anonyme Spielstände sind weiterhin auf diesem Gerät gespeichert. Sie sind keinem Profil zugeordnet.</p>
+    <div id="profil-liste"></div>
+    <form id="profil-anlegen">
+      <label for="profil-name">Neues Profil</label>
+      <input id="profil-name" name="name" maxlength="32" required autocomplete="off">
+      <button type="submit">Profil anlegen</button>
+    </form>
+    <p id="profil-status" role="status"></p>
+    <div class="profil-werkzeuge">
+      <button id="profil-schliessen" type="button" hidden>Schließen</button>
+      <button id="profil-loeschen" type="button" hidden>Aktives Profil löschen</button>
+    </div>
+  </dialog>
 </body>
 </html>

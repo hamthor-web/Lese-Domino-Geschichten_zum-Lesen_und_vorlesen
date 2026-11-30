@@ -1,3 +1,4 @@
+const {useTestProfile, completeSilvanaScene} = require('../shared/browser-profile-fixture.cjs');
 const assert = require('node:assert/strict');
 const { createServer } = require('node:http');
 const { readFile } = require('node:fs/promises');
@@ -30,9 +31,10 @@ function localServer() {
 (async () => {
   const server = localServer();
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const browser = await chromium.launch({channel: 'chrome'});
+  const browser = await chromium.launch({...(process.env.CHROMIUM_PATH ? {executablePath: process.env.CHROMIUM_PATH} : {channel: 'chrome'})});
   const base = `http://127.0.0.1:${server.address().port}/`;
   const page = await browser.newPage();
+  await useTestProfile(page.context());
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
   const button = id => page.locator('#' + id);
@@ -49,6 +51,7 @@ function localServer() {
   await page.getByRole('link', {name: startLabel}).click();
   await page.waitForURL('**/vorschau-einfuehrung/');
   const phone = await browser.newPage({hasTouch: true, isMobile: true, viewport: {width: 393, height: 780}});
+  await useTestProfile(phone.context());
   await phone.addInitScript(() => {
     window.addEventListener('beforeinstallprompt', event => {
       if (!event.isTrusted) return;
@@ -91,6 +94,7 @@ function localServer() {
     '„Dann zeig mir', 'Hinter ihnen verlagerte ein Pferd', 'Auf der Rückreise', 'Die Königin', 'Dann sah er'
   ];
   const chapters = await browser.newContext({viewport: {width: 390, height: 844}});
+await useTestProfile(chapters);
   await chapters.addInitScript(() => {
     Object.defineProperty(window, 'speechSynthesis', {
       value: {getVoices: () => [], speak: utterance => { window.currentSpeech = utterance; }, cancel() {}}
@@ -106,7 +110,7 @@ function localServer() {
     const path = number === 1 ? 'vorschau-einfuehrung/' : 'szene-' + number + '/';
     await chapter.goto(base + path);
     assert.equal(await chapter.locator('.story-end:visible').count(), 0);
-    await chapter.evaluate(number => localStorage.setItem('silvana-completed-scenes-v1', JSON.stringify([number])), number);
+    await completeSilvanaScene(chapter, number);
     await chapter.goto(base + path + '?abschnitt=abschluss');
     const story = chapter.locator('.story-end').first();
     const listen = story.getByRole('button');
@@ -146,7 +150,7 @@ function localServer() {
   for (const [width,height] of [[320,640],[390,844],[844,390],[768,1024],[1024,768],[1440,900]]) {
     await page.setViewportSize({width,height});
     for (const [font,board] of [[100,100],[160,80],[90,160],[160,160]]) {
-      await page.goto(base + 'szene-13/?test=' + [width, height, font, board].join('-'));
+      await page.goto(base + 'szene-13/?einstieg=1&test=' + [width, height, font, board].join('-'));
       await button('settingsToggle').click();
       for (const [key,value] of [['textSize',font],['boardSize',board]]) {
         await button(key).evaluate((input,value) => {
@@ -197,11 +201,13 @@ function localServer() {
   await page.waitForFunction(() => !document.getElementById('nextScene').disabled);
   assert(await button('transitionVideo').evaluate(v => v.ended && v.currentTime > 0));
   await button('retry').click();
+  await page.waitForURL(url => url.searchParams.has('wiederholung'));
   assert.equal(await questionCount(),1);
   await button('no').click();
   await button('no').click();
   await button('yes').click();
   await button('done').click();
+  await page.goto(base + 'szene-13/?fortsetzen=1');
   await button('nextScene').click();
   await page.waitForURL('**/szene-14/');
   assert.equal(await button('sceneMenu14').count(), 0);
@@ -212,7 +218,7 @@ function localServer() {
   for (const [width, height] of [[320, 640], [390, 844], [844, 390], [768, 1024], [1024, 768], [1440, 900]]) {
     await page.setViewportSize({width, height});
     for (const [font, board] of [[100, 100], [160, 80], [90, 160], [160, 160]]) {
-      await page.goto(base + 'szene-14/?test=' + [width, height, font, board].join('-'));
+      await page.goto(base + 'szene-14/?einstieg=1&test=' + [width, height, font, board].join('-'));
       await button('settingsToggle').click();
       for (const [key, value] of [['textSize', font], ['boardSize', board]]) {
         await button(key).evaluate((input, value) => {
@@ -246,6 +252,12 @@ function localServer() {
       await target(number).click();
     }
     assert.equal(await loose.isVisible(), false);
+    if (number === 1) {
+      await page.reload();
+      await button('activity').waitFor();
+      assert.equal(await loose.isVisible(), false);
+      assert.equal(await target(number).isDisabled(), true);
+    }
   }
   assert(await button('assembled').isVisible());
   assert(await button('questionTitle').isVisible());
@@ -279,6 +291,7 @@ function localServer() {
   await page.goForward();
   await button('ending').waitFor({state: 'visible'});
   await button('retry').click();
+  await page.waitForURL(url => url.searchParams.has('wiederholung'));
   assert(await button('glowVideo').evaluate(video => video.paused && video.currentTime === 0 && !video.classList.contains('is-playing')));
   assert.equal(await page.locator('.piece:visible').count(), 6);
   assert.equal(await button('question').isVisible(), false);

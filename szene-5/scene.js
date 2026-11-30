@@ -29,7 +29,7 @@
   }
   function ready(showFallback=false){
    video.hidden=showFallback;
-   enable(destination,()=>location.assign('../szene-6/'),showFallback?'Weiter: Im Dorf':'');
+   enable(destination,()=>SilvanaProgress.advance(6),showFallback?'Weiter: Im Dorf':'');
   }
   function play(){
    button.disabled=true;
@@ -55,7 +55,7 @@
   if ($('back')) $('back').onclick=()=>phase===0?location.assign(SilvanaProgress.previousScene(4)):go(phase===3?1:phase-1);
   if($('next')){$('next').disabled=phase===1&&!solved;$('next').onclick=()=>go(phase===1?3:phase+1);}
   if(phase===3)setupCompletionVideo();
-  if($('again'))$('again').onclick=()=>{removed=false;solved=false;feedback='';go(0);};
+  if($('again'))$('again').onclick=()=>location.assign('?neu=1');
 
  }
  function sentenceWords(){
@@ -65,6 +65,7 @@
   return words.map((word,i)=>'<button class="sentence-word" data-token="'+i+'"'+(i===words.length-1?' id="wrongWord"':'')+'>'+esc(word)+'</button>').join(' ');
  }
  function renderTask(){
+  SilvanaProgress.saveTask({removed, solved, feedback});
   if(!$('wordTask'))return;
   $('wordTask').innerHTML='<p class="parchment sentence" id="taskSentence">'+sentenceWords()+'.</p><section id="choices" '+(!removed||solved?'hidden':'')+'><p>Welches Wort passt?</p><div class="word-options">'+content.options.map(w=>'<button class="parchment word-option" data-word="'+esc(w)+'">'+esc(w)+'</button>').join('')+'</div></section><p class="feedback" id="feedback" role="status" aria-live="polite">'+esc(feedback)+'</p>';
   document.querySelectorAll('.sentence-word').forEach(button=>button.onclick=()=>{
@@ -95,6 +96,6 @@
 
  fetch('content.json?v=1').then(r=>{if(!r.ok)throw Error('Text');return r.json();}).then(data=>{
   if(typeof data.original!=='string'||typeof data.simple!=='string'||typeof data.image!=='string'||!Array.isArray(data.options)||data.options.length!==3||!data.options.includes(data.correct))throw Error('Inhalt');
-  content=data;if(SilvanaProgress.completed().includes(5) && new URLSearchParams(location.search).get('abschnitt')==='abschluss'){phase=3;solved=true;removed=true;}if (!SilvanaProgress.connect(phase, screen => {animationToken++; stopAudio(); phase = screen === 2 ? 3 : screen; if(screen >= 2) {solved = true; removed = true;} render();})) render();
+  content=data;const task = SilvanaProgress.task(); if (task) { ({removed, solved, feedback} = task); }if(SilvanaProgress.sceneComplete() && new URLSearchParams(location.search).get('abschnitt')==='abschluss'){phase=3;solved=true;removed=true;}if (!SilvanaProgress.connect(phase, screen => {animationToken++; stopAudio(); phase = screen === 2 ? 3 : screen; if(screen >= 2) {solved = true; removed = true;} render();}, 5, 3)) render();
  }).catch(()=>{$('game').innerHTML='<section class="panel"><h1>Die Geschichte konnte nicht geladen werden.</h1><button class="primary" id="retry">Erneut laden</button></section>';$('retry').onclick=()=>location.reload();});
 })();

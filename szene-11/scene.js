@@ -36,10 +36,20 @@
   let mistakes = 0;
   let drag;
 
+  function saveTask() {
+    SilvanaProgress.saveTask({
+      index,
+      placed: [...slots.children].filter(slot => slot.disabled).map(slot => Number(slot.dataset.position)),
+      selected: selected ? [...letters.children].indexOf(selected) : -1,
+      mistakes,
+    });
+  }
+
   function select(tile) {
     selected?.setAttribute('aria-pressed', 'false');
     selected = tile;
     selected?.setAttribute('aria-pressed', 'true');
+    saveTask();
   }
 
   function playDrop() {
@@ -74,6 +84,7 @@
     if (phase !== 'fall') return;
     phase = 'puzzle';
     SilvanaProgress.checkpoint('puzzle:' + index);
+    selected = null;
     mistakes = 0;
     const {word, letters: shuffled, image, alt} = rounds[index];
     fallStage.hidden = true;
@@ -104,6 +115,7 @@
     }));
     puzzle.querySelector('details').open = false;
     puzzle.hidden = false;
+    saveTask();
     if (!puzzle.contains(document.activeElement)) letters.firstElementChild.focus({preventScroll: true});
   }
 
@@ -117,6 +129,7 @@
     select(null);
     if (tile.textContent !== word[Number(slot.dataset.position)]) {
       mistakes += 1;
+      saveTask();
       if (mistakes === 1) {
         feedback.textContent = 'Schau noch einmal genau hin.';
         tile.focus({preventScroll: true});
@@ -135,6 +148,7 @@
     slot.setAttribute('aria-label', 'Buchstabenplatz ' + (Number(slot.dataset.position) + 1) + ', ' + tile.textContent);
     slot.disabled = true;
     tile.disabled = true;
+    saveTask();
     const remaining = letters.querySelector('button:not(:disabled)');
     if (remaining) {
       feedback.textContent = '';
@@ -265,7 +279,7 @@
         const response = await fetch('../szene-12/index.html', {method: 'HEAD', cache: 'no-store'});
         if (phase !== 'finish' || currentFinish !== finishCount) return;
         if (response.ok) {
-          location.assign('../szene-12/');
+          SilvanaProgress.advance(12);
           return;
         }
       } catch {
@@ -295,16 +309,7 @@
     byId('activityTitle').focus();
     startDrop();
   };
-  byId('retry').onclick = () => {
-    phase = 'reset';
-    finishActions.hidden = true;
-    transition.pause();
-    speech.stop();
-    byId('transitionStatus').hidden = true;
-    index = 0;
-    byId('activityTitle').focus();
-    startDrop();
-  };
+  byId('retry').onclick = SilvanaProgress.repeatActivity;
 
   const settings = byId('settings');
   byId('settingsToggle').onclick = () => {
@@ -334,6 +339,17 @@
     completion.hidden = true;
     index = Number(screen.split(':')[1]);
     if (screen.startsWith('fall:')) startDrop();
-    else { phase = 'fall'; showPuzzle(); }
-  }, 11);
+    else {
+      const task = SilvanaProgress.task();
+      phase = 'fall';
+      showPuzzle();
+      if (task?.index !== index) return;
+      mistakes = task.mistakes;
+      for (const position of task.placed) {
+        const letter = rounds[index].word[position];
+        place([...letters.children].find(tile => !tile.disabled && tile.textContent === letter), slots.children[position]);
+      }
+      if (task.selected >= 0 && !letters.children[task.selected]?.disabled) select(letters.children[task.selected]);
+    }
+  }, 11, 'finish', 'fall:0');
 })();

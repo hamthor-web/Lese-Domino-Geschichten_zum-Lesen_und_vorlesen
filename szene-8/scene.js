@@ -27,7 +27,7 @@ function render(){SilvanaProgress.checkpoint(phase);
  document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{if(Number(b.dataset.answer)===content.correct){phase=3;SilvanaProgress.finish(8);feedback='';render();}else{feedback='Das passt noch nicht. Was hat der König sich im Wald erhofft?';render();}});
  if($('back'))$('back').onclick=()=>{if(phase===0){location.assign(SilvanaProgress.previousScene(7));return;}phase--;feedback='';render();};
  if($('next'))$('next').onclick=()=>{phase=1;feedback='';render();};
- if($('again'))$('again').onclick=()=>{phase=0;feedback='';render();};
+ if($('again'))$('again').onclick=()=>location.assign('?neu=1');
  if(phase===3){audio=mountStoryReading($('game').firstElementChild,content.original);playTransition();}
 }
 function playTransition(){
@@ -41,7 +41,7 @@ function playTransition(){
   button.onclick=action;
   button.disabled=false;
  }
- const ready=(fallbackText='')=>enable(()=>location.assign('../szene-9/'),'Weiter zur nächsten Szene',fallbackText);
+ const ready=(fallbackText='')=>enable(()=>SilvanaProgress.advance(9),'Weiter zur nächsten Szene',fallbackText);
  video.addEventListener('ended',()=>ready(),{once:true});
  video.addEventListener('error',()=>ready('Weiter'),{once:true});
  function play(){

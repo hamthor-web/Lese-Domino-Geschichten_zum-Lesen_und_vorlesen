@@ -15,7 +15,7 @@
  function render(){SilvanaProgress.checkpoint(phase);
   $('stepStatus').textContent=['','Schritt 1 von 2 · Selbst lesen','Schritt 2 von 2 · Bilder vergleichen',''][phase];$('stepStatus').hidden=phase===3;
     if(phase===1)$('game').innerHTML='<section class="panel"><h1>Der König im Wald</h1><p>Lies in deinem Tempo.</p>'+reading()+nav()+'</section>';
-  if(phase===2){$('game').innerHTML='<section class="panel"><h1>Was ist auf dem anderen Bild?</h1><p>Vergleiche die Bilder. Tippe auf etwas, das anders ist. Wähle dann das Wort für die gleiche Stelle auf dem anderen Bild.</p><p class="note">Du kannst in beiden Bildern suchen. Mit „Spielfeld“ machst du die Bilder größer und kannst sie seitlich verschieben.</p><p id="progress" role="status"></p>'+pictures()+'<section id="question" class="comparison-question" aria-labelledby="questionTitle" tabindex="-1" hidden></section><p id="feedback" class="feedback" role="status" aria-live="polite"></p><details><summary>Lesetext ansehen</summary>'+reading()+'</details>'+nav()+'</section>';bindPictures();updateProgress();}
+  if(phase===2){$('game').innerHTML='<section class="panel"><h1>Was ist auf dem anderen Bild?</h1><p>Vergleiche die Bilder. Tippe auf etwas, das anders ist. Wähle dann das Wort für die gleiche Stelle auf dem anderen Bild.</p><p class="note">Du kannst in beiden Bildern suchen. Mit „Spielfeld“ machst du die Bilder größer und kannst sie seitlich verschieben.</p><p id="progress" role="status"></p>'+pictures()+'<section id="question" class="comparison-question" aria-labelledby="questionTitle" tabindex="-1" hidden></section><p id="feedback" class="feedback" role="status" aria-live="polite"></p><details><summary>Lesetext ansehen</summary>'+reading()+'</details>'+nav()+'</section>';bindPictures();if(active)select(active.index,active.side,false);updateProgress();}
   if(phase===3)$('game').innerHTML=`
    <section class="panel">
     <h1>Genau hingeschaut!</h1>
@@ -32,7 +32,7 @@
   if(phase===3)audio=mountStoryReading($('game').firstElementChild,content.original);
   if ($('back')) $('back').onclick=()=>phase===1?location.assign(SilvanaProgress.previousScene(6)):go(phase-1);
   if($('next')){$('next').disabled=phase===2&&!complete();$('next').onclick=()=>go(phase+1);}
-  if($('again'))$('again').onclick=()=>{solved.clear();go(1);};
+  if($('again'))$('again').onclick=()=>location.assign('?neu=1');
   if(phase===3)playCompletionVideo();
 
  }
@@ -44,7 +44,7 @@
    fallback.textContent=label;
    fallback.hidden=!label;
    button.setAttribute('aria-label','Weiter zu Szene 8');
-   button.onclick=()=>location.assign('../szene-8/');
+   button.onclick=()=>SilvanaProgress.advance(8);
    button.disabled=false;
   }
   async function play(){
@@ -67,14 +67,14 @@
   movie.addEventListener('error',()=>ready('Weiter zu Szene 8'),{once:true});
   play();
  }
- function updateProgress(){$('progress').textContent=solved.size+' von '+content.differences.length+' Unterschieden gefunden';$('next').disabled=!complete();}
+ function updateProgress(){SilvanaProgress.saveTask({solved: [...solved], active});$('progress').textContent=solved.size+' von '+content.differences.length+' Unterschieden gefunden';$('next').disabled=!complete();}
  function bindPictures(){document.querySelectorAll('.hotspot').forEach(b=>b.onclick=()=>select(Number(b.dataset.diff),Number(b.dataset.side)));document.querySelectorAll('.forest-board').forEach(b=>b.onclick=e=>{if(e.target.closest('.hotspot'))return;$('feedback').textContent='Schau, was an der gleichen Stelle auf dem anderen Bild anders ist.';});}
- function select(index,side){
+ function select(index,side,focus=true){
   const d=content.differences[index];if(solved.has(d.id)){$('feedback').textContent='Diesen Unterschied hast du schon gefunden.';return;}
   active={index,side};feedback='';choices=[...d.options[side]];for(let i=choices.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
   document.querySelectorAll('.hotspot').forEach(b=>b.classList.toggle('selected',Number(b.dataset.diff)===index&&Number(b.dataset.side)===side));
   const q=$('question');q.hidden=false;q.innerHTML='<h2 id="questionTitle">Was ist hier auf Bild '+(side?1:2)+'?</h2><p>Du hast auf Bild '+(side+1)+' gewählt. Was siehst du an dieser Stelle auf dem anderen Bild?</p><div class="word-options">'+choices.map(w=>'<button class="word-option" data-word="'+esc(w)+'">'+esc(w)+'</button>').join('')+'</div>';
-  $('feedback').textContent='';q.querySelectorAll('[data-word]').forEach(b=>b.onclick=()=>answer(b.dataset.word));q.focus({preventScroll:true});q.scrollIntoView({block:'center',behavior:'instant'});
+  $('feedback').textContent='';q.querySelectorAll('[data-word]').forEach(b=>b.onclick=()=>answer(b.dataset.word));SilvanaProgress.saveTask({solved: [...solved], active});if(focus){q.focus({preventScroll:true});q.scrollIntoView({block:'center',behavior:'instant'});}
  }
  function answer(word){if(!active)return;const d=content.differences[active.index],target=d.words[1-active.side];if(word!==target){$('feedback').textContent='Das passt noch nicht. Vergleiche diese Stelle auf beiden Bildern.';$('feedback').scrollIntoView({block:'nearest'});return;}
   solved.add(d.id);if(complete()) SilvanaProgress.finish(7);active=null;$('question').hidden=true;document.querySelectorAll('.hotspot').forEach(b=>{b.classList.remove('selected');if(content.differences[Number(b.dataset.diff)].id===d.id){b.classList.add('found');b.innerHTML='<span aria-hidden="true">✓</span>';b.setAttribute('aria-label',b.getAttribute('aria-label')+', schon gefunden');}});
@@ -83,5 +83,5 @@
  $('settingsToggle').onclick=()=>{const open=$('settings').hidden;$('settings').hidden=!open;$('settingsToggle').setAttribute('aria-expanded',String(open));};
  ['textSize','boardSize'].forEach(id=>$(id).addEventListener('input',sizes));sizes();window.addEventListener('pagehide',stopAudio);
 
- fetch('content.json?v=hoertext1').then(r=>{if(!r.ok)throw Error('Text');return r.json();}).then(data=>{if(typeof data.original!=='string'||typeof data.simple!=='string'||data.differences.length!==6)throw Error('Inhalt');content=data;if(SilvanaProgress.completed().includes(7) && new URLSearchParams(location.search).get('abschnitt')==='abschluss'){phase=3;solved=new Set(content.differences.map(d=>d.id));}if (!SilvanaProgress.connect(phase, screen => {stopAudio(); phase = screen === 0 ? 1 : screen; active = null; if(screen === 3) solved = new Set(content.differences.map(d => d.id)); render();})) render();}).catch(()=>{$('game').innerHTML='<section class="panel"><h1>Die Geschichte konnte nicht geladen werden.</h1><button class="primary" onclick="location.reload()">Erneut laden</button></section>';});
+ fetch('content.json?v=hoertext1').then(r=>{if(!r.ok)throw Error('Text');return r.json();}).then(data=>{if(typeof data.original!=='string'||typeof data.simple!=='string'||data.differences.length!==6)throw Error('Inhalt');content=data;const task = SilvanaProgress.task(); if (task) { ({active} = task); solved = new Set(task.solved); }if(SilvanaProgress.sceneComplete() && new URLSearchParams(location.search).get('abschnitt')==='abschluss'){phase=3;solved=new Set(content.differences.map(d=>d.id));}if (!SilvanaProgress.connect(phase, screen => {stopAudio(); phase = screen === 0 ? 1 : screen; if(screen === 3) solved = new Set(content.differences.map(d => d.id)); render();}, 7, 3)) render();}).catch(()=>{$('game').innerHTML='<section class="panel"><h1>Die Geschichte konnte nicht geladen werden.</h1><button class="primary" onclick="location.reload()">Erneut laden</button></section>';});
 })();

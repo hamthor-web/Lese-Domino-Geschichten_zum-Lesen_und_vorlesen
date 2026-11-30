@@ -10,8 +10,7 @@ const context=vm.createContext({
   SpeechSynthesisUtterance:function(text){this.text=text},
   addEventListener(){}
  },
- SilvanaProgress:{finish(){},isCurrent(){return true}},
- localStorage:{setItem(){}}
+ SilvanaProgress:{finish(){},saveTask(){}}
 });
 vm.runInContext(fs.readFileSync('../shared/story-speech.js','utf8'),context);
 vm.runInContext(fs.readFileSync('game.js','utf8'),context);

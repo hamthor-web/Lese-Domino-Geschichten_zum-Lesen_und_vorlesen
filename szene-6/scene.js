@@ -36,7 +36,7 @@
   }
   function ready(showFallback=false){
    video.hidden=showFallback;
-   enable(destination,()=>location.assign('../szene-7/'),showFallback?'Weiter: Der König im Wald':'');
+   enable(destination,()=>SilvanaProgress.advance(7),showFallback?'Weiter: Der König im Wald':'');
   }
   function play(){
    button.disabled=true;
@@ -63,12 +63,13 @@
   if ($('back')) $('back').onclick=()=>phase===0?location.assign(SilvanaProgress.previousScene(5)):go(phase===3?1:phase-1);
   if($('next')){$('next').disabled=phase===1&&!solved;$('next').onclick=()=>go(phase===1?3:phase+1);}
   if(phase===3)setupCompletionVideo();
-  if($('again'))$('again').onclick=()=>{cancelFlight();placed=[false,false,false,false];shuffleCards();solved=false;feedback='';go(0);};
+  if($('again'))$('again').onclick=()=>location.assign('?neu=1');
   alignCardRows();
  }
  function bubbleMarkup(i,kind){return '<div class="text-bubble '+kind+'"><img src="assets/sprechblase.webp" alt="" width="900" height="600"><span>'+esc(content.bubbles[i].text)+'</span></div>';}
  function questionTitle(i){return i===1?'Wer hat mit den Schultern gezuckt?':'Wer hat gesagt:';}
  function renderQuestion(){
+  SilvanaProgress.saveTask({placed, solved, question, cardOrder, feedback});
   if(!$('questionArea'))return;
   $('questionArea').innerHTML='<div class="question-cards" data-parchment-group>'+cardOrder.map(i=>{const b=content.bubbles[i];return '<section class="question-card '+(placed[i]?'done':question===i?'selected':'')+'"><h2>'+questionTitle(i)+'</h2><button class="select-question" data-question="'+i+'" aria-label="Blase '+(i+1)+' auswählen: '+esc(b.text)+'" aria-pressed="'+(question===i&&!placed[i])+'" '+(placed[i]||solved?'disabled':'')+'><div class="prompt-scroll"><div id="promptBubble'+i+'">'+bubbleMarkup(i,'large-bubble')+'</div></div><span class="selection-label">'+(placed[i]?'✓ Zugeordnet':solved?'Passt nicht zum Text':question===i?'Diese Blase ist ausgewählt':'Diese Blase auswählen')+'</span></button><button class="zoom-open" data-zoom="'+i+'" aria-label="Blase '+(i+1)+' groß lesen">🔍 <span>Groß lesen</span></button></section>';}).join('')+'</div>'+(solved?'<h2>Beide Blasen passen!</h2>':'');
   document.querySelectorAll('.select-question').forEach(b=>b.onclick=()=>{if(busy||solved||placed[Number(b.dataset.question)])return;question=Number(b.dataset.question);feedback='';$('feedback').textContent='';renderQuestion();});
@@ -119,6 +120,6 @@
 
  fetch('content.json?v=hoertext1').then(r=>{if(!r.ok)throw Error('Text');return r.json();}).then(data=>{
   if(typeof data.original!=='string'||typeof data.simple!=='string'||typeof data.image!=='string'||!Array.isArray(data.bubbles)||data.bubbles.length!==4)throw Error('Inhalt');
-  content=data;shuffleCards();if(SilvanaProgress.completed().includes(6) && new URLSearchParams(location.search).get('abschnitt')==='abschluss'){phase=3;placed=[true,true,false,false];solved=true;}if (!SilvanaProgress.connect(phase, screen => {cancelFlight(); closeZoom(); stopAudio(); phase = screen === 2 ? 3 : screen; if(screen >= 2) {placed = content.bubbles.map(b => b.person !== null); solved = true;} render();})) render();
+  content=data;shuffleCards();const task = SilvanaProgress.task(); if (task) { ({placed, solved, question, cardOrder, feedback} = task); }if(SilvanaProgress.sceneComplete() && new URLSearchParams(location.search).get('abschnitt')==='abschluss'){phase=3;placed=[true,true,false,false];solved=true;}if (!SilvanaProgress.connect(phase, screen => {cancelFlight(); closeZoom(); stopAudio(); phase = screen === 2 ? 3 : screen; if(screen >= 2) {placed = content.bubbles.map(b => b.person !== null); solved = true;} render();}, 6, 3)) render();
  }).catch(()=>{$('game').innerHTML='<section class="panel"><h1>Die Geschichte konnte nicht geladen werden.</h1><button class="primary" id="retry">Erneut laden</button></section>';$('retry').onclick=()=>location.reload();alignCardRows();});
 })();

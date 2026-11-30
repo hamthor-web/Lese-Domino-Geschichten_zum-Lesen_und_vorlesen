@@ -174,6 +174,7 @@ body:has(#dreamCinema[open]) { overflow: hidden }
   <link rel="stylesheet" href="../../shared/game-selection.css?v=20261129">
   <script src="../info-quellen.js" defer></script>
 <link rel="stylesheet" href="../buch-weiter.css">
+<link rel="stylesheet" href="../wiederholung.css">
 </head>
 <body>
 <main>
@@ -191,7 +192,7 @@ body:has(#dreamCinema[open]) { overflow: hidden }
 </div>
 <details class="scene-menu" id="sceneMenu">
   <summary class="decor"><span class="button-label"><span>Anderen Abschnitt</span> <span>noch einmal erleben</span></span></summary>
-  <p id="replayNote">Hier erscheinen die Abschnitte, sobald du ihre Aufgaben abgeschlossen hast.</p>
+  <p data-replay-note>Hier erscheinen die Abschnitte, sobald du ihre Aufgaben abgeschlossen hast.</p>
   <a class="decor replay" id="replay" href="?neu=1" data-replay-section="1" hidden><span class="button-label">Die Eiche</span></a>
   <a class="decor replay" id="replaySecond" href="../abschnitt-2/?neu=1" data-replay-section="2" hidden><span class="button-label">Spuren der Zeit</span></a>
   <a class="decor replay" id="replayThird" href="../abschnitt-3/?neu=1" data-replay-section="3" hidden><span class="button-label">Winterschlaf</span></a>
@@ -242,6 +243,7 @@ body:has(#dreamCinema[open]) { overflow: hidden }
   <button class="decor replay info-close" id="infoClose" type="button" autofocus><span class="button-label">Schließen</span></button>
 </dialog>
 <script src="../buch-weiter.js"></script>
+<script src="../../shared/spielerprofile.js"></script>
 <script src="../spielstand.js?v=10"></script>
 <script src="../page-turn.js"></script>
 <script src="../aufgaben-feedback.js"></script>
@@ -281,10 +283,6 @@ let optional = null;
 let completed = false;
 let openedBook = false;
 const arrangements = words.map(() => ({indices: Array(6).fill(null), solved: false}));
-function updateReplay() {
-  $('replayNote').textContent = EicheProgress.latest() && [1,2,3,4,5,6,7,8].some(EicheProgress.isComplete)
-    ? 'Wähle einen Abschnitt.' : 'Hier erscheinen die Abschnitte, sobald du sie abgeschlossen hast.';
-}
 const winterImage = '../../assets/die-eiche/abschnitt-1/winter.png';
 $('winter').src = winterImage;
 
@@ -720,14 +718,13 @@ $('hotspots').querySelectorAll('polygon').forEach((polygon, index) => {
 });
 
 const bookAdvance = createEicheBookAdvance($('bookAdvance'), () => {
-  if (!EichePageTurn.busy) location.assign('../abschnitt-2/?einstieg=1');
+  if (!EichePageTurn.busy) EicheProgress.advance(1);
 });
 
 async function openBook() {
     const bookPlayed = await play('book', true);
     if (step !== 7) return;
     EicheProgress.complete(1);
-    updateReplay();
     openedBook = true;
     $('bookStill').hidden = bookPlayed;
     render();
@@ -784,9 +781,6 @@ $('size').oninput = event => {
 };
 $('infoBtn').onclick = () => $('info').showModal();
 $('infoClose').onclick = () => $('info').close();
-$('sceneMenu').addEventListener('toggle', updateReplay);
-window.addEventListener('storage', updateReplay);
-window.addEventListener('pageshow', updateReplay);
 window.addEventListener('pageshow', event => { if (event.persisted) checkpoint(); });
 window.addEventListener('pagehide', stopNarration);
 function checkpoint() {
@@ -811,7 +805,6 @@ if (step === 7) {
   $('bookStill').hidden = false;
   bookAdvance.show();
 }
-updateReplay();
 render();
 if (step === 0) showIntro();
 </script>

@@ -1,0 +1,13 @@
+.wiederholung-beenden {
+  display: inline-block;
+  margin-block: .5rem;
+  padding: .6rem .8rem;
+  border: 1px solid currentColor;
+  border-radius: .6rem;
+  color: inherit;
+  background: #fff6df;
+}
+
+.eiche-replay-start { flex-basis: 100%; text-align: center; }
+.eiche-replay-start summary { cursor: pointer; }
+.eiche-replay-start a:not([hidden]) { display: block; padding: .5rem; color: inherit; }

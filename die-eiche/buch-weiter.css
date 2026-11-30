@@ -5,6 +5,8 @@
   padding: 0;
   border: 0;
   background: transparent;
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent;
   cursor: pointer;
 }
 

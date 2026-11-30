@@ -1,63 +1,106 @@
 'use strict';
+
 const {readFileSync} = require('node:fs');
+const {randomUUID} = require('node:crypto');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const storage = new Map();
-const localStorage = {getItem: k => storage.get(k) ?? null, setItem: (k,v) => storage.set(k,String(v)), removeItem: k => storage.delete(k)};
-function visit(path, script = 'shared/progress.js') {
-  const location = new URL('https://example.test/game/' + path);
-  const history = {state: null, replaceState(s) {this.state=s;}, pushState(s) {this.state=s;}};
-  const events = {};
-  const context = {window: {}, localStorage, history, location, URL, URLSearchParams, Event, dispatchEvent() {}, addEventListener: (name,fn) => {events[name]=fn;}};
-  vm.runInNewContext(readFileSync(script, 'utf8'), context);
-  return {progress: context.window.SilvanaProgress || context.window.EicheProgress, events};
-}
-let {progress:p} = visit('vorschau-einfuehrung/?neu=1');
-p.connect(0, () => assert.fail('Fresh game must not restore'));
-p.finish(1);
-p.checkpoint(2);
-assert.equal(visit('silvana/').progress.resumeTarget(), '../vorschau-einfuehrung/?fortsetzen=1');
-p = visit('vorschau-einfuehrung/?fortsetzen=1').progress;
-let restored;
-assert.equal(p.connect(0, s => restored=s), true);
-assert.equal(restored, 2);
-p = visit('szene-4/').progress;
-p.connect(1, () => {});
-p.checkpoint(3);
-assert.equal(visit('silvana/').progress.resumeTarget(), '../szene-4/?fortsetzen=1');
-p = visit('szene-4/?fortsetzen=1').progress;
-assert.equal(p.connect(1, s => restored=s), true);
-assert.equal(restored, 3);
-const fresh = visit('vorschau-einfuehrung/?neu=1').progress;
-assert.equal(fresh.connect(0, () => assert.fail('Fresh game restored')), false);
-assert.equal(fresh.completed().includes(1), true);
-const reset = visit('silvana/').progress;
-reset.reset();
-assert.equal(reset.resumeTarget(), null);
-assert.equal(reset.completed().length, 0);
-fresh.checkpoint(1);
-assert.equal(reset.resumeTarget(), null);
 
-let oak = visit('die-eiche/abschnitt-1/', 'die-eiche/spielstand.js').progress;
-oak.save(1, {step: 6}); oak.complete(1);
-oak = visit('die-eiche/abschnitt-2/', 'die-eiche/spielstand.js').progress;
-oak.save(2, {screen:'game', pageIndex:1});
-assert.equal(oak.latest(), 2);
-assert.equal(oak.readForVisit(2).pageIndex, 1);
-const oakFresh = visit('die-eiche/abschnitt-1/?neu=1','die-eiche/spielstand.js').progress;
-assert.equal(oakFresh.readForVisit(1), null);
-assert.equal(oakFresh.secondUnlocked(), true);
-oakFresh.save(1, {step:0});
-assert.equal(oakFresh.latest(), 1);
-const spring = visit('die-eiche/abschnitt-5/', 'die-eiche/spielstand.js').progress;
-spring.save(5, {page: 8, found: [2]});
-assert.equal(visit('die-eiche/', 'die-eiche/spielstand.js').progress.latest(), 5);
-assert.deepEqual(Array.from(spring.readForVisit(5).found), [2]);
-assert.equal(visit('die-eiche/abschnitt-5/?neu=1', 'die-eiche/spielstand.js').progress.readForVisit(5), null);
-oakFresh.reset();
-assert.equal(spring.readForVisit(5), null);
-assert.equal(oakFresh.latest(), null);
-assert.equal(oakFresh.secondUnlocked(), false);
-oak.save(2, {screen:'game'});
-assert.equal(oakFresh.latest(), null);
-console.log('PASS: Beginnen, Fortsetzen, Freischaltungen, getrennte Spielstände und Zurücksetzen beider Geschichten.');
+function storage() {
+  const values = new Map();
+  return {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: key => values.delete(key),
+  };
+}
+const localStorage = storage();
+const sessionStorage = storage();
+function visit(path) {
+  const url = new URL('https://example.test/game/' + path);
+  const location = {
+    pathname: url.pathname, search: url.search, href: url.href,
+    assign(target) { this.target = target; },
+    replace(target) { this.target = target; },
+  };
+  const history = {
+    state: null,
+    replaceState(state, _, url) { this.state = state; if (url) location.href = String(url); },
+    pushState(state) { this.state = state; },
+  };
+  const context = {
+    window: {}, localStorage, sessionStorage, history, location, URL, URLSearchParams, Event,
+    crypto: {randomUUID}, dispatchEvent() {}, addEventListener() {},
+  };
+  vm.runInNewContext(readFileSync('shared/spielerprofile.js', 'utf8'), context);
+  if (path) {
+    const script = path.startsWith('die-eiche/') ? 'die-eiche/spielstand.js' : 'shared/progress.js';
+    vm.runInNewContext(readFileSync(script, 'utf8'), context);
+  }
+  return {...context.window, location};
+}
+
+const {Spielerprofile: profiles} = visit('');
+localStorage.setItem('die-eiche-checkpoint-v1-9', '{"screen":"book"}');
+localStorage.setItem('silvana-intro-v1', '{"solved":true}');
+profiles.create('Ada');
+const ada = profiles.active().id;
+let {EicheProgress: oak} = visit('die-eiche/abschnitt-9/');
+assert.equal(oak.readForVisit(9), null);
+const stairs = {stairs: {current: 1, stairs: [{letters: [{word: 2, from: 0, to: 0}]}]}, screen: 'stairs'};
+oak.save(9, stairs);
+oak.save(8, {current: 7});
+oak.complete(8);
+oak.save(9, stairs);
+const {EicheProgress: replay, location} = visit('die-eiche/abschnitt-8/?neu=1');
+assert.equal(replay.readForVisit(8), null);
+replay.save(8, {current: 1});
+replay.complete(8);
+assert.equal(visit('die-eiche/abschnitt-8/' + new URL(location.href).search).EicheProgress.readForVisit(8).current, 1);
+assert.equal(oak.latest(), 9);
+assert.equal(oak.readForVisit(8).current, 7);
+assert.equal(JSON.stringify(oak.readForVisit(9)), JSON.stringify(stairs));
+replay.advance(8);
+assert.equal(location.target, '../abschnitt-9/');
+const invalid = visit('die-eiche/abschnitt-10/?neu=1');
+assert.equal(invalid.EicheProgress.readForVisit(10), null);
+invalid.EicheProgress.save(10, {index: 0});
+assert.equal(oak.latest(), 9);
+
+let {SilvanaProgress: silvana} = visit('vorschau-einfuehrung/');
+assert.equal(silvana.task(), undefined);
+silvana.connect(0, () => {});
+silvana.saveTask({placed: [0]});
+silvana.checkpoint(2);
+silvana.finish(1);
+silvana = visit('vorschau-einfuehrung/?fortsetzen=1').SilvanaProgress;
+let restored;
+assert.equal(silvana.connect(0, screen => { restored = screen; }), true);
+assert.equal(restored, 2);
+assert.equal(silvana.task().placed[0], 0);
+const silvanaReplay = visit('vorschau-einfuehrung/?neu=1').SilvanaProgress;
+silvanaReplay.connect(0, () => {});
+silvanaReplay.saveTask({placed: [1]});
+assert.equal(silvana.task().placed[0], 0);
+
+profiles.create('Ben');
+const ben = profiles.active().id;
+assert.equal(visit('die-eiche/').EicheProgress.latest(), null);
+assert.equal(visit('silvana/').SilvanaProgress.resumeTarget(), null);
+const benOak = visit('die-eiche/abschnitt-1/').EicheProgress;
+benOak.save(1, {step: 1});
+profiles.select(ada);
+oak = visit('die-eiche/').EicheProgress;
+oak.restart();
+assert.equal(oak.latest(), null);
+assert.equal(oak.isComplete(8), true);
+assert.equal(oak.readForVisit(9), null);
+replay.save(8, {current: 3});
+assert.equal(oak.readForVisit(8), null);
+oak.reset();
+assert.equal(oak.isComplete(8), false);
+assert.equal(visit('silvana/').SilvanaProgress.resumeTarget(), '../vorschau-einfuehrung/?fortsetzen=1');
+assert.equal(localStorage.getItem('die-eiche-checkpoint-v1-9'), '{"screen":"book"}');
+assert.equal(localStorage.getItem('silvana-intro-v1'), '{"solved":true}');
+profiles.select(ben);
+assert.equal(visit('die-eiche/abschnitt-1/').EicheProgress.readForVisit(1).step, 1);
+console.log('PASS: Profil, Geschichte, Hauptlauf, Wiederholung, Neustart, Reset und unzugeordnete Altstände.');

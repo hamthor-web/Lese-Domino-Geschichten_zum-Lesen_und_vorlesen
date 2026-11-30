@@ -236,7 +236,7 @@ back.addEventListener('click', () => {
   else goTo(state.page - 1);
 });
 const bookAdvance = createEicheBookAdvance(byId('bookAdvance'), () => {
-  if (!EichePageTurn.busy) location.assign('../abschnitt-6/?einstieg=1');
+  if (!EichePageTurn.busy) EicheProgress.advance(5);
 });
 next.addEventListener('click', () => {
   if (EichePageTurn.busy) return;

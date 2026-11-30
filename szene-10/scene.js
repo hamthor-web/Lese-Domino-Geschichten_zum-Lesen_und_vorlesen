@@ -23,10 +23,18 @@
   let ignoreClick = false;
   let round = 0;
 
+  function saveTask() {
+    SilvanaProgress.saveTask({
+      placed: targets.filter(target => target.disabled).map(target => target.dataset.target),
+      selected: selected?.dataset.picture,
+    });
+  }
+
   function select(picture) {
     selected?.setAttribute('aria-pressed', 'false');
     selected = picture;
     selected?.setAttribute('aria-pressed', 'true');
+    saveTask();
   }
 
   function place(target) {
@@ -44,6 +52,7 @@
     target.append(picture.querySelector('img').cloneNode());
     target.disabled = true;
     picture.hidden = true;
+    saveTask();
     const remaining = pictures.find(item => !item.hidden);
     if (remaining) {
       feedback.textContent = 'Das passt!';
@@ -163,7 +172,7 @@
         const response = await fetch('../szene-11/index.html', {method: 'HEAD', cache: 'no-store'});
         if (current !== round) return;
         if (response.ok) {
-          location.assign('../szene-11/');
+          SilvanaProgress.advance(11);
           return;
         }
       } catch {
@@ -196,8 +205,8 @@
   };
   byId('taskReading').append(...Array.from(byId('readingText').children, paragraph => paragraph.cloneNode(true)));
   byId('showText').onclick = () => setReadingHelp(byId('taskReading').hidden);
-  byId('retry').onclick = () => {
-    SilvanaProgress.checkpoint('activity');
+  byId('retry').onclick = SilvanaProgress.repeatActivity;
+  function resetActivity() {
     round++;
     completion.hidden = true;
     video.pause();
@@ -214,7 +223,7 @@
       target.disabled = false;
     }
     byId('activityTitle').focus();
-  };
+  }
 
   const settings = byId('settings');
   byId('settingsToggle').onclick = () => {
@@ -238,13 +247,14 @@
     byId('reading').hidden = screen !== 'reading';
     byId('activity').hidden = screen === 'reading';
     if (screen === 'reading') return;
-    if (screen === 'activity' && !completion.hidden) byId('retry').onclick();
-    if (screen === 'finish' && completion.hidden) {
-      for (const target of targets) {
-        if (target.disabled) continue;
-        select(pictures.find(picture => picture.dataset.picture === target.dataset.target));
-        place(target);
-      }
+    const task = SilvanaProgress.task();
+    resetActivity();
+    const placed = screen === 'finish' ? targets.map(target => target.dataset.target) : task?.placed ?? [];
+    for (const target of targets) {
+      if (!placed.includes(target.dataset.target)) continue;
+      select(pictures.find(picture => picture.dataset.picture === target.dataset.target));
+      place(target);
     }
-  }, 10);
+    if (task?.selected) select(pictures.find(picture => picture.dataset.picture === task.selected));
+  }, 10, 'finish', 'activity');
 })();

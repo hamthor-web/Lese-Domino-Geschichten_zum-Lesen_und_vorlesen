@@ -5,7 +5,8 @@
   const title = isEiche ? 'Die Eiche' : 'Silvana';
   const status = document.getElementById('app-status');
   document.getElementById('zuruecksetzen').addEventListener('click', () => {
-    if (!confirm('Möchtest du den Spielfortschritt für „' + title + '“ zurücksetzen?')) return;
+    const profile = window.Spielerprofile.active();
+    if (!profile || !confirm('Möchtest du „' + title + '“ für das Profil „' + profile.name + '“ zurücksetzen?')) return;
     try {
       if (isEiche) EicheProgress.reset();
       else SilvanaProgress.reset();

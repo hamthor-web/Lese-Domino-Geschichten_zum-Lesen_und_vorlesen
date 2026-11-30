@@ -30,10 +30,18 @@
   let placed = 0;
   let attempt = 0;
 
+  function saveTask() {
+    SilvanaProgress.saveTask({
+      placed: [...parchment.querySelectorAll('.statement:disabled')].map(button => Number(button.dataset.index)),
+      selected: selected?.dataset.value,
+    });
+  }
+
   function select(tile) {
     selected?.setAttribute('aria-pressed', 'false');
     selected = tile;
     selected?.setAttribute('aria-pressed', 'true');
+    saveTask();
   }
 
   function makeButton(className, text) {
@@ -120,6 +128,7 @@
     target.querySelector('.answer-icon').textContent = tile.textContent;
     target.setAttribute('aria-label', answers[index][0] + (expected ? ' Wahr.' : ' Falsch.'));
     target.disabled = true;
+    saveTask();
     if (++placed === answers.length) finish();
     else pool.querySelector('.thumb:not(:disabled)').focus({preventScroll: true});
   }
@@ -212,7 +221,7 @@
     fallback.textContent = 'Weiter';
     next.disabled = false;
     next.setAttribute('aria-label', 'Weiter zur nächsten Szene');
-    next.onclick = () => location.assign('../szene-13/');
+    next.onclick = () => SilvanaProgress.advance(13);
   }
 
   function playTransition() {
@@ -257,7 +266,7 @@
     byId('activity').hidden = false;
     reset();
   };
-  byId('retry').onclick = reset;
+  byId('retry').onclick = SilvanaProgress.repeatActivity;
 
   const settings = byId('settings');
   byId('settingsToggle').onclick = () => {
@@ -278,6 +287,14 @@
     byId('reading').hidden = screen !== 'reading';
     byId('activity').hidden = screen === 'reading';
     if (screen === 'finish') finish();
-    if (screen === 'activity' && !completion.hidden) reset();
-  }, 12);
+    if (screen === 'activity') {
+      const task = SilvanaProgress.task();
+      reset();
+      for (const position of task?.placed ?? []) {
+        const tile = pool.querySelector(`.thumb[data-value="${answers[position][1]}"]:not(:disabled)`);
+        place(tile, parchment.querySelector(`[data-index="${position}"]`));
+      }
+      if (task?.selected !== undefined) select(pool.querySelector(`.thumb[data-value="${task.selected}"]:not(:disabled)`));
+    }
+  }, 12, 'finish', 'activity');
 })();

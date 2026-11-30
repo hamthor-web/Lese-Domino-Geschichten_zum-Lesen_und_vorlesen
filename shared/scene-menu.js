@@ -17,16 +17,19 @@
       ? 'Wähle eine abgeschlossene Szene.'
       : 'Hier erscheinen die Szenen, sobald du ihre Aufgaben abgeschlossen hast.';
     nav.replaceChildren(note);
+    if (SilvanaProgress.isReplay) {
+      const exit = document.createElement('a');
+      exit.href = SilvanaProgress.resumeOrHome();
+      exit.textContent = 'Wiederholung beenden';
+      nav.append(exit);
+    }
     for (const number of completed) {
       const link = document.createElement('a');
       link.id = 'sceneMenu' + number;
-      link.href = number === 1 ? '../vorschau-einfuehrung/' : '../szene-' + number + '/';
+      link.href = (number === 1 ? '../vorschau-einfuehrung/' : '../szene-' + number + '/') + '?neu=1';
       link.textContent = titles[number - 1];
       if (number === current) {
         link.setAttribute('aria-current', 'page');
-        link.addEventListener('click', () => {
-          if (link.href === location.href) history.replaceState(null, '');
-        });
       }
       nav.append(link);
     }

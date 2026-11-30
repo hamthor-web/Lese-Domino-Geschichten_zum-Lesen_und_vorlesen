@@ -70,7 +70,7 @@ const summerStory = (() => {
   const bookStill = byId('summer-book-still');
   const bookTitle = byId('summer-book-title');
   const bookAdvance = createEicheBookAdvance(byId('summer-to-autumn'), () => {
-    if (!EichePageTurn.busy) location.assign('../abschnitt-8/?einstieg=1');
+    if (!EichePageTurn.busy) EicheProgress.advance(7);
   });
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let crosswordSolved = false;

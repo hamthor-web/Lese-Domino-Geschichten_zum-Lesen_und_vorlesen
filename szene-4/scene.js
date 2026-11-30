@@ -30,7 +30,7 @@ function setupCompletionVideo(){
  }
  function ready(showFallback=false){
   video.hidden=showFallback;
-  enable('Weiter zu Der König',()=>location.assign('../szene-5/'),showFallback?'Weiter':'');
+  enable('Weiter zu Der König',()=>SilvanaProgress.advance(5),showFallback?'Weiter':'');
  }
  function play(){
   button.disabled=true;
@@ -56,12 +56,13 @@ if(phase===3)audio=mountStoryReading($('game').firstElementChild,content.origina
   if ($('back')) $('back').onclick=()=>phase===1?location.assign(SilvanaProgress.previousScene(3)):go(phase-1);
 if($('next'))$('next').onclick=()=>go(phase+1);
 if(phase===3)setupCompletionVideo();
-if($('again'))$('again').onclick=()=>{placed=[2,0,1];selected=null;solved=false;feedback='';go(1);};
+if($('again'))$('again').onclick=()=>location.assign('?neu=1');
 }
 function changed(){solved=false;feedback='';renderBoard();}
 function move(id,pos){if(!placed.includes(id)||!Number.isInteger(pos)||pos<0||pos>3)return;const old=placed.indexOf(id);placed.splice(old,1);if(old<pos)pos--;placed.splice(pos,0,id);selected=id;changed();}
 function shift(delta){const i=placed.indexOf(selected),j=i+delta;if(i<0||j<0||j>2)return;[placed[i],placed[j]]=[placed[j],placed[i]];changed();$('chain').querySelector('[data-id="'+selected+'"]').focus();}
-function renderBoard(){finishTileDrag(false);$('boardContent').innerHTML='<ol class="chain story-cards" id="chain" aria-label="Deine Reihenfolge">'+placed.map(id=>'<li><button class="tile '+(id===selected?'selected':'')+'" data-id="'+id+'" aria-pressed="'+(id===selected)+'">' + '<img class="card-image" src="'+esc(content.images[id])+'" alt="" draggable="false" width="1000" height="750"><span class="card-sentence">'+esc(content.cards[id])+'</span></button></li>').join('')+'</ol><div class="move-controls"><button class="secondary" id="left" '+(selected===null||placed.indexOf(selected)===0?'disabled':'')+'>Nach oben</button><button class="secondary" id="right" '+(selected===null||placed.indexOf(selected)===2?'disabled':'')+'>Nach unten</button></div><p class="feedback" role="status">'+esc(feedback)+'</p><div class="actions"><button class="primary" id="check" '+(solved?'hidden':'')+'>Reihenfolge prüfen</button><button class="secondary" id="hint" '+(solved?'hidden':'')+'>Kleiner Tipp</button></div>'+nav();
+function renderBoard(){
+  SilvanaProgress.saveTask({placed, selected, solved, feedback});finishTileDrag(false);$('boardContent').innerHTML='<ol class="chain story-cards" id="chain" aria-label="Deine Reihenfolge">'+placed.map(id=>'<li><button class="tile '+(id===selected?'selected':'')+'" data-id="'+id+'" aria-pressed="'+(id===selected)+'">' + '<img class="card-image" src="'+esc(content.images[id])+'" alt="" draggable="false" width="1000" height="750"><span class="card-sentence">'+esc(content.cards[id])+'</span></button></li>').join('')+'</ol><div class="move-controls"><button class="secondary" id="left" '+(selected===null||placed.indexOf(selected)===0?'disabled':'')+'>Nach oben</button><button class="secondary" id="right" '+(selected===null||placed.indexOf(selected)===2?'disabled':'')+'>Nach unten</button></div><p class="feedback" role="status">'+esc(feedback)+'</p><div class="actions"><button class="primary" id="check" '+(solved?'hidden':'')+'>Reihenfolge prüfen</button><button class="secondary" id="hint" '+(solved?'hidden':'')+'>Kleiner Tipp</button></div>'+nav();
 $('chain').querySelectorAll('.tile').forEach(b=>{const id=Number(b.dataset.id);b.onclick=()=>{if(Date.now()<ignoreTileClickUntil)return;selected=selected===id?null:id;renderBoard();$('chain').querySelector('[data-id="'+id+'"]').focus();};attachTileDrag(b,id);});
 $('left').onclick=()=>shift(-1);$('right').onclick=()=>shift(1);updateMoveLabels();
 $('check').onclick=()=>{solved=placed.every((id,i)=>id===i);if(solved) SilvanaProgress.finish(4);feedback=solved?'Das passt! Lies die drei Satzkarten noch einmal.':'Lies noch einmal nach: Was versucht der Händler zuerst? Deine Karten bleiben liegen. Du kannst sie umstellen.';renderBoard();};
@@ -139,5 +140,5 @@ window.addEventListener('resize',()=>{updateMoveLabels();});
 window.addEventListener('pagehide',()=>{finishTileDrag(false);stopAudio();});
 
 
-fetch('content.json?v=2').then(r=>{if(!r.ok)throw Error('Text');return r.json();}).then(data=>{if(typeof data.original!=='string'||typeof data.simple!=='string'||data.cards?.length!==3||data.images?.length!==3||data.images.some(src=>typeof src!=='string'))throw Error('Inhalt');content=data;if(SilvanaProgress.completed().includes(4) && new URLSearchParams(location.search).get('abschnitt')==='abschluss'){phase=3;placed=[0,1,2];solved=true;}if (!SilvanaProgress.connect(phase, screen => {finishTileDrag(false); stopAudio(); phase = screen === 0 ? 1 : screen; if(screen === 3) {placed = [0,1,2]; solved = true;} render();})) render();}).catch(()=>{$('game').innerHTML='<section class="panel"><h1>Die Geschichte konnte nicht geladen werden.</h1><button class="primary" id="retry">Erneut laden</button></section>';$('retry').onclick=()=>location.reload();});
+fetch('content.json?v=2').then(r=>{if(!r.ok)throw Error('Text');return r.json();}).then(data=>{if(typeof data.original!=='string'||typeof data.simple!=='string'||data.cards?.length!==3||data.images?.length!==3||data.images.some(src=>typeof src!=='string'))throw Error('Inhalt');content=data;const task = SilvanaProgress.task(); if (task) { ({placed, selected, solved, feedback} = task); }if(SilvanaProgress.sceneComplete() && new URLSearchParams(location.search).get('abschnitt')==='abschluss'){phase=3;placed=[0,1,2];solved=true;}if (!SilvanaProgress.connect(phase, screen => {finishTileDrag(false); stopAudio(); phase = screen === 0 ? 1 : screen; if(screen === 3) {placed = [0,1,2]; solved = true;} render();}, 4, 3)) render();}).catch(()=>{$('game').innerHTML='<section class="panel"><h1>Die Geschichte konnte nicht geladen werden.</h1><button class="primary" id="retry">Erneut laden</button></section>';$('retry').onclick=()=>location.reload();});
 })();

@@ -1,4 +1,5 @@
 'use strict';
+const {useTestProfile} = require('../shared/browser-profile-fixture.cjs');
 const assert=require('node:assert/strict');
 const {spawn}=require('node:child_process');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -23,8 +24,9 @@ async function sizeCheck(page,label){
 }
 async function run(){
  await ready();
- browser=await chromium.launch({headless:true,channel:'chrome'});
+ browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH ? {executablePath: process.env.CHROMIUM_PATH} : {channel: 'chrome'})});
  const context=await browser.newContext({viewport:{width:412,height:915},isMobile:true,hasTouch:true});
+await useTestProfile(context);
  // Nur der Sprachdienst ist simuliert; Navigation, DOM, Bilder und Video sind echt.
  await context.addInitScript(()=>{
   window.__speechCalls=[];
@@ -190,7 +192,7 @@ async function run(){
  assert.equal(await page.locator('#correction').inputValue(),'grau');
  await page.locator('#back').click();await layout();
  await page.locator('#back').click();
- await page.waitForURL('**/szene-2/?abschnitt=abschluss');
+ await page.waitForURL(url => url.pathname.endsWith('/szene-2/') && !url.searchParams.has('abschnitt'));
  await page.locator('#scene3').scrollIntoViewIfNeeded();
  assert.doesNotMatch(await page.locator('body').innerText(),/Szene 2 geschafft/);
  assert.equal(await page.locator('.adventure-link p').innerText(),'Jetzt geht das Abenteuer weiter.');

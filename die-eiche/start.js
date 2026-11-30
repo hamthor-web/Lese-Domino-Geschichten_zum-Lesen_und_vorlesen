@@ -2,7 +2,7 @@
   const restart = document.getElementById('eiche-restart');
   restart.addEventListener('click', event => {
     if (EicheProgress.latest() === null) return;
-    try { EicheProgress.reset(); } catch { event.preventDefault(); }
+    try { EicheProgress.restart(); } catch { event.preventDefault(); }
   });
 
   const resume = document.getElementById('eiche-resume');

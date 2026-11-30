@@ -1,13 +1,9 @@
 'use strict';
 
 const chapterState = EicheProgress.readForVisit(9) ?? {};
-const openAtBeginning = new URLSearchParams(location.search).has('einstieg');
-if (openAtBeginning) {
-  const url = new URL(location.href);
-  url.searchParams.delete('einstieg');
-  history.replaceState(history.state, '', url);
-  delete chapterState.optionalReturn;
-}
+const openAtBeginning = chapterState.stairsEntry === true;
+delete chapterState.stairsEntry;
+if (openAtBeginning) delete chapterState.optionalReturn;
 
 const stairsGame = (() => {
   const media = JSON.parse(document.querySelector('#media').textContent);
@@ -57,7 +53,7 @@ const stairsGame = (() => {
   const saved = chapterState.stairs;
   let states = puzzles.map((puzzle, index) => restorePuzzle(puzzle, saved?.stairs?.[index]));
   let current = !openAtBeginning && Number.isInteger(saved?.current) && saved.current >= 0 && saved.current <= puzzles.length ? saved.current : 0;
-  let selected = null;
+  let selected = !openAtBeginning ? saved?.selected ?? null : null;
   let activePlacement;
   let clearQuestion;
   let squares;
@@ -111,7 +107,7 @@ const stairsGame = (() => {
   }
 
   function save() {
-    chapterState.stairs = { current, stairs: states };
+    chapterState.stairs = { current, stairs: states, selected };
     saveChapter('stairs');
     get('counter').textContent = current > 1 ? 'Lesetreppe ' + current + ' / ' + puzzles.length : (current + 1) + ' / 10';
   }
@@ -274,6 +270,7 @@ const stairsGame = (() => {
           if (activePlacement || EichePageTurn.busy) return;
           selected = selected?.word === wordIndex && selected.from === index ? null : { word: wordIndex, from: index };
           updatePuzzle();
+          save();
         };
         return button;
       }));
@@ -378,14 +375,13 @@ const stairsGame = (() => {
   function render(moveFocus = true) {
     stopPlacement();
     video.pause();
-    selected = null;
     currentPraise = '';
     intro.hidden = current !== 0;
     exercise.hidden = current === 0;
     if (!exercise.hidden) drawPuzzle();
     if (!intro.hidden) {
       if (video.ended) video.currentTime = 0;
-      film.play();
+      film.play(true);
     }
     updateNavigation();
     if (moveFocus) {
@@ -399,6 +395,7 @@ const stairsGame = (() => {
   function turn(change, backward = false) {
     if (EichePageTurn.busy) return;
     EichePageTurn.run(() => {
+      selected = null;
       change();
       render();
     }, backward);
@@ -428,10 +425,13 @@ const stairsGame = (() => {
     open: render,
     get page() { return current; },
     firstSolved() { return complete(1); },
-    setPage(page) { current = page; },
+    setPage(page) {
+      if (page !== current) selected = null;
+      current = page;
+    },
     openExtra() {
+      selected = null;
       const firstUnsolved = puzzles.findIndex((_, index) => index > 0 && !complete(index + 1));
-      if (firstUnsolved === -1) states[1] = newPuzzle(puzzles[1]);
       current = firstUnsolved === -1 ? 2 : firstUnsolved + 1;
     },
     close() {
@@ -622,7 +622,7 @@ const leavesGame = (() => {
       showAnswers(round);
     });
     player.src = media.clips[round.clip];
-    if (page > solved) playback.play();
+    if (page > solved) playback.play(true);
   }
 
   function choose(button, word, round) {
@@ -759,7 +759,7 @@ const chapterNavigation = (() => {
   const previous = !openAtBeginning && Object.hasOwn(screens, chapterState.screen) ? chapterState.screen : 'stairs';
   const bookClip = get('bookClip');
   const advance = createEicheBookAdvance(get('farewell-advance'), () => {
-    if (!EichePageTurn.busy) location.assign('../abschnitt-10/?einstieg=1');
+    if (!EichePageTurn.busy) EicheProgress.advance(9);
   });
   function revealBook() {
     if (active !== 'book' || bookClip.hidden) return;

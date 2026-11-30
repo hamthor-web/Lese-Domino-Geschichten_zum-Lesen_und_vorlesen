@@ -57,6 +57,7 @@
     selected = piece;
     if (piece) piece.button.setAttribute('aria-pressed', 'true');
     rotate.disabled = !piece;
+    saveTask();
     feedback.textContent = '';
   }
 
@@ -64,7 +65,7 @@
     piece.button.style.setProperty('--turn', (piece.turns * 90) + 'deg');
   }
 
-  function start() {
+  function start(saved) {
     SilvanaProgress.checkpoint('activity');
     cancelDrag();
     stopSpeech();
@@ -85,22 +86,38 @@
     byId('sceneFooter').hidden = false;
     byId('answers').hidden = false;
     answers.forEach(answer => { answer.disabled = false; });
-    const shuffled = [...pieces];
-    for (let i = shuffled.length - 1; i > 0; i--) {
+    const shuffled = saved ? saved.order.map(index => pieces[index]) : [...pieces];
+    for (let i = saved ? 0 : shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
-    if (shuffled.every((piece, index) => piece.index === index)) shuffled.push(shuffled.shift());
+    if (!saved && shuffled.every((piece, index) => piece.index === index)) shuffled.push(shuffled.shift());
     for (const piece of shuffled) {
-      piece.turns = 1 + Math.floor(Math.random() * 3);
+      piece.turns = saved?.turns[piece.index] ?? 1 + Math.floor(Math.random() * 3);
       piece.button.hidden = false;
       piece.target.disabled = false;
       updateTurn(piece);
     }
     tray.replaceChildren(...shuffled.map(piece => piece.button));
+    for (const index of saved?.placed ?? []) {
+      select(pieces[index]);
+      place(index);
+    }
+    if (saved?.selected !== undefined) select(pieces[saved.selected]);
+    saveTask();
     byId('reading').hidden = true;
     byId('activity').hidden = false;
     byId('instructions').focus();
+  }
+
+  function saveTask() {
+    if (!tray.childElementCount) return;
+    SilvanaProgress.saveTask({
+      order: [...tray.children].map(element => pieces.find(piece => piece.button === element).index),
+      turns: pieces.map(piece => piece.turns % 4),
+      placed: pieces.filter(piece => piece.target.disabled).map(piece => piece.index),
+      selected: selected?.index,
+    });
   }
 
   function place(index, ghost) {
@@ -123,6 +140,7 @@
     select(null);
     button.hidden = true;
     target.disabled = true;
+    saveTask();
     if (pieces.every(piece => piece.target.disabled)) {
       showQuestion();
     } else if (document.activeElement === document.body || document.activeElement === target) {
@@ -214,6 +232,7 @@
     if (!selected) return;
     selected.turns++;
     updateTurn(selected);
+    saveTask();
     feedback.textContent = '';
   };
 
@@ -290,8 +309,8 @@
       byId('speechStatus').hidden = false;
     });
 
-  byId('start').onclick = start;
-  byId('retry').onclick = start;
+  byId('start').onclick = () => start();
+  byId('retry').onclick = SilvanaProgress.repeatActivity;
   window.addEventListener('pagehide', stopSpeech);
 
   const settings = byId('settings');
@@ -320,8 +339,8 @@
       byId('activity').hidden = false;
       return;
     }
-    start();
+    start(SilvanaProgress.task());
     if (screen === 'question' || screen === 'finish') showQuestion();
     if (screen === 'finish') answers.find(answer => answer.hasAttribute('data-correct')).onclick();
-  }, 14);
+  }, 14, 'finish', 'activity');
 })();

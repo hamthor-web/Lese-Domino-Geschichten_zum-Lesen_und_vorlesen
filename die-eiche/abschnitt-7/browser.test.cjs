@@ -22,9 +22,9 @@ module.exports = async function checkSummer(context, base) {
     await page.setViewportSize({width: 393, height: 852});
     await page.goto(oak);
     await page.evaluate(() => {
-      localStorage.setItem('die-eiche-checkpoint-v1-6', JSON.stringify({
+      EicheProgress.save(6, {
         page: 3, pairs: [[1, 5], [3, 7], [9, 2], [8, 0]], nonsenseWord: 'Wolkensocken'
-      }));
+      });
     });
     await page.goto(oak + 'abschnitt-6/');
     await page.getByRole('button', {name: 'Weiter zu Sommer'}).click();
@@ -234,9 +234,8 @@ module.exports = async function checkSummer(context, base) {
     await clues.nth(2).click();
     await tile(0, 2).fill('E');
     await page.evaluate(() => {
-      const key = 'die-eiche-checkpoint-v1-7';
-      const checkpoint = JSON.parse(localStorage.getItem(key));
-      localStorage.setItem(key, JSON.stringify({...checkpoint.crossword, page: 'crossword'}));
+      const checkpoint = EicheProgress.readForVisit(7);
+      EicheProgress.save(7, {...checkpoint.crossword, page: 'crossword'});
     });
     await page.getByRole('link', {name: 'Zur Spielauswahl'}).click();
     await page.getByRole('link', {name: 'Die Eiche', exact: true}).click();
@@ -311,7 +310,7 @@ module.exports = async function checkSummer(context, base) {
     page.once('dialog', dialog => dialog.accept());
     await page.getByRole('button', {name: 'Spiel zurücksetzen'}).click();
     assert.ok(await page.getByRole('button', {name: 'Spiel fortsetzen'}).isDisabled());
-    assert.equal(await page.evaluate(() => localStorage.getItem('die-eiche-checkpoint-v1-7')), null);
+    assert.equal(await page.evaluate(() => Spielerprofile.story('eiche', '../').get().checkpoints[7]), undefined);
     assert.deepEqual(errors, []);
     console.log('PASS: Sommer, Buchübergang, Kreuzungen, Bilder, Drehung, Spiel fortsetzen, Wiederholen und Zurücksetzen.');
   } finally {

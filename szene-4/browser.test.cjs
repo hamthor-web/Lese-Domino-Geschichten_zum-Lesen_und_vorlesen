@@ -1,4 +1,5 @@
 'use strict';
+const {useTestProfile, completeSilvanaScene} = require('../shared/browser-profile-fixture.cjs');
 const assert=require('node:assert/strict');
 const {spawn}=require('node:child_process');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -8,15 +9,16 @@ const server=live?null:spawn('python3',['-m','http.server','8765','--bind','127.
 let browser;const errors=[];
 async function run(){
  for(let i=0;i<180;i++){try{const r=await fetch(base+'szene-4/');if(r.ok&&(await r.text()).includes('scene.js?v=abschluss1'))break;}catch{}if(i===179)throw Error('Szene 4 fehlt');await new Promise(r=>setTimeout(r,500));}
- browser=await chromium.launch({headless:true,channel:'chrome'});
+ browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH ? {executablePath: process.env.CHROMIUM_PATH} : {channel: 'chrome'})});
  const context=await browser.newContext({viewport:{width:412,height:915},hasTouch:true});
+await useTestProfile(context);
  await context.addInitScript(()=>{
  window.__speech=[];
  Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>[],cancel:()=>window.__speech.push('cancel'),speak:u=>{window.__u=u;window.__speech.push('speak');},pause:()=>window.__speech.push('pause'),resume:()=>window.__speech.push('resume')}});
  Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class{constructor(text){this.text=text;}}});
  });
  const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('favicon.ico'))errors.push(r.status()+' '+r.url());});
- await p.goto(base+'szene-4/');await p.evaluate(()=>localStorage.setItem('silvana-completed-scenes-v1','[3]'));await p.locator('#next').waitFor();
+ await p.goto(base+'szene-4/');await completeSilvanaScene(p, 3);await p.locator('#next').waitFor();
  assert.equal(await p.locator('#audioToggle').count(),0);
  let checks=0;
  async function layout(){
@@ -65,7 +67,7 @@ async function run(){
  assert.equal(await p.locator('#scene5').getAttribute('aria-label'),'Weiter zu Der König');
  assert.equal(await p.locator('#completionVideoFallback').isVisible(),false);
  await p.locator('#scene5').tap();await p.waitForURL('**/szene-5/');
- await p.goto(base+'szene-3/?abschnitt=abschluss');await p.locator('#scene4').click();await p.waitForURL('**/szene-4/');await p.locator('#back').click();await p.waitForURL('**/szene-3/?abschnitt=abschluss');await p.locator('#scene4').waitFor();
+ await p.goto(base+'szene-3/?abschnitt=abschluss');await p.locator('#scene4').click();await p.waitForURL('**/szene-4/');await p.locator('#back').click();await p.waitForURL(url => url.pathname.endsWith('/szene-3/') && !url.searchParams.has('abschnitt'));await p.locator('#scene4').waitFor();
  await p.locator('.brand').click();await p.locator('.scene-menu summary').click();await p.locator('#sceneMenu4').waitFor({state:'visible'});
  assert.deepEqual(errors,[]);console.log('PASS Händler: Audio-Steuerung (simulierte Stimme), Texte, Reihenfolgeprüfung, Bilder gemeinsam mit Satzkarten, Ausblenden der Prüfhilfen, Pfeile, Mausziehen/Einfügelinie, Zustand bei Rücknavigation, Wiederholung, Übergänge und Menü; '+checks+' Layoutprüfungen.');await context.close();
 }

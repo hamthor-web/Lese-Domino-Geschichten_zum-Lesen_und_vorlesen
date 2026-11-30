@@ -96,7 +96,7 @@
     fallback.textContent = 'Weiter';
     next.disabled = false;
     next.setAttribute('aria-label', 'Weiter zur nächsten Szene');
-    next.onclick = () => location.assign('../szene-14/');
+    next.onclick = () => SilvanaProgress.advance(14);
   }
 
   function playTransition() {
@@ -132,7 +132,7 @@
   video.onended = () => ready(false);
   video.onerror = () => ready(true);
   byId('start').onclick = start;
-  byId('retry').onclick = start;
+  byId('retry').onclick = SilvanaProgress.repeatActivity;
   byId('yes').onclick = () => answer(true);
   byId('no').onclick = () => answer(false);
   byId('taskReading').replaceChildren(...Array.from(byId('readingText').children, p => p.cloneNode(true)));
@@ -165,5 +165,5 @@
     if (screen.startsWith('question:') || screen === 'telling') answer(false);
     if (screen === 'question:2' || screen === 'telling') answer(false);
     if (screen === 'telling') answer(true);
-  }, 13);
+  }, 13, 'finish', 'activity');
 })();

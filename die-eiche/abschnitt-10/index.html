@@ -6,6 +6,7 @@
 <title>Die Eiche · Abschied</title>
 <link rel="stylesheet" href="abschnitt.css">
 <link rel="stylesheet" href="../buch-weiter.css">
+<link rel="stylesheet" href="../wiederholung.css">
 </head>
 <body>
 <main>
@@ -21,7 +22,7 @@
     <label>Schriftgröße <input id="letters" type="range" min="100" max="150" step="5" value="100"><output for="letters" id="lettersOut">100 %</output></label>
     <label>Spielfeldgröße <input id="boardSize" type="range" min="75" max="100" step="5" value="100"><output for="boardSize" id="boardOut">100 %</output></label>
   </div>
-  <details class="scene-menu"><summary class="game-button"><span class="button-label"><span>Anderen Abschnitt</span> <span>noch einmal erleben</span></span></summary><div class="scene-choices"><a class="game-button" href="../abschnitt-1/?neu=1" data-replay-section="1" hidden>Die Eiche</a><a class="game-button" href="../abschnitt-2/?neu=1" data-replay-section="2" hidden>Spuren der Zeit</a><a class="game-button" href="../abschnitt-3/?neu=1" data-replay-section="3" hidden>Winterschlaf</a><a class="game-button" href="../abschnitt-4/?neu=1" data-replay-section="4" hidden>Erste warme Sonnenstrahlen</a><a class="game-button" href="../abschnitt-5/?neu=1" data-replay-section="5" hidden>Der Frühling beginnt</a><a class="game-button" href="../abschnitt-6/?neu=1" data-replay-section="6" hidden>Die Freude der Eiche</a><a class="game-button" href="../abschnitt-7/?neu=1" data-replay-section="7" hidden>Sommer</a><a class="game-button" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden>Herbst</a><a class="game-button" href="../abschnitt-9/?neu=1" data-replay-section="9" hidden>Veränderung</a><a class="game-button" href="../abschnitt-10/?neu=1" data-replay-section="10" hidden>Abschied</a></div></details>
+  <details class="scene-menu"><summary class="game-button"><span class="button-label"><span>Anderen Abschnitt</span> <span>noch einmal erleben</span></span></summary><div class="scene-choices"><p data-replay-note>Hier erscheinen abgeschlossene Abschnitte.</p><a class="game-button" href="../abschnitt-1/?neu=1" data-replay-section="1" hidden>Die Eiche</a><a class="game-button" href="../abschnitt-2/?neu=1" data-replay-section="2" hidden>Spuren der Zeit</a><a class="game-button" href="../abschnitt-3/?neu=1" data-replay-section="3" hidden>Winterschlaf</a><a class="game-button" href="../abschnitt-4/?neu=1" data-replay-section="4" hidden>Erste warme Sonnenstrahlen</a><a class="game-button" href="../abschnitt-5/?neu=1" data-replay-section="5" hidden>Der Frühling beginnt</a><a class="game-button" href="../abschnitt-6/?neu=1" data-replay-section="6" hidden>Die Freude der Eiche</a><a class="game-button" href="../abschnitt-7/?neu=1" data-replay-section="7" hidden>Sommer</a><a class="game-button" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden>Herbst</a><a class="game-button" href="../abschnitt-9/?neu=1" data-replay-section="9" hidden>Veränderung</a><a class="game-button" href="../abschnitt-10/?neu=1" data-replay-section="10" hidden>Abschied</a></div></details>
   <h1 id="chapter" tabindex="-1">Abschied</h1>
   <section id="intro" class="intro">
     <div class="visual">
@@ -91,7 +92,7 @@
   <section id="finale" hidden aria-label="Schneefinale">
     <div class="visual">
       <div class="snow-end-stage">
-      <video id="snow-finale" playsinline preload="none" width="1280" height="720" poster="../../assets/die-eiche/abschnitt-10/522eea04cb1c.jpg" aria-label="Fallender Schnee bildet eine dickere Decke und Schneepolster auf der Eiche." src="../../assets/die-eiche/abschnitt-10/c5f6d7a26075.mp4"></video>
+      <video id="snow-finale" muted playsinline preload="metadata" width="1280" height="720" poster="../../assets/die-eiche/abschnitt-10/522eea04cb1c.jpg" aria-label="Fallender Schnee bildet eine dickere Decke und Schneepolster auf der Eiche." src="../../assets/die-eiche/abschnitt-10/c5f6d7a26075.mp4"></video>
         <p id="snow-end-title" hidden>Ende</p>
       </div>
       <div class="film-controls"><button class="game-button film-toggle" type="button">Abspielen</button></div>
@@ -150,6 +151,7 @@
 </dialog>
 
 
+<script src="../../shared/spielerprofile.js"></script>
 <script src="../spielstand.js"></script>
 <script src="../page-turn.js"></script>
 <script src="../filmsteuerung.js"></script>

@@ -1,6 +1,9 @@
 'use strict';
 
 function createEicheBookAdvance(button, advance) {
+  if (window.EicheProgress?.isReplay) {
+    button.setAttribute('aria-label', 'Wiederholung beenden');
+  }
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;

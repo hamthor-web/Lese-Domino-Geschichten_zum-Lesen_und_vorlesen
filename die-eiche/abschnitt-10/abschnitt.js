@@ -11,13 +11,7 @@
   let state = { ...fresh(), ...saved, version: 2 };
   if (saved && saved.version !== 2 && saved.index === 6) state.index = 5;
   if (!screens[state.index]) state = fresh();
-  if (state.index === 6 || (saved && state.index === 5 && saved.snowFinished === undefined && EicheProgress.isComplete(10))) state.snowFinished = true;
-  if (new URLSearchParams(location.search).has('einstieg')) {
-    const url = new URL(location.href);
-    url.searchParams.delete('einstieg');
-    history.replaceState(history.state, '', url);
-    state.index = 0;
-  }
+  if (state.index === 6) state.snowFinished = true;
   const save = () => EicheProgress.save(10, state);
   let revealing = false;
   let revealTimer;
@@ -179,7 +173,7 @@
   }
   snowVideo.addEventListener('playing', () => {
     snowStatus.textContent = '';
-    showSnowEnding(false);
+    showSnowEnding(state.snowFinished);
   });
   snowVideo.addEventListener('ended', () => {
     if (state.index !== 5) return;
@@ -247,7 +241,13 @@
     stopSection();
     stopWholeStory();
   }
-  addEventListener('pagehide', stopReading);
+  addEventListener('pagehide', () => {
+    stopReading();
+    video.pause();
+    snowVideo.pause();
+    snore.pause();
+  });
+  addEventListener('pageshow', event => { if (event.persisted) render(false); });
 
   function updateNav() {
     back.disabled = state.index === 0 && !EicheProgress.canGoBack(10);
@@ -280,11 +280,11 @@
         };
         if (snowVideo.readyState) showLastFrame();
         else snowVideo.addEventListener('loadedmetadata', showLastFrame, { once: true });
-      } else if (!state.snowFinished) snowFilm.play();
+      } else if (!state.snowFinished) snowFilm.play(true);
     }
     if (state.index === 0) {
       if (video.ended) video.currentTime = 0;
-      film.play();
+      film.play(true);
     }
     if (focus) {
       const target = screens[state.index].querySelector('h2') ?? chapter;
