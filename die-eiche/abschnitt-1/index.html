@@ -143,10 +143,6 @@ button:disabled { cursor: default; opacity: .5 }
 nav { margin-top: 10px; flex-wrap: nowrap }
 nav[aria-label="Spielnavigation"] > button { width: min(39vw, 235px) }
 nav .decor { color: #472614 }
-#next.book-next { aspect-ratio: 1078 / 716 }
-#next.book-next video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none }
-#next.book-next:has(video:not([hidden]))::before,
-#next.book-next:has(video:not([hidden])) .button-label { visibility: hidden }
 [hidden] { display: none !important }
 @media (prefers-reduced-motion: reduce) { .board > video { transition: none } }
 
@@ -177,6 +173,7 @@ body:has(#dreamCinema[open]) { overflow: hidden }
 
   <link rel="stylesheet" href="../../shared/game-selection.css?v=20261129">
   <script src="../info-quellen.js" defer></script>
+<link rel="stylesheet" href="../buch-weiter.css">
 </head>
 <body>
 <main>
@@ -202,7 +199,7 @@ body:has(#dreamCinema[open]) { overflow: hidden }
   <a class="decor replay" href="../abschnitt-5/?neu=1" data-replay-section="5" hidden><span class="button-label">Der Frühling beginnt</span></a>
   <a class="decor replay" href="../abschnitt-6/?neu=1" data-replay-section="6" hidden><span class="button-label">Die Freude der Eiche</span></a>
   <a class="decor replay" href="../abschnitt-7/?neu=1" data-replay-section="7" hidden><span class="button-label">Sommer</span></a>
-  <a class="decor replay" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden><span class="button-label">Herbst</span></a>
+  <a class="decor replay" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden><span class="button-label">Herbst</span></a><a class="decor replay" href="../abschnitt-9/?neu=1" data-replay-section="9" hidden><span class="button-label">Veränderung</span></a><a class="decor replay" href="../abschnitt-10/?neu=1" data-replay-section="10" hidden><span class="button-label">Abschied</span></a>
 </details>
 <h1 id="sectionTitle" tabindex="-1">Die Eiche</h1>
 <div class="layout" id="layout">
@@ -227,7 +224,8 @@ body:has(#dreamCinema[open]) { overflow: hidden }
 <nav aria-label="Spielnavigation">
 <button class="decor" id="back"><span class="button-label">Zurück</span></button>
 <span id="counter" aria-live="polite"></span>
-<button class="decor" id="next" aria-label="Weiter"><span class="button-label">Weiter</span><video id="bookNextClip" muted playsinline preload="auto" aria-hidden="true" hidden></video></button>
+<button class="decor" id="next" aria-label="Weiter"><span class="button-label">Weiter</span></button>
+<button class="buch-weiter" id="bookAdvance" type="button" aria-label="Weiter zu Spuren der Zeit" hidden></button>
 </nav>
 <footer>In deinem Tempo. Ohne Zeitdruck.</footer>
 </main>
@@ -243,7 +241,8 @@ body:has(#dreamCinema[open]) { overflow: hidden }
   </nav>
   <button class="decor replay info-close" id="infoClose" type="button" autofocus><span class="button-label">Schließen</span></button>
 </dialog>
-<script src="../spielstand.js?v=8"></script>
+<script src="../buch-weiter.js"></script>
+<script src="../spielstand.js?v=10"></script>
 <script src="../page-turn.js"></script>
 <script src="../aufgaben-feedback.js"></script>
 <script>
@@ -291,8 +290,7 @@ $('winter').src = winterImage;
 
 function navState() {
   $('back').disabled = playing || step === 0;
-  $('next').classList.toggle('book-next', step === 7);
-  $('next').hidden = step === 7 && (!openedBook || completed);
+  $('next').hidden = step === 7;
   $('next').disabled = (step === 7 && !openedBook) || (playing && !(step === 3 && dreamCorrect)) || completed || (step === 1 && found < 3) ||
     (step === 3 && !dreamCorrect) || (step === 5 && !arrangements[2].solved);
   $('counter').textContent = (step + 1) + ' / 8';
@@ -721,9 +719,9 @@ $('hotspots').querySelectorAll('polygon').forEach((polygon, index) => {
   });
 });
 
-const bookNextClip = $('bookNextClip');
-bookNextClip.src = '../../assets/die-eiche/abschnitt-1/weiter-knetanimation.webm';
-bookNextClip.addEventListener('error', () => { bookNextClip.hidden = true; });
+const bookAdvance = createEicheBookAdvance($('bookAdvance'), () => {
+  if (!EichePageTurn.busy) location.assign('../abschnitt-2/?einstieg=1');
+});
 
 async function openBook() {
     const bookPlayed = await play('book', true);
@@ -732,17 +730,12 @@ async function openBook() {
     updateReplay();
     openedBook = true;
     $('bookStill').hidden = bookPlayed;
-    if (bookPlayed && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      bookNextClip.currentTime = 0;
-      bookNextClip.hidden = Boolean(bookNextClip.error);
-      if (!bookNextClip.hidden) bookNextClip.play().catch(() => { bookNextClip.hidden = true; });
-    }
     render();
+    bookAdvance.show();
 }
 
 function leaveBook() {
-  bookNextClip.pause();
-  bookNextClip.hidden = true;
+  bookAdvance.hide();
   clip.classList.remove('visible');
   openedBook = false;
   $('bookStill').hidden = true;
@@ -765,10 +758,6 @@ $('next').onclick = async () => {
     $('next').dataset.advancing = 'true';
     await finishClip();
     delete $('next').dataset.advancing;
-  }
-  if (step === 7) {
-    window.location.assign('../abschnitt-2/?neu=1');
-    return;
   }
   stopNarration();
   EichePageTurn.run(() => {
@@ -806,7 +795,12 @@ function checkpoint() {
 
 const saved = EicheProgress.readForVisit(1);
 if (saved && Number.isInteger(saved.step) && saved.step >= 0 && saved.step <= 7) {
-  ({step, found, dreamCorrect, dreamSelection, wordFeedback, optional} = saved);
+  step = saved.step;
+  found = saved.found ?? found;
+  dreamCorrect = saved.dreamCorrect ?? dreamCorrect;
+  dreamSelection = saved.dreamSelection ?? dreamSelection;
+  wordFeedback = saved.wordFeedback ?? wordFeedback;
+  optional = saved.optional ?? optional;
   saved.arrangements?.forEach((entry, i) => {
     if (arrangements[i] && entry.indices?.length === 6) Object.assign(arrangements[i], entry);
   });
@@ -815,6 +809,7 @@ if (step === 7) {
   EicheProgress.complete(1);
   openedBook = true;
   $('bookStill').hidden = false;
+  bookAdvance.show();
 }
 updateReplay();
 render();

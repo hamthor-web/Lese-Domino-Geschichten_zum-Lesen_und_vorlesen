@@ -80,7 +80,7 @@ dialog form { margin-top: 1rem }
 
 nav { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: .3rem; margin-top: .85rem }
 nav > button { width: min(100%, 215px) }
-nav > button:last-child { justify-self: end }
+nav > button:last-child, nav > #next { justify-self: end }
 .counter { font-size: .95rem; white-space: nowrap }
 .game-button {
   border: 0; display: inline-grid; place-items: center; text-align: center;

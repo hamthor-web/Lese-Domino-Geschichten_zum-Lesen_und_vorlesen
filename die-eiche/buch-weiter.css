@@ -1,15 +1,20 @@
 .buch-weiter {
   display: block;
-  width: min(42%, 13rem);
-  min-width: 7rem;
+  width: min(100%, 13rem);
   margin: .5rem 0 0 auto;
   padding: 0;
   border: 0;
   background: transparent;
-  color: inherit;
-  font: inherit;
+  cursor: pointer;
 }
 
-.buch-weiter:disabled { opacity: 1; cursor: default; }
-.buch-weiter video { display: block; width: 100%; height: auto; border-radius: .65rem; }
-.buch-weiter span { display: block; padding: .55em; border: 1px solid #795b44; border-radius: .65rem; background: #fff1d5; }
+nav > .buch-weiter { margin-top: 0; }
+.buch-weiter :is(video, img) {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: .65rem;
+  pointer-events: none;
+}
+
+.buch-weiter[hidden], .buch-weiter [hidden] { display: none; }

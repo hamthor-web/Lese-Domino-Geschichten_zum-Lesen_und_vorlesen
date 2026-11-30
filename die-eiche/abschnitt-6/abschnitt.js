@@ -290,10 +290,10 @@ function drawBook() {
     controls.hidden = true;
     byId('bookStill').hidden = false;
     byId('bookTitle').hidden = false;
-    next.hidden = false;
+    bookAdvance.show();
   }
 
-  if (motion.matches) {
+  if (EicheProgress.returningToBook(section) || motion.matches) {
     revealTitle();
     return;
   }
@@ -307,10 +307,11 @@ function render() {
   byId('film').hidden = page !== 0;
   byId('layout').classList.toggle('wide', page !== 0);
   byId('counter').textContent = (page + 1) + ' / ' + (lastPage + 1);
-  back.disabled = page === 0;
+  back.disabled = page === 0 && !EicheProgress.canGoBack(section);
+  bookAdvance.hide();
   next.hidden = false;
   next.disabled = false;
-  next.textContent = page === lastPage ? 'Weiter zu Sommer' : 'Weiter';
+  next.textContent = 'Weiter';
 
   if (page === 0) {
     screen.innerHTML = paper('Lies selbst', '<p>' + reading + '</p>');
@@ -360,11 +361,17 @@ screen.addEventListener('click', event => {
 
 const oakFilmControls = EicheFilmControls.connect(film, byId('film').querySelector('.film-controls'));
 
-back.addEventListener('click', () => navigate(state.page - 1));
+back.addEventListener('click', () => {
+  if (EichePageTurn.busy) return;
+  if (state.page === 0) EicheProgress.previousPage(section);
+  else navigate(state.page - 1);
+});
+const bookAdvance = createEicheBookAdvance(byId('bookAdvance'), () => {
+  if (!EichePageTurn.busy) location.assign('../abschnitt-7/?einstieg=1');
+});
 next.addEventListener('click', () => {
   if (EichePageTurn.busy) return;
   if (state.page < lastPage) navigate(state.page + 1);
-  else location.assign('../abschnitt-7/?neu=1');
 });
 addEventListener('pagehide', () => {
   speech.stop();

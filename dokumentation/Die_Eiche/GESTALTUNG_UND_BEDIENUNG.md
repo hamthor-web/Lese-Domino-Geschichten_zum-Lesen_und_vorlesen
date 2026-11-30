@@ -38,10 +38,10 @@ Zusammengehörige Antwortbuttons nach der längsten Beschriftung ausrichten. Fü
 
 ## Abschnittswahl und Spielstand
 
-- Innerhalb aller sieben Abschnitte verwenden die Seitenwechsel die gemeinsame Papier-Umblätteranimation mit Blätterton. „Zurück“ blättert spiegelbildlich. Ist reduzierte Bewegung eingestellt, wechselt der Seiteninhalt unmittelbar.
+- Innerhalb aller zehn Abschnitte verwenden die Seitenwechsel die gemeinsame Papier-Umblätteranimation mit Blätterton. „Zurück“ blättert genau eine Seite spiegelbildlich zurück. Auf der ersten Seite eines Abschnitts führt der Knopf zum geöffneten Buch des abgeschlossenen Vorgängerabschnitts. Ist reduzierte Bewegung eingestellt, wechselt der Seiteninhalt unmittelbar.
 - „Zur Spielauswahl“ steht links neben dem Info-Knopf in der Kopfzeile wie in den gemeinsamen Gestaltungsrichtlinien festgelegt.
 - Oben unter den Einstellungen steht „Anderen Abschnitt noch einmal erleben“ im plastischen Eichenrahmen. Das Menü bietet die bereits erreichbaren Abschnitte an und startet den gewählten Abschnitt von vorn.
-- Seitenwechsel und abgelegte Karten werden beim Spielen gespeichert. Nach dem Verlassen des Spiels führt „Spiel fortsetzen“ zum zuletzt gespielten Abschnitt und seiner gespeicherten Seite zurück. Der Spielstand liegt im verwendeten Browser.
+- Seitenwechsel und abgelegte Karten werden beim Spielen gespeichert. Nach dem Verlassen des Spiels führt „Spiel fortsetzen“ zum zuletzt gespielten Abschnitt und seiner gespeicherten Seite zurück. Der Spielstand liegt im verwendeten Browser und bleibt beim Schließen des Spiels erhalten. Beim erneuten Wechsel über das Kapitelbuch bleiben die gelösten Aufgaben des Zielabschnitts gespeichert.
 
 ## Vorlesen und Buchübergang
 
@@ -49,4 +49,5 @@ Zusammengehörige Antwortbuttons nach der längsten Beschriftung ausrichten. Fü
 - Das Buch erscheint einmal am Ende des vorherigen Abschnitts. Der folgende Abschnitt startet direkt mit seinem Einstieg.
 - Das vorhandene Video mit Würstchen und Originalton verwenden. Erst wenn das Buch offen ist, erscheint der Titel auf der **rechten** Seite in kursiver Märchenschrift, mittig mit Kringel darunter. Längere Titel auf mehrere Zeilen setzen und bei großer Schrift prüfen. Für Abschnitt 5 lautet der Ausblick „Der / Frühling / beginnt“, mit je einem Wort pro Zeile.
 - Das offene Buch bleibt stehen. Sobald der nächste Abschnitt spielbar ist, führt eine bewusste Spielaktion dorthin. [Festgelegter Ablauf des Buchübergangs](KAPITELUEBERGANG_BUCH_2026-11-22.md)
+- Beim geöffneten Buch erscheint der animierte Würstchen-Button „Weiter“. Antippen führt sofort zum nächsten Abschnitt, auch während die Buttonanimation läuft. Animation und Schlussbild sind freigestellt. Bei reduzierter Bewegung oder einem Wiedergabefehler erscheint das Schlussbild mit „Weiter“.
 - Nach dem gelösten Sommer-Kreuzworträtsel führt „Weiter“ zum Buchübergang „Was passiert wohl als nächstes?“. Im offenen Buch steht „Herbst“.

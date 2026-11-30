@@ -129,11 +129,13 @@ function render() {
   byId('layout').classList.toggle('wide', byId('art').hidden && page !== 'film');
   byId('layout').classList.toggle('film-layout', page === 'film');
   byId('counter').textContent = (pages.indexOf(page) + 1) + ' / ' + pages.length;
+  byId('back').disabled = page === 'read1' && !EicheProgress.canGoBack(section);
   next.disabled = false;
+  bookAdvance.hide();
   next.hidden = false;
   next.textContent = ({
     read1: 'Zur Frage', read2: 'Zum Domino', read3: 'Zur Aufgabe', film: 'Zur Frage',
-    odd: 'Zum Vorlesen', listen: 'Zum nächsten Abschnitt', finish: 'Zum Frühling'
+    odd: 'Zum Vorlesen', listen: 'Zum nächsten Abschnitt'
   })[page] || 'Weiter';
 
   if (page.startsWith('read')) {
@@ -164,6 +166,7 @@ function drawBookTransition() {
   const clip = byId('bookClip');
   const still = byId('bookStill');
   const title = byId('bookTitle');
+  next.hidden = true;
 
   function revealTitle() {
     if (!clip.isConnected || state.page !== 'finish' || !title.hidden) return;
@@ -171,14 +174,13 @@ function drawBookTransition() {
     clip.hidden = true;
     still.hidden = false;
     title.hidden = false;
-    next.hidden = false;
+    bookAdvance.show();
   }
 
-  if (reducedMotion.matches) {
+  if (EicheProgress.returningToBook(section) || reducedMotion.matches) {
     revealTitle();
     return;
   }
-  next.hidden = true;
   clip.addEventListener('ended', revealTitle, {once: true});
   clip.addEventListener('error', revealTitle, {once: true});
   clip.play().catch(revealTitle);
@@ -402,14 +404,13 @@ byId('back').addEventListener('click', () => {
   const pages = route();
   const previous = pages[pages.indexOf(state.page) - 1];
   if (previous) setPage(previous, true);
-  else location.assign('../abschnitt-3/');
+  else EicheProgress.previousPage(section);
+});
+const bookAdvance = createEicheBookAdvance(byId('bookAdvance'), () => {
+  if (!EichePageTurn.busy) location.assign('../abschnitt-5/?einstieg=1');
 });
 next.addEventListener('click', () => {
   if (EichePageTurn.busy) return;
-  if (state.page === 'finish') {
-    location.assign('../abschnitt-5/?neu=1');
-    return;
-  }
   const pages = route();
   setPage(pages[pages.indexOf(state.page) + 1]);
 });

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Die Eiche · Abschied</title>
+<link rel="stylesheet" href="abschnitt.css">
+<link rel="stylesheet" href="../buch-weiter.css">
+</head>
+<body>
+<main>
+  <header class="topbar">
+    <div class="brand"><strong>Die Eiche</strong>Geschichten zum Lesen und Vorlesen</div>
+    <button class="settings-button" id="settingsButton" type="button" aria-expanded="false" aria-controls="settings">Aa · Größe ändern</button>
+    <div class="head-actions">
+      <a class="game-selection" href="../../">Zur Spielauswahl</a>
+      <button class="info-button" id="infoBtn" aria-haspopup="dialog" aria-controls="info" type="button" aria-label="Informationen und Kontakt">i</button>
+    </div>
+  </header>
+  <div class="settings" id="settings" hidden>
+    <label>Schriftgröße <input id="letters" type="range" min="100" max="150" step="5" value="100"><output for="letters" id="lettersOut">100 %</output></label>
+    <label>Spielfeldgröße <input id="boardSize" type="range" min="75" max="100" step="5" value="100"><output for="boardSize" id="boardOut">100 %</output></label>
+  </div>
+  <details class="scene-menu"><summary class="game-button"><span class="button-label"><span>Anderen Abschnitt</span> <span>noch einmal erleben</span></span></summary><div class="scene-choices"><a class="game-button" href="../abschnitt-1/?neu=1" data-replay-section="1" hidden>Die Eiche</a><a class="game-button" href="../abschnitt-2/?neu=1" data-replay-section="2" hidden>Spuren der Zeit</a><a class="game-button" href="../abschnitt-3/?neu=1" data-replay-section="3" hidden>Winterschlaf</a><a class="game-button" href="../abschnitt-4/?neu=1" data-replay-section="4" hidden>Erste warme Sonnenstrahlen</a><a class="game-button" href="../abschnitt-5/?neu=1" data-replay-section="5" hidden>Der Frühling beginnt</a><a class="game-button" href="../abschnitt-6/?neu=1" data-replay-section="6" hidden>Die Freude der Eiche</a><a class="game-button" href="../abschnitt-7/?neu=1" data-replay-section="7" hidden>Sommer</a><a class="game-button" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden>Herbst</a><a class="game-button" href="../abschnitt-9/?neu=1" data-replay-section="9" hidden>Veränderung</a><a class="game-button" href="../abschnitt-10/?neu=1" data-replay-section="10" hidden>Abschied</a></div></details>
+  <h1 id="chapter" tabindex="-1">Abschied</h1>
+  <section id="intro" class="intro">
+    <div class="visual">
+      <video id="opening-film" src="../../assets/die-eiche/abschnitt-10/letztes-eichenblatt.mp4" playsinline preload="metadata" width="2560" height="1440" poster="../../assets/die-eiche/abschnitt-10/58983274ec80.jpg" aria-label="Das letzte Eichenblatt fällt zu Boden."></video>
+      <div class="film-controls"><button class="game-button film-toggle" type="button">Abspielen</button></div>
+      <p id="film-status" role="status"></p>
+    </div>
+    <article class="story-card"><p>Ist die Eiche traurig? Ich glaube nicht. Vielleicht flüstert sie ihren Blättern zu: „Lebt wohl! Im Winter schenkt ihr den Igeln ein warmes Zuhause. Dann werdet ihr zu Erde. So kommt ihr wieder zu mir zurück und gebt mir Kraft. Wie ich auch euch beim Wachsen geholfen habe.“</p></article>
+  </section>
+  <section id="feelings" hidden>
+    <h2 tabindex="-1">Wie fühlt sich die Eiche?</h2>
+    <div class="feeling-choices" aria-label="Gesichtsausdruck der Eiche" role="group">
+      <button class="portrait" type="button" data-feeling="sad" aria-pressed="false">
+        <span class="portrait-image"><img src="../../assets/die-eiche/abschnitt-10/04ab45e40c76.webp" alt=""></span>
+        <span class="game-button">Traurig</span>
+      </button>
+      <button class="portrait" type="button" data-feeling="proud" aria-pressed="false">
+        <span class="portrait-image"><img src="../../assets/die-eiche/abschnitt-10/04ab45e40c76.webp" alt=""></span>
+        <span class="game-button">Stolz und zuversichtlich</span>
+      </button>
+    </div>
+    <p class="feedback" id="feeling-feedback" role="status"></p>
+  </section>
+  <section id="hunt" hidden>
+    <h2 tabindex="-1">Wer versteckt sich im Winter unter dem Laub?</h2>
+    <div class="animal-choices" aria-label="Tiere" role="group">
+      <button class="game-button" type="button" data-animal="igel" aria-pressed="false">Igel</button>
+      <button class="game-button" type="button" data-animal="taube" aria-pressed="false">Taube</button>
+      <button class="game-button" type="button" data-animal="specht" aria-pressed="false">Specht</button>
+    </div>
+    <p id="hunt-instruction" role="status">Wähle ein Tier. Tippe dann auf das glitzernde Blatt.</p>
+    <div class="visual hiding-place" id="hiding-place">
+      <img class="oak-scene" src="../../assets/die-eiche/abschnitt-10/522eea04cb1c.jpg" width="1280" height="720" alt="Die Eiche mit einem dichten Blätterteppich an den Wurzeln.">
+      <button class="glitter-leaf" id="glitter-leaf" type="button" aria-label="Glitzerndes Eichenblatt anheben"><img src="../../assets/die-eiche/abschnitt-10/c5e30861d56d.webp" alt=""><span aria-hidden="true">✧</span></button>
+      <img class="bedroom" src="../../assets/die-eiche/abschnitt-10/55a163aff2ad.webp" alt="Ein Igel mit Schlafmütze schläft im Bett. Kopfkissen und Bettdecke sind Eichenblätter." hidden>
+    </div>
+    <p class="feedback" id="hunt-feedback" role="status"></p>
+    <div class="listen-controls" id="snore-controls" hidden>
+      <button class="settings-button sound-button" id="snore-toggle" type="button" aria-label="Schnarchen ausschalten" title="Schnarchen ausschalten">🔊</button>
+    </div>
+    <p id="snore-status" role="status"></p>
+    <audio id="snore" preload="none" src="../../assets/die-eiche/abschnitt-10/b4e21267a983.mp3"></audio>
+  </section>
+  <section id="snow" hidden class="intro">
+    <div class="visual snowfall" aria-hidden="true">
+      <img src="../../assets/die-eiche/abschnitt-10/522eea04cb1c.jpg" width="1280" height="720" alt="">
+      <div class="flakes"></div>
+    </div>
+    <article class="story-card"><p>Die ersten Schneeflocken fallen. Sie legen sich wie eine weiche Decke auf die Welt. Alles wird still.</p></article>
+  </section>
+    <section id="listen-section" hidden>
+    <h2 tabindex="-1">Und nun höre dir die Geschichte an! Viel Spaß!</h2>
+    <div class="listen-controls">
+      <button class="game-button" id="read-section" type="button">Vorlesen</button>
+      <button class="settings-button" id="pause-section" type="button" hidden>Pause</button>
+      <button class="settings-button" id="stop-section" type="button" hidden>Beenden</button>
+    </div>
+    <p id="section-reading-status" role="status"></p>
+    <audio id="section-audio" preload="none" src="../../assets/die-eiche/abschnitt-10/abschied-vorleseton.mp3"></audio>
+        <article class="story-card" id="section-narration">
+      <p>War sie traurig? Ich glaube nicht. Ich denke, sie säuselte den Blättern zu: Lebt wohl. Schenkt den Igeln über den Winter ein behagliches Zuhause, damit sie nicht erfrieren. Und werdet nach und nach zu Erde. Dann kommt ihr zu mir zurück. Auf eine neue Art. Und nährt mich, wie ich euch genährt habe.</p>
+      <p>Und die ersten Schneeflocken legten sich wie ein Mantel über die Welt und machten sie still.</p>
+    </article>
+
+  </section>
+
+  <section id="finale" hidden aria-label="Schneefinale">
+    <div class="visual">
+      <div class="snow-end-stage">
+      <video id="snow-finale" playsinline preload="none" width="1280" height="720" poster="../../assets/die-eiche/abschnitt-10/522eea04cb1c.jpg" aria-label="Fallender Schnee bildet eine dickere Decke und Schneepolster auf der Eiche." src="../../assets/die-eiche/abschnitt-10/c5f6d7a26075.mp4"></video>
+        <p id="snow-end-title" hidden>Ende</p>
+      </div>
+      <div class="film-controls"><button class="game-button film-toggle" type="button">Abspielen</button></div>
+      <p id="snow-status" role="status"></p>
+      <div class="listen-controls"><button class="game-button" id="whole-encore" type="button" hidden>Ganze Geschichte noch einmal hören?</button></div>
+    </div>
+  </section>
+  <section id="listen" hidden>
+    <h2 tabindex="-1">Und nun höre dir die ganze Geschichte an! Viel Spaß!</h2>
+    <div class="listen-controls">
+      <button class="game-button" id="read-aloud" type="button">Ganze Geschichte anhören</button>
+      <button class="settings-button" id="pause-reading" type="button" hidden>Pause</button>
+      <button class="settings-button" id="stop-reading" type="button" hidden>Beenden</button>
+    </div>
+    <p id="reading-status" role="status"></p>
+    <article class="story-card" id="narration">
+      <div class="narration-scroll" tabindex="0" role="region" aria-label="Ganze Geschichte zum Mitlesen">
+        <h3>Die Eiche</h3>
+        <p>An dem kleinen, klaren See vor den Toren der Stadt stand, etwas abseits der anderen Bäume, eine Eiche. Alt war sie schon, ihre Wurzeln tief im Boden verankert und das knorrige Geäst weit in den Himmel gestreckt. Es war Winter und die Natur schlief einen erholsamen Schlaf.</p>
+<p>Auch die Eiche ruhte. Vielleicht träumte sie von den Erlebnissen der vergangenen Jahrzehnte. Kahl und schwarz hoben sich ihre Äste gegen den eisblauen Himmel ab, zackig wie die Blitze eines Donnergottes.</p>
+<p>Ihre Rinde zeigte die Spuren der Zeit, rissig und mit einem Herz, das vor langer Zeit ein Liebespaar zusammen mit seinen Initialen hineingeschnitzt hatte. Wie eine alte, schlecht verheilte Narbe sah es inzwischen aus, aber die Eiche spürte es schon lange nicht mehr. Und wenn sie sich damals darüber geärgert hatte, so verletzt zu werden, hatte sie das schon längst wieder vergessen. Sie konnte sowieso nichts dagegen tun, nichts, als sich selbst zu heilen. Und auf diese Weise immer stärker zu werden.</p>
+<p>Auf dem Eis, zu dem das Wasser des Sees gefroren war, liefen die Kinder Schlittschuhe. Dicke Mützen hatten sie auf dem Kopf und vor Begeisterung und Anstrengung rote Wangen und blitzende Augen. Von all dem schien die Eiche nichts zu bemerken. Oder vielleicht doch?</p>
+<p>Kaum eine Bewegung war in ihr zu sehen. Nur der Wind ließ ihre Zweige leicht rauschen, und die Krähen, die sich mit den Tauben um die besten Plätze im Geäst zankten.</p>
+<p>Gerade hatte die Eiche einen warmen Sonnenstrahl erhascht. Er kam von Süden und kündigte leise, fast schüchtern, den nahenden Frühling an. Sie spürte, wie sich die Säfte in ihr regten und langsam, aber stetig den Schlafsand aus ihren Adern spülten.</p>
+<p>An den Enden ihrer Zweige spürte sie ein leichtes Kitzeln. Die ersten Knospen bereiteten sich vor, sich der Sonne entgegenzustrecken. Noch waren sie verborgen in festen, wärmenden braunen Hüllen. Aber sie schwollen schon an.</p>
+<p>In der nächsten Woche begann die Sonne noch kräftiger zu scheinen. Der See verlor seinen Eispanzer, lustige kleine Fische schauten an der Oberfläche vorbei und schnappten nach den ersten Fliegen, die sich vorwitzig zu sehr genähert hatten. Und die Knospen der Eiche wurden immer dicker. Die ersten grünen Schimmer zeigten sich schon an ihren Spitzen. Und nach dem ersten Frühlingsregen kamen die Blätter ganz zum Vorschein: erst zart hellgrün und klein, ein bisschen zerknittert noch, dann streckten sie sich voller Lebenslust ins Licht.</p>
+<p>Die Eiche sah es mit Vergnügen. Und mit Stolz. Denn sie liebte jedes ihrer Blätter wie eine Mutter ihre Kinder. Wenn der Wind nun durch die Äste fuhr, rauschte sie mächtig und machte sich noch größer, als sie das letzte Jahr gewesen war.</p>
+<p>Im Sommer fanden allerlei Tiere in ihrem Blätterdach Zuflucht. Das Taubenpaar, das sich von den Krähen nicht vertreiben lassen hatte, baute ein Nest und legte seine Eier hinein, aus denen nach fast drei Wochen zwei wunderhübsche Küken schlüpften.</p>
+<p>Käfer krabbelten an der Borke des Baums herum, um nach süßem Saft zu suchen, den der Stamm mitunter absonderte. Ein Specht hatte unter der Rinde das Krabbeln von Insektenlarven, die hier ihr Unwesen trieben, gehört und hämmerte sie energisch heraus. Die Höhle, die dabei entstand, bot Staren einen Unterschlupf.</p>
+<p>Und unten fiel das sanfte Licht der untergehenden Sonne wie ein heller Vorhang durch die Blätter. Darin tanzten Mücken ihren abendlichen Reigen.</p>
+<p>So verging der Sommer. Im Oktober wurde das Licht weniger intensiv und bekam manchmal einen goldenen Schimmer. Auch die Blätter der Eiche veränderten sich. Erst wurden sie etwas gelb, dann purpurrot. Eine Frau kam vorbei und badete mit geschlossenen Augen und einem sanften Lächeln im Gesicht in einem Lichtfleck, dem die Blätter etwas von ihrer goldenen Farbe geschenkt hatten.</p>
+<p>Die Eiche spürte die Veränderung. Ihre Blätter saßen nicht mehr so fest an den Zweigen, waren schon auf die Abreise vorbereitet. Ein Herbststurm im Oktober lud die Blätter zum Tanze ein, und sie nahmen die Einladung fröhlich an.</p>
+<p>Der erste Novembernebel zog über den See. Er roch schon nach Eis und Frost. An diesem Tag schwebte auch das letzte Blatt vom Baum. Leicht hin und her schwankend, einem leisen Winken gleich, verabschiedete es sich von der Eiche. Ein rotgoldener Teppich lag nun zu Füßen des Baumes.</p>
+<p>War sie traurig? Ich glaube nicht. Ich denke, sie säuselte den Blättern zu: Lebt wohl. Schenkt den Igeln über den Winter ein behagliches Zuhause, damit sie nicht erfrieren. Und werdet nach und nach zu Erde. Dann kommt ihr zu mir zurück. Auf eine neue Art. Und nährt mich, wie ich euch genährt habe.</p>
+<p>Und die ersten Schneeflocken legten sich wie ein Mantel über die Welt und machten sie still.</p>
+      </div>
+    </article>
+    <audio id="whole-story" preload="none" src="../../assets/die-eiche/die-eiche-sprachfassung.mp3"></audio>
+  </section>
+  <nav class="page-nav" aria-label="Abschnittsseiten">
+    <button class="game-button" id="back" type="button">Zurück</button>
+    <span class="counter" id="counter" aria-live="polite"></span>
+    <button class="game-button" id="next" type="button">Weiter</button>
+  </nav>
+</main>
+<dialog id="info" aria-labelledby="infoTitle">
+  <h2 id="infoTitle">Informationen &amp; Kontakt</h2>
+  <p>Die Eiche · Heike Amthor</p>
+  <nav class="info-links" aria-label="Informationen zur App">
+    <a href="https://lesespiele.heike-amthor.de/impressum" target="_blank" rel="noopener">Impressum</a>
+    <a href="https://lesespiele.heike-amthor.de/datenschutz" target="_blank" rel="noopener">Datenschutz</a>
+    <a href="https://lesespiele.heike-amthor.de/" target="_blank" rel="noopener">Website der Entwicklerin</a>
+    <a href="mailto:lesespiele.heike.amthor@gmx.de">Nachricht an die Entwicklerin</a>
+  </nav>
+  <button class="game-button" id="infoClose" type="button" autofocus><span class="button-label">Schließen</span></button>
+</dialog>
+
+
+<script src="../spielstand.js"></script>
+<script src="../page-turn.js"></script>
+<script src="../filmsteuerung.js"></script>
+<script src="../info-quellen.js"></script>
+<script src="../aufgaben-feedback.js"></script>
+<script src="../buch-weiter.js"></script>
+<script src="abschnitt.js"></script>
+</body>
+</html>

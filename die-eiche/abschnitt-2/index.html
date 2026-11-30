@@ -73,17 +73,11 @@ nav { margin-top: 16px }
   color: #4e2e19;
 }
 .book-stage { container-type: inline-size }
-.jump {
-  display: block; width: min(46vw, 185px); padding: 0; background: #f5ede5;
-  border: 0; border-radius: 14px; overflow: hidden; margin-inline-start: auto;
-}
-.jump video { display: block; width: 100%; pointer-events: none }
 
 .listen-intro { font-size: calc(1.12rem * var(--letters)); font-weight: 700 }
 #narration { display: block; width: min(100%, 36rem); min-height: 54px; margin-bottom: 1rem }
 .book-title { left: 78.5%; width: 26%; font-size: min(calc(3.55cqw * var(--letters)), 4.2cqw); white-space: nowrap }
 .book-title img { width: 72%; margin: .3em auto 0; border-radius: 0 }
-.jump { background: transparent; border-radius: 0 }
 
 main { width: min(100%, 1460px) }
 .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; margin-bottom: 8px }
@@ -122,7 +116,6 @@ nav > button { grid-column: 1; grid-row: 1 }
 nav > button:last-child, #next, #readNext { grid-column: 3; justify-self: end }
 nav > .oak { width: min(100%, 235px); min-height: 52px; padding: .3em 10% 0; text-wrap: balance }
 #readNext { min-height: 65px }
-#jumpButton { max-width: 100% }
 @media (max-width: 430px) {
   #readNext { grid-column: 1 / -1; grid-row: 2 }
 }
@@ -135,6 +128,7 @@ dialog { width: min(92vw, 560px); max-height: 90svh; overflow: auto; border: 2px
 
   <link rel="stylesheet" href="../../shared/game-selection.css?v=20261129">
   <script src="../info-quellen.js" defer></script>
+<link rel="stylesheet" href="../buch-weiter.css">
 </head>
 <body>
 <main>
@@ -160,7 +154,7 @@ dialog { width: min(92vw, 560px); max-height: 90svh; overflow: auto; border: 2px
   <a class="action oak" href="../abschnitt-5/?neu=1" data-replay-section="5" hidden>Der Frühling beginnt</a>
   <a class="action oak" href="../abschnitt-6/?neu=1" data-replay-section="6" hidden>Die Freude der Eiche</a>
   <a class="action oak" href="../abschnitt-7/?neu=1" data-replay-section="7" hidden>Sommer</a>
-  <a class="action oak" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden><span class="button-label">Herbst</span></a>
+  <a class="action oak" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden><span class="button-label">Herbst</span></a><a class="action oak" href="../abschnitt-9/?neu=1" data-replay-section="9" hidden><span class="button-label">Veränderung</span></a><a class="action oak" href="../abschnitt-10/?neu=1" data-replay-section="10" hidden><span class="button-label">Abschied</span></a>
 </details>
 <div id="game"><h1>Spuren der Zeit</h1>
 <div class="layout">
@@ -214,7 +208,7 @@ dialog { width: min(92vw, 560px); max-height: 90svh; overflow: auto; border: 2px
   <nav aria-label="Spielnavigation">
     <button class="action oak" id="bookBack">Zurück</button>
     <span class="counter">4 / 4</span>
-    <button class="jump" id="jumpButton" aria-label="Weiter zu Winterschlaf" hidden><video id="jumpClip" src="../../assets/die-eiche/abschnitt-2/weiter-huepfen.webm" poster="../../assets/die-eiche/abschnitt-2/weiter-standbild.png" playsinline muted preload="none" tabindex="-1"></video></button>
+    <button class="buch-weiter" id="bookAdvance" type="button" aria-label="Weiter zu Winterschlaf" hidden></button>
   </nav>
 </section>
 <section id="chapterPage" class="extra" hidden>
@@ -235,7 +229,8 @@ dialog { width: min(92vw, 560px); max-height: 90svh; overflow: auto; border: 2px
   </nav>
   <button class="action oak info-close" id="infoClose" type="button" autofocus>Schließen</button>
 </dialog>
-<script src="../spielstand.js?v=8"></script>
+<script src="../buch-weiter.js"></script>
+<script src="../spielstand.js?v=10"></script>
 <script src="../page-turn.js"></script>
 <script>
 const pages = [
@@ -259,14 +254,25 @@ const boardScroll = get('boardScroll');
 const reading = get('reading');
 const passage = get('passage');
 const feedback = get('feedback');
-const found = new Set();
+let found;
 let pageIndex = 0;
 let activeScreen = 'game';
 const saved = EicheProgress.readForVisit(2);
+const answerPageIndex = saved?.answerPageIndex ?? saved?.pageIndex;
+const answersByPage = pages.map((page, index) => {
+  const savedAnswers = saved?.answersByPage?.[index] ??
+    (answerPageIndex === index ? saved.answers : index < (answerPageIndex ?? 0) ? page.correct : []);
+  return new Set(page.correct.filter(answer => savedAnswers?.includes(answer)));
+});
+const feedbackByPage = pages.map((_, index) =>
+  saved?.feedbackByPage?.[index] ?? (answerPageIndex === index ? saved.feedback ?? '' : ''));
 let restoring = false;
 function checkpoint() {
   if (restoring) return;
-  EicheProgress.save(2, {screen: activeScreen, pageIndex, question: !get('questionPanel').hidden, answers: [...found], feedback: feedback.textContent});
+  feedbackByPage[pageIndex] = feedback.textContent;
+  EicheProgress.save(2, {screen: activeScreen, pageIndex, question: !get('questionPanel').hidden,
+    answersByPage: answersByPage.map(answers => [...answers]), feedbackByPage});
+  get('back').disabled = pageIndex === 0 && get('questionPanel').hidden && !EicheProgress.canGoBack(2);
 }
 window.addEventListener('pageshow', event => { if (event.persisted) checkpoint(); });
 let revealTimer;
@@ -279,9 +285,9 @@ new ResizeObserver(centerBoard).observe(board);
 function renderPage(index, returningFromHeart = false, moveFocus = false) {
   clearTimeout(revealTimer);
   pageIndex = index;
-  found.clear();
+  found = answersByPage[index];
   passage.textContent = pages[index].text;
-  feedback.textContent = '';
+  feedback.textContent = feedbackByPage[index];
   reading.hidden = returningFromHeart;
   get('questionPanel').hidden = true;
   get('showQuestion').hidden = false;
@@ -378,7 +384,7 @@ get('next').onclick = () => {
 get('back').onclick = () => {
   if (EichePageTurn.busy) return;
   if (get('questionPanel').hidden && pageIndex === 0) {
-    location.assign('../abschnitt-1/');
+    EicheProgress.previousPage(2);
     return;
   }
   EichePageTurn.run(() => {
@@ -387,8 +393,6 @@ get('back').onclick = () => {
       closeQuestion();
     } else {
       renderPage(0);
-      for (const index of pages[0].correct) found.add(index);
-      feedback.textContent = 'Das stimmt!';
       revealQuestion();
     }
   }, true);
@@ -406,7 +410,11 @@ for (const [id, property, usePercent] of [['letters', '--letters', false], ['boa
   };
 }
 const bookClip = get('bookClip');
-const jumpClip = get('jumpClip');
+const bookAdvance = createEicheBookAdvance(get('bookAdvance'), () => {
+  if (EichePageTurn.busy) return;
+  EicheProgress.complete(2);
+  location.assign('../abschnitt-3/?einstieg=1');
+});
 const narration = get('narration');
 function showScreen(id, heading) {
   activeScreen = id;
@@ -421,15 +429,14 @@ function stopReading() {
   narration.pause();
   narration.currentTime = 0;
 }
-function bookOpened(useStill = false, animate = true) {
+function bookOpened(useStill = false) {
   if (get('bookPage').hidden) return;
   bookClip.hidden = useStill;
   get('openStill').hidden = !useStill;
   get('bookTitle').hidden = false;
-  get('jumpButton').hidden = false;
   EicheProgress.complete(2);
   get('bookTitle').focus({preventScroll: true});
-  if (animate) jumpClip.play().catch(() => {});
+  bookAdvance.show();
 }
 bookClip.addEventListener('ended', () => bookOpened());
 bookClip.addEventListener('error', () => bookOpened(true));
@@ -446,24 +453,20 @@ get('openBook').onclick = () => {
     bookClip.hidden = false;
     get('openStill').hidden = true;
     get('bookTitle').hidden = true;
-    get('jumpButton').hidden = true;
+    bookAdvance.hide();
     showScreen('bookPage');
-    bookClip.currentTime = 0;
-    jumpClip.currentTime = 0;
-    bookClip.play().catch(() => bookOpened(true));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) bookOpened(true);
+    else {
+      bookClip.currentTime = 0;
+      bookClip.play().catch(() => bookOpened(true));
+    }
   });
 };
 get('bookBack').onclick = () => {
   if (EichePageTurn.busy) return;
   bookClip.pause();
-  jumpClip.pause();
+  bookAdvance.hide();
   EichePageTurn.run(() => showScreen('readPage','readTitle'), true);
-};
-get('jumpButton').onclick = () => {
-  if (EichePageTurn.busy) return;
-  jumpClip.pause();
-  EicheProgress.complete(2);
-  location.assign('../abschnitt-3/?neu=1');
 };
 get('infoButton').onclick = () => get('info').showModal();
 get('infoClose').onclick = () => get('info').close();
@@ -471,24 +474,11 @@ get('chapterBack').onclick = () => EichePageTurn.run(() => { showScreen('bookPag
 
 restoring = true;
 renderPage(saved?.pageIndex === 1 ? 1 : 0);
-if (saved?.question || saved?.answers?.length) {
-  revealQuestion();
-  for (const index of saved.answers ?? []) {
-    const button = [...get('choices').children].find(choice => choice.dataset.answerIndex === String(index));
-    button?.onclick();
-  }
-  if (typeof saved.feedback === 'string') feedback.textContent = saved.feedback;
-  if (!saved.question) closeQuestion(false);
-}
+if (saved?.question) revealQuestion();
 if (saved?.screen === 'readPage') showScreen('readPage');
 if (saved?.screen === 'bookPage' || saved?.screen === 'chapterPage') {
   showScreen('bookPage');
-  bookOpened(true, false);
-  if (saved.screen === 'chapterPage') {
-    jumpClip.pause();
-    // Old versions saved a placeholder after the book; show the book again.
-    showScreen('bookPage');
-  }
+  bookOpened(true);
 }
 restoring = false;
 checkpoint();

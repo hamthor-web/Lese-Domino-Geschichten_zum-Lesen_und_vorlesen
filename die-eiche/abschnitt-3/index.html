@@ -67,17 +67,11 @@ nav { margin-top: 16px }
   color: #4e2e19;
 }
 .book-stage { container-type: inline-size }
-.jump {
-  display: block; width: min(46vw, 185px); padding: 0; background: #f5ede5;
-  border: 0; border-radius: 14px; overflow: hidden; margin-inline-start: auto;
-}
-.jump video { display: block; width: 100%; pointer-events: none }
 
 .listen-intro { font-size: calc(1.12rem * var(--letters)); font-weight: 700 }
 #narration { display: block; width: min(100%, 36rem); min-height: 54px; margin-bottom: 1rem }
 .book-title { left: 78.5%; width: 26%; font-size: min(calc(3.55cqw * var(--letters)), 4.2cqw); white-space: nowrap }
 .book-title img { width: 72%; margin: .3em auto 0; border-radius: 0 }
-.jump { background: transparent; border-radius: 0 }
 
 main { width: min(100%, 1460px) }
 .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; margin-bottom: 8px }
@@ -116,7 +110,6 @@ nav > button { grid-column: 1; grid-row: 1 }
 nav > button:last-child, #next, #readNext { grid-column: 3; justify-self: end }
 nav > .oak { width: min(100%, 235px); min-height: 52px; padding: .3em 10% 0; text-wrap: balance }
 #readNext { min-height: 65px }
-#jumpButton { max-width: 100% }
 @media (max-width: 430px) {
   #readNext { grid-column: 1 / -1; grid-row: 2 }
 }
@@ -227,6 +220,7 @@ video.scene-film{pointer-events:none}
   }
   @media(prefers-reduced-motion:reduce){.bin-art.shake,.bin-word{animation:none}}
 </style><link rel="stylesheet" href="../page-turn.css"><link rel="stylesheet" href="../filmsteuerung.css"><link rel="stylesheet" href="../../shared/game-selection.css?v=20261129">  <script src="../info-quellen.js" defer></script>
+<link rel="stylesheet" href="../buch-weiter.css">
 </head>
 <body><main>
 <header class="topbar"><div class="brand"><strong>Die Eiche</strong>Geschichten zum Lesen und Vorlesen</div><div class="game-header-actions"><a class="game-selection-link" href="../../">Zur Spielauswahl</a><button class="info" id="infoButton" aria-label="Informationen und Kontakt">i</button></div><button class="action" id="settingsButton" aria-expanded="false">Aa · Größe ändern</button></header>
@@ -236,14 +230,15 @@ video.scene-film{pointer-events:none}
   <a class="action oak" href="../abschnitt-5/?neu=1" data-replay-section="5" hidden>Der Frühling beginnt</a>
   <a class="action oak" href="../abschnitt-6/?neu=1" data-replay-section="6" hidden>Die Freude der Eiche</a>
   <a class="action oak" href="../abschnitt-7/?neu=1" data-replay-section="7" hidden>Sommer</a>
-  <a class="action oak" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden><span class="button-label">Herbst</span></a>
+  <a class="action oak" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden><span class="button-label">Herbst</span></a><a class="action oak" href="../abschnitt-9/?neu=1" data-replay-section="9" hidden><span class="button-label">Veränderung</span></a><a class="action oak" href="../abschnitt-10/?neu=1" data-replay-section="10" hidden><span class="button-label">Abschied</span></a>
 </details>
 <section id="screen"></section>
 <nav><button id="back" class="action oak">Zurück</button><span class="counter" id="counter" aria-live="polite"></span><button id="next" class="action oak">Weiter</button></nav>
 <footer>In deinem Tempo. Ohne Zeitdruck.</footer>
 </main><dialog id="info"><h2>Informationen &amp; Kontakt</h2><p>Die Eiche · Heike Amthor</p><p>Sprecherin: Nadine Weder.</p><button class="action oak" id="closeInfo">Schließen</button></dialog>
-<script src="../spielstand.js?v=8"></script><script src="../page-turn.js"></script><script src="../aufgaben-feedback.js"></script><script src="../filmsteuerung.js"></script><script>
-const $=id=>document.getElementById(id), screen=$('screen'), media={image:'../../assets/die-eiche/abschnitt-3/winterbild.webp',skate:'../../assets/die-eiche/abschnitt-3/schlittschuh.mp4',birds:'../../assets/die-eiche/abschnitt-3/voegel.mp4',turn:'../../assets/die-eiche/abschnitt-1/blaettern.mp3',book:'../../assets/die-eiche/abschnitt-2/buchoeffnen.mp4',still:'../../assets/die-eiche/abschnitt-2/buch-standbild.jpg',swirl:'../../assets/die-eiche/abschnitt-2/kringel.png',jump:'../../assets/die-eiche/abschnitt-2/weiter-huepfen.webm',jumpStill:'../../assets/die-eiche/abschnitt-2/weiter-standbild.png',audio:'../../assets/die-eiche/abschnitt-3/vorleseton.mp3'};
+<script src="../buch-weiter.js"></script>
+<script src="../spielstand.js?v=10"></script><script src="../page-turn.js"></script><script src="../aufgaben-feedback.js"></script><script src="../filmsteuerung.js"></script><script>
+const $=id=>document.getElementById(id), screen=$('screen'), media={image:'../../assets/die-eiche/abschnitt-3/winterbild.webp',skate:'../../assets/die-eiche/abschnitt-3/schlittschuh.mp4',birds:'../../assets/die-eiche/abschnitt-3/voegel.mp4',turn:'../../assets/die-eiche/abschnitt-1/blaettern.mp3',book:'../../assets/die-eiche/abschnitt-2/buchoeffnen.mp4',still:'../../assets/die-eiche/abschnitt-2/buch-standbild.jpg',swirl:'../../assets/die-eiche/abschnitt-2/kringel.png',audio:'../../assets/die-eiche/abschnitt-3/vorleseton.mp3'};
 const a='Der See hat eine Decke aus Eis. Kinder laufen darauf Schlittschuh. Sie tragen dicke Mützen. Ihre Wangen sind rot. Ihre Augen leuchten vor Freude. Die Eiche scheint nichts zu merken. Oder merkt sie es doch?';
 const b='Sie steht ganz still. Nur der Wind bewegt ihre Zweige. Oben in den Ästen streiten sich Krähen und Tauben. Jeder will den besten Platz.';
 const original='Auf dem Eis, zu dem das Wasser des Sees gefroren war, liefen die Kinder Schlittschuhe. Dicke Mützen hatten sie auf dem Kopf und vor Begeisterung und Anstrengung rote Wangen und blitzende Augen. Von all dem schien die Eiche nichts zu bemerken. Oder vielleicht doch?\n\nKaum eine Bewegung war in ihr zu sehen. Nur der Wind ließ ihre Zweige leicht rauschen, und die Krähen, die sich mit den Tauben um die besten Plätze im Geäst zankten.';
@@ -258,7 +253,7 @@ const matchTargets = ['auf dem Eis', 'oben in den Ästen', 'Nicht im Lesetext'];
 const binStill = '../../assets/die-eiche/abschnitt-3/papierkorb.webp';
 const binMovie = '../../assets/die-eiche/abschnitt-3/papierkorb-deckel.webp';
 let binMovieBytes;
-let step=0,placed=[],joined=Array(domino.length).fill(null),dominoChecked=false,answer=-1,selected=null,bookReady=false;
+let step=0,placed=[],joined=Array(domino.length).fill(null),dominoChecked=false,answer=-1,selected=null;
 let mutedFilms = [];
 function board(kind = 'image') {
  if (kind === 'image') {
@@ -284,14 +279,14 @@ function playVideo(kind) {
 function checkpoint(){EicheProgress.save(3,{step,placed,joined,dominoChecked,answer,mutedFilms})}
 function go(n){
  if(EichePageTurn.busy)return;
- if(n<0){location.assign('../abschnitt-2/');return}
+ if(n<0){EicheProgress.previousPage(3);return}
  screen.querySelectorAll('video,audio').forEach(v=>v.pause());
  const target=Math.max(0,Math.min(8,n));
- EichePageTurn.run(()=>{step=target;bookReady=false;render();scrollTo(0,0)},target<step);
+ EichePageTurn.run(()=>{step=target;render();scrollTo(0,0)},target<step);
 }
 function render(){
  checkpoint();screen.className=step===0?'entry':step>=5?'wide':'';
- $('counter').textContent=(step+1)+' / 9';$('back').hidden=false;$('next').hidden=false;$('next').disabled=false;$('next').textContent='Weiter';
+ $('counter').textContent=(step+1)+' / 9';$('back').hidden=false;$('back').disabled=step===0&&!EicheProgress.canGoBack(3);$('next').hidden=false;$('next').disabled=false;$('next').textContent='Weiter';
  if(step===0){screen.innerHTML='<h1>Winterschlaf</h1>'+board();$('next').textContent='Los geht’s';return}
  if(step===1||step===3){const first=step===1;screen.innerHTML='<h1>Winterschlaf</h1><div class="layout">'+board(first?'skate':'birds')+'<section class="read-column"><p class="paper">'+(first?a:b.replace(/^Sie /,"Die Eiche "))+'</p></section></div>';$('next').textContent=first?'Zur Aufgabe':'Zur Frage';playVideo(first ? "skate" : "birds");return}
  if(step===2){
@@ -304,8 +299,28 @@ function render(){
  screen.innerHTML='<h1>Wer ist wo?</h1><div class="layout">'+board()+'<section class="task matching"><h2>Ordne die Wörter den Bildern zu.</h2><p>Tippe zuerst auf ein Wort und dann auf das passende Bild. Ein Wort steht nicht im Lesetext.</p><div class="cards match-cards" id="pieces"></div><div class="placement" id="targets"></div><p id="feedback" class="feedback" role="status"></p></section></div>';drawMatch();if(matchComplete())showFeedback(EicheFeedback.praise());return}
  if(step===6){screen.innerHTML='<h1>Winterschlaf</h1><div class="layout">'+board()+'<section class="read-column"><p class="paper"><strong>Merkt die Eiche etwas von dem Trubel?</strong><br>Was meinst du? Erzähle, was du denkst.</p><details class="read-again"><summary class="action oak">Zum Nachlesen</summary><article class="paper"><p>'+a+'</p><p>'+b+'</p></article></details></section></div>';$('next').textContent='Zum Vorlesen';return}
  if(step===7){screen.innerHTML='<h1>Winterschlaf</h1><div class="listen-content"><h2>Winterschlaf zum Anhören</h2><p class="listen-intro">Das hast du prima gemacht! Lehne dich zurück und höre der Geschichte zu.</p><audio id="narration" controls preload="metadata" src="'+media.audio+'"></audio><article class="paper original" style="white-space:pre-line">'+original+'</article></div>';return}
- screen.innerHTML='<h1>Und wie geht es jetzt weiter?</h1><div class="book-stage"><video playsinline id="bookClip" src="'+media.book+'"></video><img id="openStill" src="'+media.still+'" hidden alt="Würstchen mit geöffnetem Buch"><h2 class="book-title" id="bookTitle" hidden>Erste<br>warme<br>Sonnenstrahlen<img src="'+media.swirl+'" alt=""></h2></div><button class="jump" id="jump" hidden aria-label="Zu Erste warme Sonnenstrahlen"><video muted playsinline src="'+media.jump+'" poster="'+media.jumpStill+'"></video></button>';
- $('next').hidden=true;let v=$('bookClip');const done=()=>{if(step!==8)return;v.hidden=true;$('openStill').hidden=false;$('bookTitle').hidden=false;$('jump').hidden=false;$('jump').querySelector('video').play().catch(()=>{});bookReady=true};v.onended=done;v.onerror=done;v.play().catch(done);$('jump').onclick=()=>{if(bookReady){EicheProgress.complete(3);checkpoint();location.assign('../abschnitt-4/?neu=1')}};
+ screen.innerHTML='<h1>Und wie geht es jetzt weiter?</h1><div class="book-stage"><video playsinline id="bookClip" src="'+media.book+'"></video><img id="openStill" src="'+media.still+'" hidden alt="Würstchen mit geöffnetem Buch"><h2 class="book-title" id="bookTitle" hidden>Erste<br>warme<br>Sonnenstrahlen<img src="'+media.swirl+'" alt=""></h2></div><button class="buch-weiter" id="bookAdvance" type="button" aria-label="Weiter zu Erste warme Sonnenstrahlen" hidden></button>';
+ $('next').hidden = true;
+ const clip = $('bookClip');
+ const advance = createEicheBookAdvance($('bookAdvance'), () => {
+   if (EichePageTurn.busy) return;
+   EicheProgress.complete(3);
+   checkpoint();
+   location.assign('../abschnitt-4/?einstieg=1');
+ });
+ function revealBook() {
+   if (step !== 8 || !clip.isConnected || clip.hidden) return;
+   clip.hidden = true;
+   $('openStill').hidden = false;
+   $('bookTitle').hidden = false;
+   advance.show();
+ }
+ if (EicheProgress.returningToBook(3) || matchMedia('(prefers-reduced-motion: reduce)').matches) revealBook();
+ else {
+   clip.addEventListener('ended', revealBook, {once: true});
+   clip.addEventListener('error', revealBook, {once: true});
+   clip.play().catch(revealBook);
+ }
 }
 function showFeedback(message) {
   $('feedback').textContent = message;

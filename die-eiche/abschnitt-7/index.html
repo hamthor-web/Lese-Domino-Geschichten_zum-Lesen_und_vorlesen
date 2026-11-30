@@ -13,7 +13,7 @@
   <script src="../buch-weiter.js" defer></script>
   <script src="../page-turn.js" defer></script>
   <script src="../filmsteuerung.js" defer></script>
-  <script src="../spielstand.js?v=8" defer></script>
+  <script src="../spielstand.js?v=10" defer></script>
   <script src="../aufgaben-feedback.js" defer></script>
   <script src="../../shared/story-speech.js" defer></script>
   <script src="sommer-geschichte.js?v=13" defer></script>
@@ -46,7 +46,7 @@
         <a class="game-button" href="../abschnitt-5/?neu=1" data-replay-section="5" hidden>Der Frühling beginnt</a>
         <a class="game-button" href="../abschnitt-6/?neu=1" data-replay-section="6" hidden>Die Freude der Eiche</a>
         <a class="game-button" href="?neu=1" data-replay-section="7" hidden>Sommer</a>
-        <a class="game-button" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden><span class="button-label">Herbst</span></a>
+        <a class="game-button" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden><span class="button-label">Herbst</span></a><a class="game-button" href="../abschnitt-9/?neu=1" data-replay-section="9" hidden><span class="button-label">Veränderung</span></a><a class="game-button" href="../abschnitt-10/?neu=1" data-replay-section="10" hidden><span class="button-label">Abschied</span></a>
 </div>
     </details>
 
@@ -124,15 +124,11 @@
       <div id="summer-book-film-controls" class="film-controls" hidden>
         <button class="game-button film-toggle" type="button">Abspielen</button>
       </div>
-      <button class="buch-weiter" id="summer-to-autumn" type="button" aria-label="Weiter zu Herbst" disabled hidden>
-        <video src="../../assets/die-eiche/abschnitt-8/wuerstchen-weiter.mp4" width="540" height="358" muted playsinline preload="none" aria-hidden="true"></video>
-        <span hidden>Weiter zu Herbst</span>
-      </button>
+      <button class="buch-weiter" id="summer-to-autumn" type="button" aria-label="Weiter zu Herbst" hidden></button>
     </section>
 
     <nav class="summer-nav" aria-label="Abschnittsseiten">
-      <a class="game-button" id="summer-previous" href="../abschnitt-6/">Zurück zu Die Freude der Eiche</a>
-      <button class="game-button" id="summer-back" type="button" hidden>Zurück</button>
+      <button class="game-button" id="summer-back" type="button">Zurück</button>
       <span class="counter" id="summer-counter" aria-live="polite"></span>
       <button class="game-button" id="summer-next" type="button">Weiter</button>
     </nav>

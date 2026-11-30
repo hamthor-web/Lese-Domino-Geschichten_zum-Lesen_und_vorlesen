@@ -173,7 +173,7 @@ footer{text-align:center;font-size:.75rem;margin-top:1rem}
   <label>Schriftgröße <input id="letters" type="range" min="100" max="150" step="5" value="100"><output id="lettersOut">100 %</output></label>
   <label>Spielfeldgröße <input id="boardSize" type="range" min="75" max="100" step="5" value="100"><output id="boardOut">100 %</output></label>
 </div>
-<details class="scene-menu"><summary class="game-button"><span class="button-label"><span>Anderen Abschnitt</span> <span>noch einmal erleben</span></span></summary><div class="scene-choices"><a class="game-button" href="../abschnitt-1/?neu=1" data-replay-section="1" hidden>Die Eiche</a><a class="game-button" href="../abschnitt-2/?neu=1" data-replay-section="2" hidden>Spuren der Zeit</a><a class="game-button" href="../abschnitt-3/?neu=1" data-replay-section="3" hidden>Winterschlaf</a><a class="game-button" href="../abschnitt-4/?neu=1" data-replay-section="4" hidden>Erste warme Sonnenstrahlen</a><a class="game-button" href="../abschnitt-5/?neu=1" data-replay-section="5" hidden>Der Frühling beginnt</a><a class="game-button" href="../abschnitt-6/?neu=1" data-replay-section="6" hidden>Die Freude der Eiche</a><a class="game-button" href="../abschnitt-7/?neu=1" data-replay-section="7" hidden>Sommer</a><a class="game-button" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden>Herbst</a></div></details>
+<details class="scene-menu"><summary class="game-button"><span class="button-label"><span>Anderen Abschnitt</span> <span>noch einmal erleben</span></span></summary><div class="scene-choices"><a class="game-button" href="../abschnitt-1/?neu=1" data-replay-section="1" hidden>Die Eiche</a><a class="game-button" href="../abschnitt-2/?neu=1" data-replay-section="2" hidden>Spuren der Zeit</a><a class="game-button" href="../abschnitt-3/?neu=1" data-replay-section="3" hidden>Winterschlaf</a><a class="game-button" href="../abschnitt-4/?neu=1" data-replay-section="4" hidden>Erste warme Sonnenstrahlen</a><a class="game-button" href="../abschnitt-5/?neu=1" data-replay-section="5" hidden>Der Frühling beginnt</a><a class="game-button" href="../abschnitt-6/?neu=1" data-replay-section="6" hidden>Die Freude der Eiche</a><a class="game-button" href="../abschnitt-7/?neu=1" data-replay-section="7" hidden>Sommer</a><a class="game-button" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden>Herbst</a><a class="game-button" href="../abschnitt-9/?neu=1" data-replay-section="9" hidden>Veränderung</a><a class="game-button" href="../abschnitt-10/?neu=1" data-replay-section="10" hidden>Abschied</a></div></details>
 <h1>Herbst</h1>
 <section class="layout intro" id="layout" aria-live="polite"></section>
 <nav class="page-nav" aria-label="Abschnittsseiten"><div class="back-actions"><button class="game-button" id="back" type="button">Zurück</button><button class="game-button" id="replaySection" type="button" hidden>Herbst noch einmal erleben</button></div><span class="counter" id="counter" aria-live="polite"></span><button class="game-button" id="next" type="button">Weiter</button></nav><footer>In deinem Tempo. Ohne Zeitdruck.</footer>
@@ -204,14 +204,11 @@ footer{text-align:center;font-size:.75rem;margin-top:1rem}
         <img src="../../assets/die-eiche/abschnitt-2/kringel.png" alt="">
       </h3>
     </div>
-    <button class="buch-weiter" id="autumn-advance" type="button" aria-label="Weiter zu Veränderung" disabled hidden>
-      <video src="../../assets/die-eiche/abschnitt-8/wuerstchen-weiter.mp4" width="540" height="358" muted playsinline preload="none" aria-hidden="true"></video>
-      <span hidden>Weiter</span>
-    </button>
+    <button class="buch-weiter" id="autumn-advance" type="button" aria-label="Weiter zu Veränderung" hidden></button>
     <p class="feedback book-notice" id="bookNotice" role="status"></p>
   </template>
 
-<script src="../spielstand.js?v=8"></script>
+<script src="../spielstand.js?v=10"></script>
 <script src="../page-turn.js"></script>
 <script src="../buch-weiter.js"></script>
 <script src="herbst.js?v=2"></script>

@@ -1,5 +1,5 @@
 window.EicheProgress = (() => {
-  const sections = [1, 2, 3, 4, 5, 6, 7, 8];
+  const sections = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const prefix = 'die-eiche-checkpoint-v1-';
   const resetKey = 'die-eiche-reset-v1';
   const latestKey = 'die-eiche-last-section';
@@ -12,12 +12,46 @@ window.EicheProgress = (() => {
   function read(section) {
     try { return JSON.parse(localStorageValue(prefix + section)); } catch { return null; }
   }
+  const firstPages = {
+    2: {screen: 'game', pageIndex: 0, question: false},
+    3: {step: 0}, 4: {page: 'read1'}, 5: {page: 0},
+    6: {page: 0}, 7: {step: 0}, 8: {current: 0},
+  };
+  const lastPages = {
+    1: {step: 7}, 2: {screen: 'bookPage'}, 3: {step: 8},
+    4: {page: 'finish'}, 5: {page: 10}, 6: {page: 3},
+    7: {step: 9}, 8: {current: 7}, 9: {screen: 'book'},
+  };
+  const visit = new URLSearchParams(location.search);
+  function returningToBook(section) {
+    return visit.get('zurueck') === '1' && isComplete(section) && Object.hasOwn(lastPages, section);
+  }
   function readForVisit(section) {
     const url = new URL(location.href);
-    if (url.searchParams.get('neu') !== '1') return read(section);
-    url.searchParams.delete('neu');
-    history.replaceState(history.state, '', url);
-    return null;
+    const fresh = visit.get('neu') === '1';
+    const onEntry = visit.get('einstieg') === '1' && Object.hasOwn(firstPages, section);
+    const onBack = visit.get('zurueck') === '1';
+    if (fresh || onEntry || onBack) {
+      url.searchParams.delete('neu');
+      if (onEntry) url.searchParams.delete('einstieg');
+      url.searchParams.delete('zurueck');
+      history.replaceState(history.state, '', url);
+    }
+    if (fresh) return null;
+    const saved = read(section);
+    if (onEntry) {
+      const entryState = {...saved, ...firstPages[section]};
+      if (section === 2) entryState.answerPageIndex = saved?.pageIndex;
+      return entryState;
+    }
+    if (returningToBook(section)) return {...saved, ...lastPages[section]};
+    return saved;
+  }
+  function canGoBack(section) {
+    return section > 1 && isComplete(section - 1);
+  }
+  function previousPage(section) {
+    if (canGoBack(section)) location.assign('../abschnitt-' + (section - 1) + '/?zurueck=1');
   }
   function save(section, state) {
     if (localStorageValue(resetKey) !== version) return;
@@ -66,5 +100,5 @@ window.EicheProgress = (() => {
     updateReplay();
     if (event.persisted && localStorageValue(resetKey) !== version) location.reload();
   });
-  return {readForVisit, save, latest, complete, isComplete, secondUnlocked, thirdUnlocked, reset};
+  return {readForVisit, returningToBook, canGoBack, previousPage, save, latest, complete, isComplete, secondUnlocked, thirdUnlocked, reset};
 })();

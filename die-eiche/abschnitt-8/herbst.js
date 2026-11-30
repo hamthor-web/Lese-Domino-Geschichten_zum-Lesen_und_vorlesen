@@ -63,9 +63,8 @@ function refreshNavigation(){next.disabled=!pageSolved()||current===pages.length
 function drawBook(){
  layout.replaceChildren(document.querySelector('#bookTransition').content.cloneNode(true));
  const clip=layout.querySelector('#bookClip');
- const notice=layout.querySelector('#bookNotice');
  const bookAdvance=createEicheBookAdvance(layout.querySelector('#autumn-advance'), () => {
-   if(!EichePageTurn.busy) notice.textContent='Hier geht es bald weiter.';
+   if(!EichePageTurn.busy) location.assign('../abschnitt-9/?einstieg=1');
  });
  function revealTitle(){
    if(!clip.isConnected||clip.hidden)return;
@@ -76,7 +75,7 @@ function drawBook(){
    EicheProgress.complete(section);
    refreshNavigation();
  }
- if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+ if(EicheProgress.returningToBook(section)||matchMedia('(prefers-reduced-motion: reduce)').matches){
    revealTitle();
    return;
  }
@@ -92,7 +91,7 @@ function render(){const p=pages[current];let left='',right='';layout.classList.t
  else if(p.kind==='words'){left=imageBlock();right=`<article class="activity"><h2>${p.heading}</h2><p class="prompt">Tippe auf einen Punkt zwischen zwei Buchstaben, um einen Abstand zu setzen. Tippe auf ×, um ihn zu entfernen.</p><div class="task-stack">${rowsMarkup()}</div><div id="sentence-step" hidden><p class="prompt">Alle Sätze sind richtig getrennt. Welcher Satz stimmt nicht?</p><div class="task-stack">${p.sentences.map((s,i)=>`<button class="game-button sentence-option" data-action="false-sentence" data-index="${i}" aria-pressed="${falseSentenceChoice===i}" type="button">${esc(s.join(' '))}</button>`).join('')}</div></div><p class="feedback" id="feedback" role="status"></p><div id="acorn-step" ${falseSentenceChoice===2?'':'hidden'}><p>Genau: Auf den Eichen wachsen keine Kastanien. Sondern?</p><div class="choices">${['Eichen','Eicheln','Nüsse'].map((label,i)=>`<button type="button" class="game-button" data-action="acorn" data-index="${i}" aria-pressed="${acornChoice===i}">${label}</button>`).join('')}</div><p role="status">${acornChoice===null?'':acornChoice===1?'Richtig! Auf Eichen wachsen Eicheln.':'Überlege noch einmal.'}</p></div></article>`}
  else if(p.kind==='question'){left=imageBlock();right=`<div class="reading-column"><article class="activity"><h2>${p.heading}</h2><p class="prompt">${p.prompt}</p></article><div class="answer-area"><div class="choices">${p.choices.map((c,i)=>`<button class="game-button" type="button" data-action="choice" data-choice-index="${i}" aria-pressed="${selectedChoices.has(i)}">${esc(c)}</button>`).join('')}</div><p class="small-note">${p.note}</p><p class="feedback" id="feedback" role="status"></p></div></div>`}
  else if(p.kind==='rhymes'){left=imageBlock();right=`<article class="activity"><h2>${p.heading}</h2><p class="prompt">${p.prompt}</p><p class="small-note">Tippe zwei passende Sätze nacheinander an.</p><div class="rhyme-bank">${p.items.flatMap((pair,i)=>solvedRhymePairs.has(i)?[]:pair.map(s=>({s,id:i}))).sort((a,b)=>((a.id*7+(a.s.length%7))%13)-((b.id*7+(b.s.length%7))%13)).map(x=>`<button class="rhyme-card" data-action="rhyme" data-pair="${x.id}" type="button">${esc(x.s)}</button>`).join('')}</div><div class="pair-list" id="pairList">${[...solvedRhymePairs].map(i=>`<div class="pair-row"><span>${esc(p.items[i][0])}</span><span>${esc(p.items[i][1])}</span></div>`).join('')}</div><p class="feedback" id="feedback" role="status"></p></article>`;selectedRhyme=null}
- if(p.kind==='book')drawBook();else layout.innerHTML=left+right;if(p.kind==='words'){updateWordStep()}if(p.kind==='rhymes'&&pageSolved())layout.querySelector('#feedback').textContent='Prima! Du bist ein guter Dichter!';counter.textContent=`${current+1} / ${pages.length}`;back.disabled=current===0;refreshNavigation();
+ if(p.kind==='book')drawBook();else layout.innerHTML=left+right;if(p.kind==='words'){updateWordStep()}if(p.kind==='rhymes'&&pageSolved())layout.querySelector('#feedback').textContent='Prima! Du bist ein guter Dichter!';counter.textContent=`${current+1} / ${pages.length}`;back.disabled=current===0&&!EicheProgress.canGoBack(section);refreshNavigation();
  const video=layout.querySelector('video[autoplay]');
  if(video)video.play().catch(()=>{});
 
@@ -122,7 +121,11 @@ function turn(step) {
    window.scrollTo(0, 0);
  }, step < 0);
 }
-back.addEventListener('click',()=>turn(-1));next.addEventListener('click',()=>{if(!pageSolved())return;turn(1)});replaySection.addEventListener('click', () => location.assign('?neu=1'));
+back.addEventListener('click', () => {
+ if (EichePageTurn.busy) return;
+ if (current === 0) EicheProgress.previousPage(section);
+ else turn(-1);
+});next.addEventListener('click',()=>{if(!pageSolved())return;turn(1)});replaySection.addEventListener('click', () => location.assign('?neu=1'));
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b || EichePageTurn.busy)return;const act=b.dataset.action;
  if(act==='replay'){const v=b.closest('figure')?.querySelector('video');if(v){v.currentTime=0;v.play().then(()=>{b.textContent='Noch einmal abspielen'}).catch(()=>{})}}

@@ -25,7 +25,7 @@ module.exports = async function checkSpring(context, base) {
       localStorage.setItem('die-eiche-checkpoint-v1-5', JSON.stringify({page: 8, found: [1, 2]}));
     });
     await page.goto(fourth);
-    await page.getByRole('button', {name: 'Zum Frühling'}).click();
+    await page.getByRole('button', {name: 'Weiter zu Der Frühling beginnt', exact: true}).click();
     await page.waitForURL(spring);
     assert.equal(await counter.innerText(), '1 / 11');
     assert.equal(new URL(page.url()).search, '');
@@ -64,19 +64,19 @@ module.exports = async function checkSpring(context, base) {
     assert.ok(await page.getByText('Klicke die Fehler im zweiten Bild an.', {exact: true}).isVisible());
     assert.equal(await originalImage.getByRole('button').count(), 0);
     await originalImage.tap();
-    assert.equal(await page.locator('#foundCount').innerText(), '0 von 4 gefunden');
+    assert.equal(await page.locator('#foundCount').innerText(), '2 von 4 gefunden');
     await hit(searchImage, 3).tap();
     assert.ok(await hit(searchImage, 3).isHidden());
     await hit(searchImage, 3).dispatchEvent('click');
-    assert.equal(await page.locator('#foundCount').innerText(), '1 von 4 gefunden');
+    assert.equal(await page.locator('#foundCount').innerText(), '3 von 4 gefunden');
     await page.getByRole('link', {name: 'Zur Spielauswahl'}).click();
     await page.getByRole('link', {name: 'Die Eiche', exact: true}).click();
     await page.getByRole('button', {name: 'Spiel fortsetzen'}).click();
     await page.waitForURL(spring);
     assert.equal(await counter.innerText(), '9 / 11');
     assert.ok(await page.locator('[data-patch="3"]').evaluate(image => image.classList.contains('visible')));
-    assert.equal(await page.locator('#foundCount').innerText(), '1 von 4 gefunden');
-    for (const index of [2, 1, 0]) {
+    assert.equal(await page.locator('#foundCount').innerText(), '3 von 4 gefunden');
+    for (const index of [0]) {
       await hit(searchImage, index).press('Enter');
       assert.ok(await page.locator('[data-patch="' + index + '"].visible').count());
     }
@@ -115,6 +115,9 @@ module.exports = async function checkSpring(context, base) {
     await page.waitForURL(joy);
     assert.equal(await counter.innerText(), '1 / 4');
     assert.equal(new URL(page.url()).search, '');
+    await next.click();
+    assert.ok(await page.locator('[data-joined="Mutterliebe"]').isVisible());
+    await page.goto(joy + '?neu=1');
     await next.click();
     const word = name => page.getByRole('button', {name, exact: true}).and(page.locator('[data-part]'));
     async function combineWords(first, second) {

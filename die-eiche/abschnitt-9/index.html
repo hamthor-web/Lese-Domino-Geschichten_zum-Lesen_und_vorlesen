@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Die Eiche · Veränderung</title>
+<link rel="stylesheet" href="abschnitt.css">
+<link rel="stylesheet" href="../buch-weiter.css">
+</head>
+<body>
+<main>
+  <header class="topbar">
+    <div class="brand"><strong>Die Eiche</strong>Geschichten zum Lesen und Vorlesen</div>
+    <button class="settings-button" id="settingsButton" type="button" aria-expanded="false" aria-controls="settings">Aa · Größe ändern</button>
+    <div class="head-actions">
+      <a class="game-selection" href="../../">Zur Spielauswahl</a>
+      <button class="info-button" id="infoBtn" aria-haspopup="dialog" aria-controls="info" type="button" aria-label="Informationen und Kontakt">i</button>
+    </div>
+  </header>
+  <div class="settings" id="settings" hidden>
+    <label>Schriftgröße <input id="letters" type="range" min="100" max="150" step="5" value="100"><output for="letters" id="lettersOut">100 %</output></label>
+    <label>Spielfeldgröße <input id="boardSize" type="range" min="75" max="100" step="5" value="100"><output for="boardSize" id="boardOut">100 %</output></label>
+  </div>
+  <details class="scene-menu"><summary class="game-button"><span class="button-label"><span>Anderen Abschnitt</span> <span>noch einmal erleben</span></span></summary><div class="scene-choices"><a class="game-button" href="../abschnitt-1/?neu=1" data-replay-section="1" hidden>Die Eiche</a><a class="game-button" href="../abschnitt-2/?neu=1" data-replay-section="2" hidden>Spuren der Zeit</a><a class="game-button" href="../abschnitt-3/?neu=1" data-replay-section="3" hidden>Winterschlaf</a><a class="game-button" href="../abschnitt-4/?neu=1" data-replay-section="4" hidden>Erste warme Sonnenstrahlen</a><a class="game-button" href="../abschnitt-5/?neu=1" data-replay-section="5" hidden>Der Frühling beginnt</a><a class="game-button" href="../abschnitt-6/?neu=1" data-replay-section="6" hidden>Die Freude der Eiche</a><a class="game-button" href="../abschnitt-7/?neu=1" data-replay-section="7" hidden>Sommer</a><a class="game-button" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden>Herbst</a><a class="game-button" href="../abschnitt-9/?neu=1" data-replay-section="9" hidden>Veränderung</a><button class="game-button" type="button" id="more-stairs-menu">Noch eine Lesetreppe lösen</button><a class="game-button" href="../abschnitt-10/?neu=1" data-replay-section="10" hidden>Abschied</a></div></details>
+  <h1 id="chapter" tabindex="-1">Veränderung</h1>
+  <section id="lesetreppen" aria-label="Lesetreppen" hidden>
+  <div id="intro" class="intro">
+    <div class="visual" id="film">
+      <video playsinline preload="metadata" width="1600" height="900" poster="../../assets/die-eiche/abschnitt-9/b018b66b95a3.jpg" aria-label="Herbststurm weht die Blätter von der Eiche"></video>
+      <div class="film-controls">
+        <button class="game-button film-toggle" type="button">Abspielen</button>
+        <button class="settings-button film-sound" type="button"></button>
+      </div>
+      <p id="mediaStatus" role="status"></p>
+    </div>
+    <article class="story-card" id="reading">
+      <p>Die Eiche merkt: Es ist Herbst. Die Blätter sitzen nicht mehr fest. Bald fallen sie herunter. Ein starker Wind weht sie vom Baum. Es sieht aus, als würden sie fröhlich tanzen.</p>
+    </article>
+  </div>
+  <section id="exercise" aria-labelledby="instruction" hidden>
+    <div class="story-card instruction">
+      <h2 id="instruction" tabindex="-1">Fülle die Lesetreppe!</h2>
+      <p>Tippe einen Buchstaben an und dann sein Kästchen. Tippe ihn in der Treppe noch einmal an, um ihn zurückzuholen. Ein Buchstabe an der Ecke zählt für beide Wörter.</p>
+    </div>
+    <div class="puzzle-grid">
+      <div class="word-tray">
+        <div id="words" aria-label="Wortkarten" role="group"></div>
+        <p id="feedback" class="feedback" role="status"></p>
+      </div>
+      <div id="board" class="board" aria-label="Lesetreppe" role="group"></div>
+    </div>
+  </section>
+  <div id="stair-options" hidden>
+    <button class="game-button" id="more-stairs" type="button">Noch eine Lesetreppe lösen</button>
+  </div>
+  <nav class="page-nav" aria-label="Abschnittsseiten">
+    <button class="game-button" id="back" type="button">Zurück</button>
+    <span id="counter" class="counter" aria-live="polite"></span>
+    <button class="game-button" id="next" type="button">Weiter</button>
+  </nav>
+</section>
+<section id="blattspiel" aria-label="Blattspiel" hidden>
+  <div id="blatt-layout" class="layout">
+    <div class="reading-column">
+      <article class="story-card" id="blatt-reading" hidden>
+        <p>Im November liegt Nebel über dem See. Es wird kalt. Jetzt fällt auch das letzte Blatt. Es schwebt hin und her. Es sieht aus, als würde es zum Abschied winken.</p>
+      </article>
+      <section id="blatt-exercise" aria-labelledby="blatt-instruction" hidden>
+        <div class="story-card"><h2 id="blatt-instruction" tabindex="-1">Merke dir das Wort auf dem Blatt.</h2></div>
+        <div class="visual" id="blatt-film"></div>
+        <p id="blatt-mediaStatus" role="status"></p>
+      </section>
+    </div>
+    <div class="scene">
+      <div id="blatt-answers" aria-label="Wähle ein Blatt" role="group" hidden></div>
+      <figure class="visual tree" id="blatt-tree">
+        <img src="../../assets/die-eiche/abschnitt-9/c01d16f8ef66.webp" width="358" height="358" alt="Die herbstliche Eiche mit den Initialen H&amp;A im Stamm.">
+        <div class="carpet" id="blatt-carpet" aria-hidden="true"></div>
+      </figure>
+    </div>
+  </div>
+  <div id="blatt-feedback" class="feedback" role="status"></div>
+  <p id="blatt-nextPrompt" class="next-prompt" hidden>Bereit für die nächste Runde?</p>
+  <nav class="page-nav" aria-label="Abschnittsseiten" hidden>
+    <button class="game-button" id="blatt-back" type="button">Zurück</button>
+    <span id="blatt-counter" class="counter" aria-live="polite"></span>
+    <button class="game-button" id="blatt-next" type="button">Weiter</button>
+
+  </nav>
+</section>
+<section id="veraenderung-vorlesen" hidden>
+  <h2 tabindex="-1">Und nun höre dir die Geschichte an! Viel Spaß!</h2>
+  <div class="section-listen-controls">
+    <button class="game-button" id="change-read" type="button">Vorlesen</button>
+    <button class="settings-button" id="change-pause" type="button" hidden>Pause</button>
+    <button class="settings-button" id="change-stop" type="button" hidden>Beenden</button>
+  </div>
+  <p id="change-reading-status" role="status"></p>
+  <audio id="change-audio" preload="none" src="../../assets/die-eiche/abschnitt-9/veraenderung-vorleseton.mp3"></audio>
+  <article class="story-card change-narration"><p>Die Eiche spürte die Veränderung. Ihre Blätter saßen nicht mehr so fest an den Zweigen, waren schon auf die Abreise vorbereitet. Ein Herbststurm im Oktober lud die Blätter zum Tanze ein, und sie nahmen die Einladung fröhlich an.</p><p>Der erste Novembernebel zog über den See. Er roch schon nach Eis und Frost. An diesem Tag schwebte auch das letzte Blatt vom Baum. Leicht hin und her schwankend, einem leisen Winken gleich, verabschiedete es sich von der Eiche. Ein rotgoldener Teppich lag nun zu Füßen des Baumes.</p></article>
+  <nav class="page-nav" aria-label="Abschnittsseiten"><button type="button" class="game-button" id="change-back">Zurück</button><span class="counter">9 / 10</span><button type="button" class="game-button" id="change-next">Weiter</button></nav>
+</section>
+<section id="abschied-uebergang" hidden>
+    <h2 class="transition-heading" id="stepTitle" tabindex="-1">Und wie geht es jetzt weiter?</h2>
+    <div class="book-stage">
+      <video id="bookClip" playsinline preload="metadata" width="712" height="714"
+        aria-label="Würstchen öffnet das Buch"
+        src="../../assets/die-eiche/abschnitt-2/buchoeffnen.mp4"></video>
+      <img id="bookStill" src="../../assets/die-eiche/abschnitt-2/buch-standbild.jpg"
+        alt="Würstchen hält ein geöffnetes Buch." width="712" height="714" hidden>
+      <h3 class="book-title" id="bookTitle" aria-live="polite" hidden>
+        <span>Abschied</span>
+        <img src="../../assets/die-eiche/abschnitt-2/kringel.png" alt="">
+      </h3>
+    </div>
+    <button class="buch-weiter" id="farewell-advance" type="button" aria-label="Weiter zu Abschied" hidden></button>
+    <p class="feedback book-notice" id="bookNotice" role="status"></p>
+  
+<nav class="page-nav" aria-label="Abschnittsseiten"><button type="button" class="game-button" id="book-back">Zurück</button><span class="counter">10 / 10</span></nav>
+</section>
+</main>
+<dialog id="info" aria-labelledby="infoTitle">
+  <h2 id="infoTitle">Informationen &amp; Kontakt</h2>
+  <p>Die Eiche · Heike Amthor</p>
+  <nav class="info-links" aria-label="Informationen zur App">
+    <a href="https://lesespiele.heike-amthor.de/impressum" target="_blank" rel="noopener">Impressum</a>
+    <a href="https://lesespiele.heike-amthor.de/datenschutz" target="_blank" rel="noopener">Datenschutz</a>
+    <a href="https://lesespiele.heike-amthor.de/" target="_blank" rel="noopener">Website der Entwicklerin</a>
+    <a href="mailto:lesespiele.heike.amthor@gmx.de">Nachricht an die Entwicklerin</a>
+  </nav>
+  <button class="game-button" id="infoClose" type="button" autofocus><span class="button-label">Schließen</span></button>
+</dialog>
+<template id="blatt-filmTemplate">
+  <video playsinline preload="auto" width="1600" height="900" aria-label="Ein Eichenblatt fällt."></video>
+  <div class="film-controls">
+    <button class="game-button film-toggle" type="button">Abspielen</button>
+    <button class="game-button film-sound" type="button" hidden></button>
+  </div>
+</template>
+<script id="blatt-media" type="application/json">{"clips":{"Baum_und_Kraehe":"../../assets/die-eiche/abschnitt-9/baum_und_kraehe.mp4","Frau_und_Igel":"../../assets/die-eiche/abschnitt-9/frau_und_igel.mp4","Gold_und_Mueckenschwarm":"../../assets/die-eiche/abschnitt-9/gold_und_mueckenschwarm.mp4","Nebel_und_Kaefer":"../../assets/die-eiche/abschnitt-9/nebel_und_kaefer.mp4","Wind":"../../assets/die-eiche/abschnitt-9/wind.mp4"},"posters":{"Baum_und_Kraehe":"../../assets/die-eiche/abschnitt-9/d3888da5cf29.jpg","Frau_und_Igel":"../../assets/die-eiche/abschnitt-9/0884d04a615f.jpg","Gold_und_Mueckenschwarm":"../../assets/die-eiche/abschnitt-9/da0fc246d0c6.jpg","Nebel_und_Kaefer":"../../assets/die-eiche/abschnitt-9/431be3839788.jpg","Wind":"../../assets/die-eiche/abschnitt-9/edff8c5fa023.jpg"},"leaf":"../../assets/die-eiche/abschnitt-9/c5e30861d56d.webp"}</script>
+<script id="media" type="application/json">{"puzzles":[{"words":["BLÄTTER","REGEN","NOVEMBER","REGNET","TEPPICH"],"rows":20,"columns":10,"paths":[[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0]],[[6,0],[6,1],[6,2],[6,3],[6,4]],[[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],[12,4],[13,4]],[[13,4],[13,5],[13,6],[13,7],[13,8],[13,9]],[[13,9],[14,9],[15,9],[16,9],[17,9],[18,9],[19,9]]],"art":"../../assets/die-eiche/abschnitt-9/dc9107880017.webp"},{"words":["FRAU","UNTER","ROTEN","NEBEL","LETZTE","EICHE"],"rows":13,"columns":13,"paths":[[[0,0],[0,1],[0,2],[0,3]],[[0,3],[1,3],[2,3],[3,3],[4,3]],[[4,3],[4,4],[4,5],[4,6],[4,7]],[[4,7],[5,7],[6,7],[7,7],[8,7]],[[8,7],[8,8],[8,9],[8,10],[8,11],[8,12]],[[8,12],[9,12],[10,12],[11,12],[12,12]]],"art":"../../assets/die-eiche/abschnitt-9/2a0b3d6d239a.webp"},{"words":["GELB","BAUM","MANCHMAL","LEUCHTET","TANZEN","NEBEL"],"rows":16,"columns":15,"paths":[[[0,0],[1,0],[2,0],[3,0]],[[3,0],[3,1],[3,2],[3,3]],[[3,3],[4,3],[5,3],[6,3],[7,3],[8,3],[9,3],[10,3]],[[10,3],[10,4],[10,5],[10,6],[10,7],[10,8],[10,9],[10,10]],[[10,10],[11,10],[12,10],[13,10],[14,10],[15,10]],[[15,10],[15,11],[15,12],[15,13],[15,14]]],"art":"../../assets/die-eiche/abschnitt-9/50f28dafe86c.webp"},{"words":["HERBST","TANZEN","NEBEL","LUSTIG","GOLDEN"],"rows":11,"columns":15,"paths":[[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5]],[[0,5],[1,5],[2,5],[3,5],[4,5],[5,5]],[[5,5],[5,6],[5,7],[5,8],[5,9]],[[5,9],[6,9],[7,9],[8,9],[9,9],[10,9]],[[10,9],[10,10],[10,11],[10,12],[10,13],[10,14]]],"art":"../../assets/die-eiche/abschnitt-9/057d399b1fcb.webp"},{"words":["HERBST","TEPPICH","HIN","NEBEL","LICHT","TANZEN"],"rows":16,"columns":12,"paths":[[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5]],[[0,5],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5]],[[6,5],[6,6],[6,7]],[[6,7],[7,7],[8,7],[9,7],[10,7]],[[10,7],[10,8],[10,9],[10,10],[10,11]],[[10,11],[11,11],[12,11],[13,11],[14,11],[15,11]]],"art":"../../assets/die-eiche/abschnitt-9/3b70825b59fb.webp"}],"storm":"../../assets/die-eiche/abschnitt-9/herbststurm.mp4"}</script>
+
+<script src="../spielstand.js"></script>
+<script src="../page-turn.js"></script>
+<script src="../filmsteuerung.js"></script>
+<script src="../info-quellen.js"></script>
+<script src="../aufgaben-feedback.js"></script>
+<script src="../buch-weiter.js"></script>
+<script src="abschnitt.js"></script>
+</body>
+</html>
