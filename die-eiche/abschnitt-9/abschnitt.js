@@ -8,11 +8,7 @@ if (openAtBeginning) delete chapterState.optionalReturn;
 const stairsGame = (() => {
   const media = JSON.parse(document.querySelector('#media').textContent);
   const cellKey = cell => cell.join(',');
-  const puzzles = media.puzzles.map(puzzle => ({
-    ...puzzle,
-    expected: new Map(puzzle.paths.flatMap((path, word) =>
-      path.map((cell, index) => [cellKey(cell), puzzle.words[word][index]]))),
-  }));
+  const {puzzles, cells, solved, nextExtra} = EicheLesetreppen;
   const get = id => document.getElementById(id);
   const intro = get('intro');
   const exercise = get('exercise');
@@ -81,30 +77,13 @@ const stairsGame = (() => {
 
   const activePuzzle = () => puzzles[current - 1];
   const activeState = () => states[current - 1];
-  function currentCells(page = current) {
-    const puzzle = puzzles[page - 1];
-    const state = states[page - 1];
-    const cells = new Map(puzzle.paths[state.starter].map((cell, index) => [
-      cellKey(cell), { letter: puzzle.words[state.starter][index] },
-    ]));
-    for (const move of state.letters) {
-      const originalCell = puzzle.paths[move.word]?.[move.to];
-      const key = move.cell ?? (originalCell ? cellKey(originalCell) : '');
-      const letter = puzzle.words[move.word]?.[move.from];
-      if (letter && puzzle.expected.has(key) && !cells.has(key)) cells.set(key, { letter, move });
-    }
-    return cells;
-  }
+  const currentCells = (page = current) => cells(puzzles[page - 1], states[page - 1]);
   const wordComplete = (index, cells) => {
     const puzzle = activePuzzle();
     return puzzle.paths[index].every((cell, position) =>
       cells.get(cellKey(cell))?.letter === puzzle.words[index][position]);
   };
-  function complete(page = current) {
-    if (page === 0) return false;
-    const cells = currentCells(page);
-    return [...puzzles[page - 1].expected].every(([key, letter]) => cells.get(key)?.letter === letter);
-  }
+  const complete = (page = current) => page > 0 && solved(page - 1, states[page - 1]);
 
   function save() {
     chapterState.stairs = { current, stairs: states, selected };
@@ -119,11 +98,12 @@ const stairsGame = (() => {
   }
 
   function updateNavigation() {
-    const optionalReturn = current > 1 && chapterState.optionalReturn;
+    const optionalReturn = current > 1 && (EicheProgress.extraStairs || chapterState.optionalReturn);
     back.disabled = current === 0 && !EicheProgress.canGoBack(9);
     next.hidden = current === 1 && (!complete() || Boolean(activePlacement));
     next.textContent = optionalReturn ? 'Zurück zur Geschichte' : 'Weiter';
-    get('stair-options').hidden = current === 0 || current === puzzles.length || !complete() || Boolean(activePlacement);
+    const another = EicheProgress.extraStairs ? nextExtra(states) !== null : current < puzzles.length;
+    get('stair-options').hidden = current === 0 || !another || !complete() || Boolean(activePlacement);
   }
 
   function usedSources(puzzle, state, wordIndex, occupied) {
@@ -402,11 +382,14 @@ const stairsGame = (() => {
   }
 
   more.onclick = () => {
-    if (!activePlacement && complete() && current < puzzles.length) turn(() => { current++; });
+    const nextPage = EicheProgress.extraStairs ? nextExtra(states) : current < puzzles.length ? current + 1 : null;
+    if (!activePlacement && complete() && nextPage !== null) turn(() => { current = nextPage; });
   };
   next.onclick = () => {
     if (activePlacement) return;
-    if (current > 1 && chapterState.optionalReturn) {
+    if (EicheProgress.extraStairs) {
+      EicheProgress.leaveExtraStairs();
+    } else if (current > 1 && chapterState.optionalReturn) {
       chapterNavigation.returnFromStairs();
     } else if (current === 0) {
       turn(() => { current = 1; });
@@ -416,7 +399,8 @@ const stairsGame = (() => {
   };
   back.onclick = () => {
     const optional = chapterState.optionalReturn;
-    if (optional && current === (optional.entry ?? current)) chapterNavigation.returnFromStairs();
+    if (EicheProgress.extraStairs) EicheProgress.leaveExtraStairs();
+    else if (optional && current === (optional.entry ?? current)) chapterNavigation.returnFromStairs();
     else if (current > 0) turn(() => { current--; }, true);
     else if (!EichePageTurn.busy) EicheProgress.previousPage(9);
   };
@@ -428,11 +412,6 @@ const stairsGame = (() => {
     setPage(page) {
       if (page !== current) selected = null;
       current = page;
-    },
-    openExtra() {
-      selected = null;
-      const firstUnsolved = puzzles.findIndex((_, index) => index > 0 && !complete(index + 1));
-      current = firstUnsolved === -1 ? 2 : firstUnsolved + 1;
     },
     close() {
       stopPlacement();
@@ -843,16 +822,6 @@ const chapterNavigation = (() => {
       show(screen, firstPage);
     }, backward);
   }
-
-  get('more-stairs-menu').onclick = () => {
-    if (!EichePageTurn.run(() => {
-      chapterState.optionalReturn ??= { screen: active, page: stairsGame.page };
-      stairsGame.openExtra();
-      chapterState.optionalReturn.entry = stairsGame.page;
-      show('stairs');
-    })) return;
-    get('more-stairs-menu').closest('details').open = false;
-  };
 
   function returnFromStairs() {
     const previous = chapterState.optionalReturn;

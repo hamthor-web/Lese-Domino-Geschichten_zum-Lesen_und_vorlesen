@@ -33,6 +33,7 @@ function visit(path) {
   };
   vm.runInNewContext(readFileSync('shared/spielerprofile.js', 'utf8'), context);
   if (path) {
+    if (path.startsWith('die-eiche/')) vm.runInNewContext(readFileSync('die-eiche/lesetreppen.js', 'utf8'), context);
     const script = path.startsWith('die-eiche/') ? 'die-eiche/spielstand.js' : 'shared/progress.js';
     vm.runInNewContext(readFileSync(script, 'utf8'), context);
   }
@@ -65,6 +66,31 @@ const invalid = visit('die-eiche/abschnitt-10/?neu=1');
 assert.equal(invalid.EicheProgress.readForVisit(10), null);
 invalid.EicheProgress.save(10, {index: 0});
 assert.equal(oak.latest(), 9);
+
+const {EicheLesetreppen: ladders} = visit('die-eiche/abschnitt-9/');
+const completeStairs = ladders.puzzles.map(puzzle => ({
+  starter: 0, order: puzzle.words.map((_, index) => index),
+  placed: puzzle.words.map((_, index) => index),
+}));
+assert.equal(ladders.nextExtra(stairs.stairs.stairs), null);
+assert.equal(ladders.nextExtra(completeStairs), null);
+const skipped = completeStairs.slice();
+skipped[1] = {starter: 0, order: completeStairs[1].order, letters: []};
+skipped[3] = {starter: 0, order: completeStairs[3].order, letters: []};
+assert.equal(ladders.nextExtra(skipped), 2);
+oak.save(9, {screen: 'book', stairs: {current: 1, stairs: skipped}});
+oak.save(10, {index: 4});
+const extra = visit('die-eiche/abschnitt-9/?lesetreppe=1');
+const extraCheckpoint = extra.EicheProgress.readForVisit(9);
+assert.equal(extraCheckpoint.stairs.current, 2);
+extraCheckpoint.stairs.stairs[1] = completeStairs[1];
+extra.EicheProgress.save(9, extraCheckpoint);
+assert.equal(oak.latest(), 10);
+assert.equal(oak.readForVisit(9).screen, 'book');
+assert.equal(oak.readForVisit(9).stairs.current, 1);
+assert.equal(ladders.nextExtra(oak.readForVisit(9).stairs.stairs), 4);
+extra.EicheProgress.leaveExtraStairs();
+assert.equal(extra.location.target, '../abschnitt-10/');
 
 let {SilvanaProgress: silvana} = visit('vorschau-einfuehrung/');
 assert.equal(silvana.task(), undefined);

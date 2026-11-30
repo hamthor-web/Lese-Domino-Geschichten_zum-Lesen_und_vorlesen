@@ -65,24 +65,28 @@ async function run(browser) {
   await click('#next');
   await page.locator('#exercise').waitFor();
   assert.ok(!await page.locator('#next').isVisible());
-  const {puzzle, starter, order} = await page.evaluate(() => {
-    const puzzle = JSON.parse(document.getElementById('media').textContent).puzzles[0];
-    const state = EicheProgress.readForVisit(9).stairs.stairs[0];
-    return {puzzle, starter: state.starter, order: state.order};
-  });
-  const occupied = new Set(puzzle.paths[starter].map(String));
-  const moves = order.filter(word => word !== starter).flatMap(word =>
-    puzzle.paths[word].flatMap((coords, index) => {
-      const cell = String(coords);
-      if (occupied.has(cell)) return [];
-      occupied.add(cell);
-      return [{word, index, cell}];
-    }));
-  const place = async ({word, index, cell}) => {
+  assert.equal(await page.locator('#more-stairs-menu').count(), 0);
+  async function stairMoves(index) {
+    const {puzzle, starter, order} = await page.evaluate(index => {
+      const puzzle = EicheLesetreppen.puzzles[index];
+      const state = EicheProgress.readForVisit(9).stairs.stairs[index];
+      return {puzzle, starter: state.starter, order: state.order};
+    }, index);
+    const occupied = new Set(puzzle.paths[starter].map(String));
+    return order.filter(word => word !== starter).flatMap(word =>
+      puzzle.paths[word].flatMap((coords, index) => {
+        const cell = String(coords);
+        if (occupied.has(cell)) return [];
+        occupied.add(cell);
+        return [{word, index, cell, letter: puzzle.words[word][index]}];
+      }));
+  }
+  const place = async ({word, index, cell, letter}) => {
     await click(`[data-word="${word}"] [data-letter="${index}"]`);
     await click(`[data-cell="${cell}"]`);
-    await page.locator(`[data-cell="${cell}"] span`).filter({hasText: puzzle.words[word][index]}).waitFor();
+    await page.locator(`[data-cell="${cell}"] span`).filter({hasText: letter}).waitFor();
   };
+  const moves = await stairMoves(0);
   await place(moves[0]);
   await page.close();
   await newPage();
@@ -91,7 +95,7 @@ async function run(browser) {
   await link('Die Eiche').click();
   await button('Spiel fortsetzen').click();
   await page.locator('#exercise').waitFor();
-  assert.equal(await page.locator(`[data-cell="${moves[0].cell}"] span`).textContent(), puzzle.words[moves[0].word][moves[0].index]);
+  assert.equal(await page.locator(`[data-cell="${moves[0].cell}"] span`).textContent(), moves[0].letter);
   for (const move of moves.slice(1)) await place(move);
   await page.locator('#words.solved').waitFor();
   await page.reload();
@@ -154,6 +158,28 @@ async function run(browser) {
   await page.reload();
   await page.locator('#snow-end-title').waitFor();
   const mainEnd = await page.evaluate(() => EicheProgress.readForVisit(10));
+  await click('.scene-menu summary');
+  await link('Noch eine Lesetreppe legen').tap();
+  await page.locator('#counter').filter({hasText: 'Lesetreppe 2 / 5'}).waitFor();
+  const secondStair = await stairMoves(1);
+  await place(secondStair[0]);
+  await button('Zurück zur Geschichte').tap();
+  await page.locator('#snow-end-title').waitFor();
+  assert.deepEqual(await page.evaluate(() => EicheProgress.readForVisit(10)), mainEnd);
+  await click('.scene-menu summary');
+  await link('Noch eine Lesetreppe legen').tap();
+  await page.locator('#counter').filter({hasText: 'Lesetreppe 2 / 5'}).waitFor();
+  assert.equal(await page.locator(`[data-cell="${secondStair[0].cell}"] span`).textContent(), secondStair[0].letter);
+  for (const move of secondStair.slice(1)) await place(move);
+  await page.locator('#words.solved').waitFor();
+  await button('Zurück zur Geschichte').tap();
+  await page.locator('#snow-end-title').waitFor();
+  await click('.scene-menu summary');
+  await link('Noch eine Lesetreppe legen').tap();
+  await page.locator('#counter').filter({hasText: 'Lesetreppe 3 / 5'}).waitFor();
+  await button('Zurück zur Geschichte').tap();
+  await page.locator('#snow-end-title').waitFor();
+
   await click('.scene-menu summary');
   await link('Abschied').click();
   await page.waitForURL(url => url.searchParams.has('wiederholung'));
