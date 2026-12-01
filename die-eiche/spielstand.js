@@ -19,6 +19,7 @@ window.EicheProgress = (() => {
   let replay = visit.get('wiederholung');
   let newExtraVisit = visit.get('lesetreppe') === '1';
   const extraStairs = section === 9 && (newExtraVisit || visit.get('lesetreppe') === 'weiter');
+  let extraSource = newExtraVisit ? null : visit.get('stand');
   const nextExtra = state => window.EicheLesetreppen?.nextExtra(state?.stairs?.stairs) ?? null;
   if (section && visit.get('neu') === '1') {
     // The restart at the story entrance has its own action. Old replay links remain valid.
@@ -26,6 +27,7 @@ window.EicheProgress = (() => {
     try {
       store.write(data => {
         if (!data.unlocked?.includes(section)) return false;
+        if (section === 9) preserveStairs(data);
         (data.replays ??= {})[section] = {id: replay};
       });
     } catch {}
@@ -36,6 +38,7 @@ window.EicheProgress = (() => {
     for (const parameter of ['neu', 'einstieg', 'zurueck']) url.searchParams.delete(parameter);
     if (replay) url.searchParams.set('wiederholung', replay);
     if (extraStairs) url.searchParams.set('lesetreppe', 'weiter');
+    if (extraSource) url.searchParams.set('stand', extraSource);
     history.replaceState(history.state, '', url);
   }
 
@@ -52,6 +55,46 @@ window.EicheProgress = (() => {
     return !replay && visit.get('zurueck') === '1' && Object.hasOwn(lastPages, number);
   }
 
+  function stairsSources(data) {
+    const replayProgress = data.replays?.[9];
+    const practice = data.stairsPractice;
+    return [
+      {id: 'spiel', state: data.checkpoints?.[9], owner: data},
+      {id: replayProgress?.id, state: replayProgress?.state, owner: replayProgress},
+      {id: 'uebung', state: practice?.state, owner: practice},
+    ];
+  }
+
+  function bestStairs(data) {
+    const lesetreppen = window.EicheLesetreppen;
+    if (!lesetreppen) return null;
+    let best = null;
+    for (const source of stairsSources(data)) {
+      const stairs = source.state?.stairs?.stairs;
+      if (!Array.isArray(stairs) || !lesetreppen.solved(0, stairs[0])) continue;
+      const next = nextExtra(source.state);
+      const rank = next ?? lesetreppen.puzzles.length + 1;
+      const partial = next === null ? 0 : (stairs[next - 1]?.letters?.length ?? stairs[next - 1]?.placed?.length ?? 0);
+      if (!best || rank > best.rank || (rank === best.rank && partial > best.partial)) {
+        best = {...source, rank, partial};
+      }
+    }
+    return best;
+  }
+
+  function preserveStairs(data) {
+    const progress = bestStairs(data);
+    if (progress && progress.owner !== data.stairsPractice) {
+      data.stairsPractice = {state: {stairs: progress.state.stairs}};
+    }
+  }
+
+  function extraProgress(data) {
+    const id = replay || extraSource;
+    if (!id) return bestStairs(data);
+    return stairsSources(data).find(source => source.id === id && source.state);
+  }
+
   function readForVisit(number) {
     const data = store.get();
     if (replay && !current(data)) {
@@ -60,16 +103,19 @@ window.EicheProgress = (() => {
     }
     const saved = replay ? data.replays?.[number]?.state : data.checkpoints?.[number];
     if (extraStairs) {
-      const progress = replay ? data.replays[9] : data;
-      const cursor = newExtraVisit ? null : progress.extraStairs;
-      const currentStair = cursor?.current ?? nextExtra(saved);
+      const progress = extraProgress(data);
+      const cursor = newExtraVisit ? null : progress?.owner.extraStairs;
+      const currentStair = cursor?.current ?? nextExtra(progress?.state);
       if (currentStair === null) {
         location.replace(extraReturnUrl());
         return null;
       }
-      if (newExtraVisit) applyUrl();
+      if (!replay && !extraSource) {
+        extraSource = progress.id;
+        applyUrl();
+      } else if (newExtraVisit) applyUrl();
       newExtraVisit = false;
-      return {...saved, screen: 'stairs', stairs: {...saved.stairs, current: currentStair, selected: cursor?.selected}};
+      return {...saved, screen: 'stairs', stairs: {...progress.state.stairs, current: currentStair, selected: cursor?.selected}};
     }
     if (visit.has('neu') || visit.has('einstieg') || visit.has('zurueck')) applyUrl();
     if (!replay && visit.get('einstieg') === '1' && Object.hasOwn(firstPages, number)) {
@@ -94,12 +140,12 @@ window.EicheProgress = (() => {
       store.write(data => {
         if (!current(data)) return false;
         if (extraStairs) {
-          const progress = replay ? data.replays[9] : data;
-          const checkpoint = (replay ? progress.state : data.checkpoints?.[9])?.stairs;
+          const progress = extraProgress(data);
+          const checkpoint = progress?.state?.stairs;
           if (!checkpoint || !state.stairs || state.stairs.current < 2) return false;
           const index = state.stairs.current - 1;
           checkpoint.stairs[index] = state.stairs.stairs[index];
-          progress.extraStairs = {current: state.stairs.current, selected: state.stairs.selected};
+          progress.owner.extraStairs = {current: state.stairs.current, selected: state.stairs.selected};
         } else if (replay) data.replays[number].state = state;
         else {
           (data.checkpoints ??= {})[number] = state;
@@ -126,9 +172,13 @@ window.EicheProgress = (() => {
   function newRun(keepUnlocks) {
     const next = crypto.randomUUID();
     if (!store.write(data => {
+      if (keepUnlocks) preserveStairs(data);
+      else {
+        data.unlocked = [];
+        delete data.stairsPractice;
+      }
       Object.assign(data, {generation: next, checkpoints: {}, latest: null, replays: {}});
       delete data.extraStairs;
-      if (!keepUnlocks) data.unlocked = [];
     })) return;
     generation = next;
   }
@@ -150,7 +200,7 @@ window.EicheProgress = (() => {
     const data = store.get();
     const activeReplay = section === 9 && replay && current(data);
     const replayAvailable = activeReplay && nextExtra(data.replays[9].state) !== null;
-    const available = replayAvailable || nextExtra(data.checkpoints?.[9]) !== null;
+    const available = replayAvailable || nextExtra(bestStairs(data)?.state) !== null;
     const status = document.querySelector('[data-replay-note]');
     if (status) status.hidden = Boolean(data.unlocked?.length || available);
     const links = [...document.querySelectorAll('[data-replay-section]')];
