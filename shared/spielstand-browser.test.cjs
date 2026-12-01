@@ -228,6 +228,17 @@ async function run(browser) {
   await click('.scene-menu summary');
   assert.ok(await link('Abschied').isVisible());
   assert.equal(await page.evaluate(() => EicheProgress.readForVisit(9)), null);
+  const extra = link('Noch eine Lesetreppe legen');
+  await extra.tap();
+  await page.locator('#counter').filter({hasText: 'Lesetreppe 3 / 5'}).waitFor();
+  await button('Zurück zur Geschichte').tap();
+  await page.locator('#counter').filter({hasText: '1 / 8'}).waitFor();
+  assert.equal(await page.evaluate(() => EicheProgress.readForVisit(9)), null);
+  await page.evaluate(() => {
+    // Reproduce a profile from before the application kept Lesetreppen on restart.
+    Spielerprofile.story('eiche', '../../').write(data => { delete data.stairsPractice; });
+  });
+  await click('.scene-menu summary');
   await link('Veränderung').tap();
   await page.waitForURL(url => url.searchParams.has('wiederholung'));
   await click('#next');
@@ -239,7 +250,6 @@ async function run(browser) {
   await page.reload();
   await page.locator('#counter').filter({hasText: 'Lesetreppe 2 / 5'}).waitFor();
   await click('.scene-menu summary');
-  const extra = link('Noch eine Lesetreppe legen');
   await extra.waitFor();
   assert.ok(await extra.evaluate(link => {
     const chapter = link.parentElement.querySelector('[data-replay-section="9"]');
@@ -257,6 +267,13 @@ async function run(browser) {
     !url.searchParams.has('lesetreppe'));
   await page.locator('#counter').filter({hasText: 'Lesetreppe 2 / 5'}).waitFor();
   assert.equal(await page.evaluate(() => EicheProgress.latest()), 1);
+  await resumeOak();
+  await page.locator('#counter').filter({hasText: '1 / 8'}).waitFor();
+  await click('.scene-menu summary');
+  await extra.tap();
+  await page.locator('#counter').filter({hasText: 'Lesetreppe 2 / 5'}).waitFor();
+  await button('Zurück zur Geschichte').tap();
+  await page.locator('#counter').filter({hasText: '1 / 8'}).waitFor();
   await link('Zur Spielauswahl').click();
   await link('Die Eiche').click();
   page.once('dialog', dialog => dialog.accept());
@@ -264,6 +281,9 @@ async function run(browser) {
   await page.locator('#app-status').filter({hasText: 'Der Spielfortschritt wurde zurückgesetzt.'}).waitFor();
   assert.ok(await button('Spiel fortsetzen').isDisabled());
   assert.equal(await page.evaluate(() => EicheProgress.isComplete(10)), false);
+  await link('Spiel beginnen').click();
+  await click('.scene-menu summary');
+  assert.ok(!await extra.isVisible());
   await link('Zur Spielauswahl').click();
   await link('Silvana').click();
   await button('Spiel fortsetzen').click();
