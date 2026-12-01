@@ -221,26 +221,26 @@ video.scene-film{pointer-events:none}
   @media(prefers-reduced-motion:reduce){.bin-art.shake,.bin-word{animation:none}}
 </style><link rel="stylesheet" href="../page-turn.css"><link rel="stylesheet" href="../filmsteuerung.css"><link rel="stylesheet" href="../../shared/game-selection.css?v=20261129">  <script src="../info-quellen.js" defer></script>
 <link rel="stylesheet" href="../buch-weiter.css">
-<link rel="stylesheet" href="../wiederholung.css">
+<link rel="stylesheet" href="../wiederholung.css?v=2">
 </head>
 <body><main>
 <header class="topbar"><div class="brand"><strong>Die Eiche</strong>Geschichten zum Lesen und Vorlesen</div><div class="game-header-actions"><a class="game-selection-link" href="../../">Zur Spielauswahl</a><button class="info" id="infoButton" aria-label="Informationen und Kontakt">i</button></div><button class="action" id="settingsButton" aria-expanded="false">Aa · Größe ändern</button></header>
 <div class="settings" id="settings" hidden><label>Schriftgröße <input id="letters" type="range" min="100" max="150" step="5" value="100"><output>100 %</output></label><label>Spielfeldgröße <input id="boardSize" type="range" min="75" max="135" step="5" value="100"><output>100 %</output></label></div>
-<details class="scene-menu"><summary class="action oak">Anderen Abschnitt<br>noch einmal erleben</summary><p data-replay-note>Hier erscheinen abgeschlossene Abschnitte.</p><a class="action oak" href="../abschnitt-1/?neu=1" data-replay-section="1" hidden>Die Eiche</a><a class="action oak" href="../abschnitt-2/?neu=1" data-replay-section="2" hidden>Spuren der Zeit</a><button class="action oak" id="restart">Winterschlaf</button>
-  <a class="action oak" href="../abschnitt-4/?neu=1" data-replay-section="4" hidden>Erste warme Sonnenstrahlen</a>
-  <a class="action oak" href="../abschnitt-5/?neu=1" data-replay-section="5" hidden>Der Frühling beginnt</a>
-  <a class="action oak" href="../abschnitt-6/?neu=1" data-replay-section="6" hidden>Die Freude der Eiche</a>
-  <a class="action oak" href="../abschnitt-7/?neu=1" data-replay-section="7" hidden>Sommer</a>
-  <a class="action oak" href="../abschnitt-8/?neu=1" data-replay-section="8" hidden><span class="button-label">Herbst</span></a><a class="action oak" href="../abschnitt-9/?neu=1" data-replay-section="9" hidden><span class="button-label">Veränderung</span></a><a class="action oak" href="../abschnitt-10/?neu=1" data-replay-section="10" hidden><span class="button-label">Abschied</span></a>
+<details class="scene-menu"><summary>Anderen Abschnitt noch einmal erleben</summary><p data-replay-note>Hier erscheinen abgeschlossene Abschnitte.</p><a href="../abschnitt-1/?neu=1" data-replay-section="1" hidden>Die Eiche</a><a href="../abschnitt-2/?neu=1" data-replay-section="2" hidden>Spuren der Zeit</a><button class="action oak" id="restart">Winterschlaf</button>
+  <a href="../abschnitt-4/?neu=1" data-replay-section="4" hidden>Erste warme Sonnenstrahlen</a>
+  <a href="../abschnitt-5/?neu=1" data-replay-section="5" hidden>Der Frühling beginnt</a>
+  <a href="../abschnitt-6/?neu=1" data-replay-section="6" hidden>Die Freude der Eiche</a>
+  <a href="../abschnitt-7/?neu=1" data-replay-section="7" hidden>Sommer</a>
+  <a href="../abschnitt-8/?neu=1" data-replay-section="8" hidden>Herbst</a><a href="../abschnitt-9/?neu=1" data-replay-section="9" hidden>Veränderung</a><a href="../abschnitt-10/?neu=1" data-replay-section="10" hidden>Abschied</a>
 </details>
 <section id="screen"></section>
 <nav><button id="back" class="action oak">Zurück</button><span class="counter" id="counter" aria-live="polite"></span><button id="next" class="action oak">Weiter</button></nav>
 <footer>In deinem Tempo. Ohne Zeitdruck.</footer>
 </main><dialog id="info"><h2>Informationen &amp; Kontakt</h2><p>Die Eiche · Heike Amthor</p><p>Sprecherin: Nadine Weder.</p><button class="action oak" id="closeInfo">Schließen</button></dialog>
-<script src="../buch-weiter.js"></script>
+<script src="../buch-weiter.js?v=2"></script>
 <script src="../../shared/spielerprofile.js"></script>
 <script src="../lesetreppen.js?v=1"></script>
-<script src="../spielstand.js?v=13"></script><script src="../page-turn.js"></script><script src="../aufgaben-feedback.js"></script><script src="../filmsteuerung.js"></script><script>
+<script src="../spielstand.js?v=14"></script><script src="../page-turn.js"></script><script src="../aufgaben-feedback.js"></script><script src="../filmsteuerung.js"></script><script>
 const $=id=>document.getElementById(id), screen=$('screen'), media={image:'../../assets/die-eiche/abschnitt-3/winterbild.webp',skate:'../../assets/die-eiche/abschnitt-3/schlittschuh.mp4',birds:'../../assets/die-eiche/abschnitt-3/voegel.mp4',turn:'../../assets/die-eiche/abschnitt-1/blaettern.mp3',book:'../../assets/die-eiche/abschnitt-2/buchoeffnen.mp4',still:'../../assets/die-eiche/abschnitt-2/buch-standbild.jpg',swirl:'../../assets/die-eiche/abschnitt-2/kringel.png',audio:'../../assets/die-eiche/abschnitt-3/vorleseton.mp3'};
 const a='Der See hat eine Decke aus Eis. Kinder laufen darauf Schlittschuh. Sie tragen dicke Mützen. Ihre Wangen sind rot. Ihre Augen leuchten vor Freude. Die Eiche scheint nichts zu merken. Oder merkt sie es doch?';
 const b='Sie steht ganz still. Nur der Wind bewegt ihre Zweige. Oben in den Ästen streiten sich Krähen und Tauben. Jeder will den besten Platz.';

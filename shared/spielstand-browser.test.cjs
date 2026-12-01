@@ -30,6 +30,11 @@ async function run(browser) {
   const link = name => page.getByRole('link', {name, exact: true});
   const button = name => page.getByRole('button', {name, exact: true});
   const click = selector => page.locator(selector).click();
+  async function resumeOak() {
+    await link('Zur Spielauswahl').click();
+    await link('Die Eiche').click();
+    await button('Spiel fortsetzen').click();
+  }
   async function create(name) {
     await page.getByRole('textbox', {name: 'Neues Profil'}).fill(name);
     await button('Profil anlegen').click();
@@ -114,7 +119,11 @@ async function run(browser) {
   await click('#next');
   await page.reload();
   await page.locator('#counter').filter({hasText: '2 / 8'}).waitFor();
-  await link('Wiederholung beenden').click();
+  assert.equal(await page.locator('.wiederholung-beenden').count(), 0);
+  await click('.scene-menu summary');
+  await link('Noch eine Lesetreppe legen').tap();
+  await page.locator('#counter').filter({hasText: 'Lesetreppe 2 / 5'}).waitFor();
+  await button('Zurück zur Geschichte').tap();
   await page.locator('#words.solved').waitFor();
   await click('#next');
   await click('#blatt-next');
@@ -194,7 +203,8 @@ async function run(browser) {
   await showSnowFinale();
   await page.locator('#snow-finale').evaluate(video => { video.currentTime = video.duration - .2; });
   await page.locator('#snow-end-title').waitFor();
-  await link('Wiederholung beenden').click();
+  assert.equal(await page.locator('.wiederholung-beenden').count(), 0);
+  await resumeOak();
   await page.locator('#snow-end-title').waitFor();
   assert.deepEqual(await page.evaluate(() => EicheProgress.readForVisit(10)), mainEnd);
 
@@ -218,6 +228,35 @@ async function run(browser) {
   await click('.scene-menu summary');
   assert.ok(await link('Abschied').isVisible());
   assert.equal(await page.evaluate(() => EicheProgress.readForVisit(9)), null);
+  await link('Veränderung').tap();
+  await page.waitForURL(url => url.searchParams.has('wiederholung'));
+  await click('#next');
+  await page.locator('#exercise').waitFor();
+  for (const move of await stairMoves(0)) await place(move);
+  await page.locator('#words.solved').waitFor();
+  await button('Noch eine Lesetreppe legen').tap();
+  await page.locator('#counter').filter({hasText: 'Lesetreppe 2 / 5'}).waitFor();
+  await page.reload();
+  await page.locator('#counter').filter({hasText: 'Lesetreppe 2 / 5'}).waitFor();
+  await click('.scene-menu summary');
+  const extra = link('Noch eine Lesetreppe legen');
+  await extra.waitFor();
+  assert.ok(await extra.evaluate(link => {
+    const chapter = link.parentElement.querySelector('[data-replay-section="9"]');
+    return link.getBoundingClientRect().left > chapter.getBoundingClientRect().left &&
+      getComputedStyle(link).textDecorationLine === 'underline';
+  }));
+  const replayId = new URL(page.url()).searchParams.get('wiederholung');
+  await extra.tap();
+  await page.waitForURL(url => url.searchParams.get('wiederholung') === replayId &&
+    url.searchParams.get('lesetreppe') === 'weiter');
+  await page.locator('#counter').filter({hasText: 'Lesetreppe 2 / 5'}).waitFor();
+  assert.ok(!await button('Noch eine?').isVisible());
+  await button('Zurück zur Geschichte').tap();
+  await page.waitForURL(url => url.searchParams.get('wiederholung') === replayId &&
+    !url.searchParams.has('lesetreppe'));
+  await page.locator('#counter').filter({hasText: 'Lesetreppe 2 / 5'}).waitFor();
+  assert.equal(await page.evaluate(() => EicheProgress.latest()), 1);
   await link('Zur Spielauswahl').click();
   await link('Die Eiche').click();
   page.once('dialog', dialog => dialog.accept());

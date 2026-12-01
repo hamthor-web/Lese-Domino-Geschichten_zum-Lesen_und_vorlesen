@@ -1,9 +1,37 @@
-.wiederholung-beenden {
-  display: inline-block;
-  margin-block: .5rem;
-  padding: .6rem .8rem;
-  border: 1px solid currentColor;
-  border-radius: .6rem;
+.scene-menu summary {
+  list-style: revert;
+  cursor: pointer;
+  width: fit-content;
+  min-height: 0;
+  padding: .4rem 0;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.scene-menu summary::-webkit-details-marker {
+  display: revert;
+}
+
+.scene-menu a[data-replay-section],
+.scene-menu #more-stairs-menu,
+.scene-menu #more-stairs-chapter {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 0;
+  padding: .4rem 0;
   color: inherit;
-  background: #fff6df;
+}
+
+.scene-menu a[data-replay-section],
+.scene-menu #more-stairs-menu {
+  text-decoration: underline;
+}
+
+.scene-menu #more-stairs-menu {
+  margin-inline-start: 1.25rem;
+}
+
+.scene-menu [hidden] {
+  display: none !important;
 }
