@@ -70,7 +70,12 @@ const fresh = () => ({
 
 let state = fresh();
 let selected = null;
-let narration = null;
+const narration = createEicheNarration(section, playbackState => {
+  if (state.page !== 'listen') return;
+  status(playbackState === 'error'
+    ? 'Die Aufnahme konnte nicht abgespielt werden. Du kannst die Geschichte mitlesen.'
+    : '');
+});
 
 function restore() {
   const saved = EicheProgress.readForVisit(section);
@@ -102,7 +107,7 @@ function setPage(page, backward = false) {
   if (EichePageTurn.busy) return;
   video.pause();
   byId('bookClip')?.pause();
-  stopSpeech();
+  narration.stop();
   EichePageTurn.run(() => {
     selected = null;
     state.page = page;
@@ -353,44 +358,11 @@ screen.addEventListener('click', event => {
       button.setAttribute('aria-pressed', String(Number(button.dataset.word) === selected));
     }
   } else if (target.dataset.speech === 'start') {
-    startSpeech();
+    narration.start();
   } else if (target.dataset.speech === 'stop') {
-    stopSpeech();
-    status('');
+    narration.stop();
   }
 });
-
-function stopSpeech() {
-  if (!narration) return;
-  narration = null;
-  window.speechSynthesis.cancel();
-}
-
-function startSpeech() {
-  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
-    status('Auf diesem Gerät kannst du die Geschichte mitlesen.');
-    return;
-  }
-  stopSpeech();
-  const utterance = new SpeechSynthesisUtterance(original.join(' '));
-  utterance.lang = 'de-DE';
-  utterance.rate = .85;
-  const voice = speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('de'));
-  if (voice) utterance.voice = voice;
-  utterance.onend = () => {
-    if (narration !== utterance) return;
-    narration = null;
-    status('');
-  };
-  utterance.onerror = () => {
-    if (narration !== utterance) return;
-    narration = null;
-    status('Die Vorlesestimme ist gerade nicht verfügbar. Du kannst die Geschichte mitlesen.');
-  };
-  narration = utterance;
-  status('Die Stimme deines Geräts liest die Geschichte vor.');
-  speechSynthesis.speak(utterance);
-}
 
 const filmControls = EicheFilmControls.connect(video, byId('film').querySelector('.film-controls'));
 video.addEventListener('playing', () => {

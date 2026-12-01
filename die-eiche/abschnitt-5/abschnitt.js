@@ -39,10 +39,10 @@ const filmControls = EicheFilmControls.connect(film, byId('film').querySelector(
   onMute(muted) { fishMuted = muted; }
 });
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const speech = createStorySpeech(() => {
+const narration = createEicheNarration(5, state => {
   const feedback = byId('speechFeedback');
-  if (feedback) feedback.textContent = speech.state === 'error'
-    ? 'Die Vorlesestimme ist gerade nicht verfügbar. Du kannst die Geschichte mitlesen.'
+  if (feedback) feedback.textContent = state === 'error'
+    ? 'Die Aufnahme konnte nicht abgespielt werden. Du kannst die Geschichte mitlesen.'
     : '';
 });
 
@@ -63,7 +63,7 @@ function save() {
 
 function goTo(page) {
   if (EichePageTurn.busy) return;
-  speech.stop();
+  narration.stop();
   film.pause();
   byId('bookClip')?.pause();
   EichePageTurn.run(() => {
@@ -138,10 +138,6 @@ function drawReading() {
     '<div class="read-aloud"><button type="button" class="game-button" data-speech="start">Vorlesen</button>' +
     '<button type="button" class="game-button" data-speech="stop">Stopp</button></div>' +
     '<p class="feedback" id="speechFeedback" role="status"></p>';
-  if (!speech.available) {
-    screen.querySelectorAll('[data-speech]').forEach(button => button.disabled = true);
-    byId('speechFeedback').textContent = 'Auf diesem Gerät kannst du die Geschichte mitlesen.';
-  }
 }
 
 function drawBook() {
@@ -226,8 +222,8 @@ screen.addEventListener('click', event => {
     save();
     updateDifferences();
     if (event.detail === 0) (button.parentElement.querySelector('.hit:not([hidden])') || next).focus();
-  } else if (button.dataset.speech === 'start') speech.start(original);
-  else if (button.dataset.speech === 'stop') speech.stop();
+  } else if (button.dataset.speech === 'start') narration.start();
+  else if (button.dataset.speech === 'stop') narration.stop();
 });
 
 back.addEventListener('click', () => {
@@ -243,7 +239,7 @@ next.addEventListener('click', () => {
   if (state.page < lastPage) goTo(state.page + 1);
 });
 addEventListener('pagehide', () => {
-  speech.stop();
+  narration.stop();
   film.pause();
 });
 

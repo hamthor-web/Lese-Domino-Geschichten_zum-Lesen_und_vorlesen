@@ -26,11 +26,11 @@ const film = byId('springVideo');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const section = 6;
 const lastPage = 3;
-const speech = createStorySpeech(() => {
+const narration = createEicheNarration(6, state => {
   const feedback = byId('speechFeedback');
   if (feedback) {
-    feedback.textContent = speech.state === 'error'
-      ? 'Die Vorlesestimme ist gerade nicht verfügbar. Du kannst die Geschichte mitlesen.'
+    feedback.textContent = state === 'error'
+      ? 'Die Aufnahme konnte nicht abgespielt werden. Du kannst die Geschichte mitlesen.'
       : '';
   }
 });
@@ -74,7 +74,7 @@ function save() {
 
 function navigate(page) {
   if (EichePageTurn.busy) return;
-  speech.stop();
+  narration.stop();
   film.pause();
   screen.querySelector('.nonsense-reward video')?.pause();
   byId('bookClip')?.pause();
@@ -271,10 +271,6 @@ function drawOriginal() {
     '<div class="read-aloud"><button type="button" class="game-button" data-speech="start">Vorlesen</button>' +
     '<button type="button" class="game-button" data-speech="stop">Stopp</button></div>' +
     '<p class="feedback" id="speechFeedback" role="status"></p>';
-  if (!speech.available) {
-    screen.querySelectorAll('[data-speech]').forEach(button => button.disabled = true);
-    byId('speechFeedback').textContent = 'Auf diesem Gerät kannst du die Geschichte mitlesen.';
-  }
 }
 
 function drawBook() {
@@ -355,8 +351,8 @@ screen.addEventListener('click', event => {
     partButton(first).focus({preventScroll: true});
     EicheFeedback.moveCard(partButton(first), origin);
     EicheFeedback.moveCard(partButton(second), origin);
-  } else if (button.dataset.speech === 'start') speech.start(original);
-  else if (button.dataset.speech === 'stop') speech.stop();
+  } else if (button.dataset.speech === 'start') narration.start();
+  else if (button.dataset.speech === 'stop') narration.stop();
 });
 
 const oakFilmControls = EicheFilmControls.connect(film, byId('film').querySelector('.film-controls'));
@@ -374,7 +370,7 @@ next.addEventListener('click', () => {
   if (state.page < lastPage) navigate(state.page + 1);
 });
 addEventListener('pagehide', () => {
-  speech.stop();
+  narration.stop();
   film.pause();
   screen.querySelector('.nonsense-reward video')?.pause();
   byId('bookClip')?.pause();

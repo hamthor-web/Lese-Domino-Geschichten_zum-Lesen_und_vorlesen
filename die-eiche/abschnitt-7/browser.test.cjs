@@ -159,14 +159,12 @@ module.exports = async function checkSummer(context, base) {
     assert.equal(await original.count(), 3);
     assert.match(await original.first().innerText(), /^Im Sommer fanden allerlei Tiere/);
     assert.match(await original.last().innerText(), /Mücken ihren abendlichen Reigen\.$/);
-    await page.evaluate(() => {
-      window.speechSynthesis.speak = utterance => {
-        window.summerSpoken = (window.summerSpoken || '') + utterance.text;
-        utterance.onend();
-      };
-    });
+    const narrationResponse = page.waitForResponse(response =>
+      response.url().endsWith('/assets/die-eiche/die-eiche-sprachfassung.mp3') && response.ok()
+    );
     await page.getByRole('button', {name: 'Vorlesen', exact: true}).click();
-    assert.match(await page.evaluate(() => window.summerSpoken), /abendlichen Reigen/);
+    await narrationResponse;
+    await page.getByRole('button', {name: 'Stopp', exact: true}).click();
     await next.click();
     await page.setViewportSize({width: 393, height: 852});
     await page.getByRole('heading', {name: 'Kreuzworträtsel', exact: true}).waitFor();

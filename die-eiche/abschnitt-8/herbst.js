@@ -111,21 +111,21 @@ function render(){const p=pages[current];let left='',right='';layout.classList.t
 }
 
 function updateWordStep(){const section=document.querySelector('#sentence-step');if(!section)return;const done=wordState.every(r=>r.solved);section.hidden=!done;const f=document.querySelector('#feedback');if(done&&f&&falseSentenceChoice===null&&!f.textContent)f.textContent='Prima! Welcher Satz stimmt nicht?';refreshNavigation()}
-let narration=null;
-function speechControls(){
- const pause=document.querySelector('[data-action="pause-speech"]');
- if(!pause)return;
- pause.disabled=!narration;pause.textContent=narration&&speechSynthesis.paused?'Fortsetzen':'Pause';
- document.querySelector('[data-action="stop-speech"]').disabled=!narration;
-}
-function stopSpeech(){
- narration=null;window.speechSynthesis?.cancel();speechControls();
-}
-window.addEventListener('pagehide',stopSpeech);
+const narration = createEicheNarration(section, state => {
+ const pause = document.querySelector('[data-action="pause-speech"]');
+ if (!pause) return;
+ const active = state === 'playing' || state === 'paused';
+ pause.disabled = !active;
+ pause.textContent = state === 'paused' ? 'Fortsetzen' : 'Pause';
+ document.querySelector('[data-action="stop-speech"]').disabled = !active;
+ document.querySelector('#feedback').textContent = state === 'error'
+   ? 'Die Aufnahme konnte nicht abgespielt werden. Du kannst die Geschichte mitlesen.'
+   : '';
+});
 function turn(step) {
  const target = current + step;
  if (EichePageTurn.busy || !pages[target]) return;
- stopSpeech();
+ narration.stop();
  layout.querySelectorAll('video').forEach(video => video.pause());
  EichePageTurn.run(() => {
    current = target;
@@ -141,17 +141,9 @@ back.addEventListener('click', () => {
 });next.addEventListener('click',()=>{if(!pageSolved())return;turn(1)});replaySection.addEventListener('click', () => location.assign('?neu=1'));
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b || EichePageTurn.busy)return;const act=b.dataset.action;
- if(act==='speak'&&'speechSynthesis' in window){
-   stopSpeech();
-   const utterance=new SpeechSynthesisUtterance(pages[current].text);
-   utterance.lang='de-DE';utterance.onend=utterance.onerror=()=>{if(narration===utterance)stopSpeech()};
-   narration=utterance;speechControls();speechSynthesis.speak(utterance);
- }
- if(act==='pause-speech'&&narration){
-   if(speechSynthesis.paused)speechSynthesis.resume();else speechSynthesis.pause();
-   speechControls();
- }
- if(act==='stop-speech')stopSpeech();
+ if(act==='speak')narration.start();
+ if(act==='pause-speech')narration.togglePause();
+ if(act==='stop-speech')narration.stop();
 
  if(act==='cut'){
    const row=wordState[activeWord], pos=Number(b.dataset.pos);

@@ -255,10 +255,9 @@ const summerStory = (() => {
     const stop = button('Stopp');
     controls.append(play, stop);
     screen.append(controls);
-    play.disabled = stop.disabled = !speech.available;
-    play.onclick = () => speech.start(original.join(' '));
-    stop.onclick = speech.stop;
-    status(speech.available ? '' : 'Auf diesem Gerät kannst du die Geschichte mitlesen.').id = 'summer-speech-status';
+    play.onclick = narration.start;
+    stop.onclick = narration.stop;
+    status('').id = 'summer-speech-status';
   }
 
   const filmControls = EicheFilmControls.connect(film, byId('summer-film').querySelector('.film-controls'), {
@@ -289,9 +288,9 @@ const summerStory = (() => {
     if (!motion.matches) filmControls.play(true);
   }
 
-  const speech = createStorySpeech(() => {
+  const narration = createEicheNarration(7, state => {
     const note = byId('summer-speech-status');
-    if (note) note.textContent = speech.state === 'error' ? 'Die Vorlesestimme ist gerade nicht verfügbar.' : '';
+    if (note) note.textContent = state === 'error' ? 'Die Aufnahme konnte nicht abgespielt werden.' : '';
   });
 
   function revealBookTitle() {
@@ -356,7 +355,7 @@ const summerStory = (() => {
   function changePage(direction) {
     const target = step + direction;
     if (EichePageTurn.busy || !pages[target] || (pages[target].book && !crosswordSolved)) return;
-    speech.stop();
+    narration.stop();
     film.pause();
     bookClip.pause();
     bookAdvance.hide();
@@ -395,7 +394,7 @@ const summerStory = (() => {
     });
   }
   addEventListener('pagehide', () => {
-    speech.stop();
+    narration.stop();
     film.pause();
     bookClip.pause();
   });
