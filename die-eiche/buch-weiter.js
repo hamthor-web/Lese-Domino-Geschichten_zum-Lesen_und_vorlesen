@@ -2,7 +2,7 @@
 
 function createEicheBookAdvance(button, advance) {
   if (window.EicheProgress?.isReplay) {
-    button.setAttribute('aria-label', 'Wiederholung beenden');
+    button.setAttribute('aria-label', 'Zurück zur Geschichte');
   }
   const video = document.createElement('video');
   video.muted = true;
