@@ -9,7 +9,7 @@
   dialog.innerHTML = `
     <h2 id="appInfoTitle" tabindex="-1" autofocus>Informationen &amp; Kontakt</h2>
     <p>${isEiche ? 'Die Eiche' : 'Silvana · Das Land der glitzernden Spinnweben'} · Heike Amthor</p>
-    ${isEiche ? '' : '<p>Sprecherin: Nadine Weder</p>'}
+    ${isEiche ? '' : '<p>Sprecherin: <a href="https://www.nadine-weder.de/" target="_blank" rel="noopener noreferrer">Nadine Weder</a></p>'}
     <nav aria-label="Informationen zur App">
       <a href="https://lesespiele.heike-amthor.de/impressum" target="_blank" rel="noopener noreferrer">Impressum <span>(Website)</span></a>
       <a href="https://lesespiele.heike-amthor.de/datenschutz" target="_blank" rel="noopener noreferrer">Datenschutz <span>(Website)</span></a>
