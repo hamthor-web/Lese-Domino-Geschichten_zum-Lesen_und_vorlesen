@@ -106,10 +106,10 @@ function createStorySpeech(onChange) {
   return {available, get state() { return state; }, start, stop, toggle};
 }
 
-function createSilvanaRecording(update) {
+function createSilvanaRecording(update, scene) {
   const audio = new Audio();
   audio.preload = 'none';
-  audio.src = '../silvana/silvana-nadine.mp3';
+  audio.src = scene ? `../silvana/audio/szene-${scene}.mp3` : '../silvana/silvana-nadine.mp3';
   let state = 'idle';
   let attempt = 0;
   function change(next) {
@@ -180,8 +180,13 @@ function mountStoryReading(container, text, {id = 'audioToggle', title = 'Vorles
     error: 'Erneut vorlesen'
   };
   button.dataset.actionLabel = [label, ...Object.values(labels)].join('|');
-  const speech = recording
-    ? createSilvanaRecording(update) : createStorySpeech(update);
+  // The finale offers both scene 14 and the complete recording.
+  const scene = Number(document.querySelector('.scene-menu[data-scene]')?.dataset.scene);
+  const folder = scene === 1 ? 'vorschau-einfuehrung' : 'szene-' + scene;
+  const isScene = Number.isInteger(scene) && scene >= 1 && scene <= 14 &&
+    location.pathname.split('/').includes(folder);
+  const speech = recording || isScene
+    ? createSilvanaRecording(update, recording ? null : scene) : createStorySpeech(update);
   function update() {
     button.textContent = labels[speech.state] || label;
     button.disabled = !speech.available;
