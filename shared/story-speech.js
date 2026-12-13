@@ -109,7 +109,7 @@ function createStorySpeech(onChange) {
 function createSilvanaRecording(update, scene) {
   const audio = new Audio();
   audio.preload = 'none';
-  audio.src = scene ? `../silvana/audio/szene-${scene}.mp3` : '../silvana/silvana-nadine.mp3';
+  audio.src = scene ? `../silvana/endfassung/szene-${scene}.mp3` : '../silvana/endfassung/silvana.mp3';
   let state = 'idle';
   let attempt = 0;
   function change(next) {

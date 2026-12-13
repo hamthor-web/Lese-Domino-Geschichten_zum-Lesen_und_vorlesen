@@ -10,6 +10,7 @@
     {word: 'FLIEGE', letters: 'EGFELI', image: 'fliege', alt: 'Eine Fliege auf einem Haselblatt'}
   ];
   const original = [
+    'Sie saßen eine Weile nebeneinander.',
     'Hinter ihnen verlagerte ein Pferd ungeduldig sein Gewicht. Der kranke Diener würgte leise hinter einer Buche. Niemand sagte etwas dazu.',
     'Die Sonne stieg höher. Das Netz verlor sein Glitzern, Tropfen für Tropfen. Bald war nur noch das Gespinst zwischen den Zweigen zu erkennen. Grau. Dünn. Mit der dicken Spinne und einer hilflosen kleinen Fliege darin.',
     '„Und jetzt?“, fragte der König. Elin zuckte mit den Schultern.'

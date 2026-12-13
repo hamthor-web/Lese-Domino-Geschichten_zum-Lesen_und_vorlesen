@@ -7,8 +7,7 @@
     'Elin ging zu dem Haselstrauch und hockte sich hin. Ohne Rücksicht auf ihren Rock. Der König zögerte kurz, dann ging er ebenfalls in die Knie. Sein Mantel schleifte über den feuchten Boden.',
     'Aus der Nähe sah das Netz anders aus. Die Fäden waren dünner, als er erwartet hatte. Fast nicht vorhanden. Und doch hielten sie das Gewicht der Tropfen. In einem davon stand der Wald auf dem Kopf. In einem anderen spiegelte sich ein winziger Ausschnitt des Himmels. Und in dem Tropfen dort sah er seine Krone funkeln. Winzig.',
     'Ein Tropfen löste sich und fiel lautlos auf den Boden. Dann noch einer.',
-    '„Es geht kaputt“, sagte der König. „Nein“, antwortete Elin.',
-    'Sie saßen eine Weile nebeneinander.'
+    '„Es geht kaputt“, sagte der König. „Nein“, antwortete Elin.'
   ].join('\n\n');
   const pictures = Array.from(document.querySelectorAll('[data-picture]'));
   const targets = Array.from(document.querySelectorAll('[data-target]'));
