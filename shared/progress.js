@@ -87,7 +87,8 @@ window.SilvanaProgress = (() => {
   }
 
   function advance(scene) {
-    location.assign(replay ? resumeOrHome() : '../' + scenePath(scene) + '/?einstieg=1');
+    const repeatNext = replay && store.get().unlocked?.includes(scene);
+    location.assign('../' + scenePath(scene) + (repeatNext ? '/?neu=1' : '/?einstieg=1'));
   }
 
   function read(historyState) {

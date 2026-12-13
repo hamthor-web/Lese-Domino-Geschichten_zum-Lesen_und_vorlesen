@@ -189,7 +189,9 @@ window.EicheProgress = (() => {
   }
 
   function advance(number) {
-    location.assign(replay ? resumeUrl() : '../abschnitt-' + (number + 1) + '/?einstieg=1');
+    const next = number + 1;
+    const repeatNext = replay && store.get().unlocked?.includes(next);
+    location.assign('../abschnitt-' + next + (repeatNext ? '/?neu=1' : '/?einstieg=1'));
   }
 
   function extraReturnUrl() {
