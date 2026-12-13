@@ -106,7 +106,48 @@ function createStorySpeech(onChange) {
   return {available, get state() { return state; }, start, stop, toggle};
 }
 
-function mountStoryReading(container, text, {id = 'audioToggle', title = 'Vorlesegeschichte', label = 'Geschichte vorlesen', statusId = 'audioStatus', readingId, textId, readingLabel = 'Geschichte mitlesen', beforeToggle} = {}) {
+function createSilvanaRecording(update) {
+  const audio = new Audio();
+  audio.preload = 'none';
+  audio.src = '../silvana/silvana-nadine.mp3';
+  let state = 'idle';
+  let attempt = 0;
+  function change(next) {
+    state = next;
+    update();
+  }
+  function pause() {
+    ++attempt;
+    audio.pause();
+    change('paused');
+  }
+  function toggle() {
+    if (state === 'playing') return pause();
+    if (state === 'error') audio.load();
+    if (state === 'ended') audio.currentTime = 0;
+    const token = ++attempt;
+    change('playing');
+    audio.play().catch(() => {
+      if (token === attempt) change('error');
+    });
+  }
+  audio.onended = () => change('ended');
+  audio.onpause = () => {
+    if (audio.paused && !audio.ended && state === 'playing') change('paused');
+  };
+  audio.onerror = () => change('error');
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state === 'playing') pause();
+  });
+  return {available: true, get state() { return state; }, toggle, stop() {
+    ++attempt;
+    audio.pause();
+    if (audio.readyState) audio.currentTime = 0;
+    change('idle');
+  }};
+}
+
+function mountStoryReading(container, text, {id = 'audioToggle', title = 'Vorlesegeschichte', label = 'Geschichte vorlesen', statusId = 'audioStatus', readingId, textId, readingLabel = 'Geschichte mitlesen', beforeToggle, recording = false} = {}) {
   const section = document.createElement('section');
   section.className = 'story-end';
   const heading = document.createElement('h2');
@@ -139,7 +180,8 @@ function mountStoryReading(container, text, {id = 'audioToggle', title = 'Vorles
     error: 'Erneut vorlesen'
   };
   button.dataset.actionLabel = [label, ...Object.values(labels)].join('|');
-  const speech = createStorySpeech(update);
+  const speech = recording
+    ? createSilvanaRecording(update) : createStorySpeech(update);
   function update() {
     button.textContent = labels[speech.state] || label;
     button.disabled = !speech.available;

@@ -12,7 +12,7 @@ fetch('../szene-14/assets/vorlesetext.json')
   .then(text => {
     if (typeof text.full !== 'string' || !text.full.trim()) throw new Error('Vorlesetext fehlt');
     status.hidden = true;
-    speech = mountStoryReading(reading, text.full, {
+    speech = mountStoryReading(reading, text.full, { recording: true,
       id: 'silvana-listen', title: 'Die ganze Geschichte', label: 'Geschichte vorlesen',
       readingLabel: 'Ganze Geschichte mitlesen'
     });

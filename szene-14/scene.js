@@ -298,7 +298,7 @@
       lastSpeech = mountStoryReading(byId('lastReading'), text.last, {
         id: 'listenLast', label: 'Szene vorlesen', beforeToggle: () => fullSpeech.stop()
       });
-      fullSpeech = mountStoryReading(byId('fullReading'), text.full, {
+      fullSpeech = mountStoryReading(byId('fullReading'), text.full, { recording: true,
         id: 'listenFull', title: 'Die ganze Geschichte', label: 'Ganze Geschichte vorlesen',
         statusId: 'fullSpeechStatus', readingId: 'readFull', textId: 'fullStory',
         readingLabel: 'Ganze Geschichte mitlesen', beforeToggle: () => lastSpeech.stop()
