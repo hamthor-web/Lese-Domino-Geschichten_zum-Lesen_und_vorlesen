@@ -15,7 +15,7 @@ layout: null
   <script src="shared/installieren.js?v=7" defer></script>
   <script src="shared/spielerprofile.js?v=2" defer></script>
   <script src="shared/spielerauswahl.js?v=2" defer></script>
-  <script src="shared/geschichtenauswahl.js?v=3" defer></script>
+  <script src="shared/geschichtenauswahl.js?v=4" defer></script>
   <style>
     @font-face { font-family: Andika; src: url('vorschau-einfuehrung/assets/fonts/Andika-Regular.ttf'); font-weight: 400; font-display: swap }
     @font-face { font-family: Andika; src: url('vorschau-einfuehrung/assets/fonts/Andika-Bold.ttf'); font-weight: 700; font-display: swap }
@@ -50,7 +50,7 @@ layout: null
     h1 { margin: .8rem 0; font: bold clamp(1.65rem, 5vw, 2.9rem)/1.15 Georgia, serif }
     .scene {
       display: grid;
-      --media-width: min(42rem, 70svh * 840 / 692);
+      --media-width: min(54rem, 65svh * 1672 / 940);
       width: min(100%, calc(var(--media-width) + clamp(2rem, 9vw, 6rem)));
       margin: clamp(.9rem, 3svh, 1.8rem) auto 1rem;
     }
@@ -58,9 +58,9 @@ layout: null
       grid-area: 1 / 1;
       justify-self: center;
       width: min(100%, var(--media-width));
-      margin-top: clamp(3rem, 6svh, 4rem);
+      margin-top: max(4rem, 62px);
       display: grid;
-      aspect-ratio: 840 / 692;
+      aspect-ratio: 1672 / 940;
       overflow: hidden;
       border-radius: 1rem;
     }
@@ -68,6 +68,7 @@ layout: null
       grid-area: 1 / 1;
       display: block;
       width: 100%;
+      min-width: 0;
       height: 100%;
       min-height: 0;
       object-fit: contain;
@@ -115,6 +116,9 @@ layout: null
     }
     .choice::before { width: 10px; height: 10px; top: calc(100% + 3px); left: var(--tail-near) }
     .choice::after { width: 6px; height: 6px; top: calc(100% + 15px); left: var(--tail-far) }
+    @media (max-width: 32rem) {
+      .choice { font-size: clamp(1.2rem, 5vw, 1.4rem); padding-inline: .2rem }
+    }
     .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 .55rem }
     .actions button { min-height: 48px; max-width: 100%; margin: .25rem 0 .75rem; padding: .4rem 1rem; background: #f8e8ca; border: 1px solid #795136; border-radius: .75rem; color: inherit; font: inherit; font-weight: bold; cursor: pointer }
     .hilfe, .note { max-width: 35rem; margin-inline: auto; text-align: center }
@@ -125,9 +129,21 @@ layout: null
     .note-heading { margin: 1.25rem auto 0; font-size: 1.05rem }
     :focus-visible { outline: 3px solid #305d44; outline-offset: 4px }
     @media (orientation: landscape) and (max-height: 540px) {
-      .scene { --media-width: max(48svh, calc(100svh - 9.25rem)) * 840 / 692; margin-block: .6rem }
-      .scene-media { margin-top: 2.7rem }
+      .scene { --media-width: calc(max(43svh, 100svh - 14rem) * 1672 / 940); margin-block: .6rem }
+      .scene-media { margin-top: max(4rem, 62px) }
       h1 { margin: .4rem 0; font-size: 1.65rem }
+    }
+    @media (orientation: landscape) {
+      .parent-tools { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap }
+      .parent-info { margin-inline-start: 0 }
+      .scene { --media-width: calc(max(42svh, 100svh - 17rem) * 1672 / 940) }
+    }
+    @media (orientation: landscape) and (max-height: 540px) {
+      .parent-tools { padding-top: .2rem }
+      .landing-content { padding-block: 0 }
+      .scene { --media-width: calc(max(45svh, 100svh - 11.5rem) * 1672 / 940); margin-block: .2rem }
+      .choice { font-size: 1.2rem; padding: .25rem; min-height: 46px }
+      .scene-media { margin-top: max(3.2rem, 49px) }
     }
     #spielerprofile { width: min(27rem, calc(100% - 1rem)); max-height: 90dvh; padding: 1.25rem; border: 1px solid #79917f; border-radius: 1rem; background: #f7fbf7; color: #173c2a; }
     #spielerprofile::backdrop { background: #173c2add; }
@@ -152,8 +168,8 @@ layout: null
       <main>
         <div class="scene">
           <div class="scene-media">
-            <img id="lesebild" src="assets/wuerstchen-sitzt.webp" alt="Das Kleine Würstchen sitzt mit einem aufgeschlagenen Buch vor dem Bücherregal." width="840" height="692">
-            <video id="begrüßung" src="assets/wuerstchen-liest.mp4" poster="assets/wuerstchen-sitzt.webp" preload="none" muted playsinline aria-hidden="true" hidden></video>
+            <img id="lesebild" src="assets/wuerstchen-sitzt.webp?v=blick1" alt="Das Kleine Würstchen sitzt mit einem aufgeschlagenen Buch vor dem Bücherregal." width="1672" height="940">
+            <video id="begrüßung" src="assets/wuerstchen-liest.mp4?v=blick1" poster="assets/wuerstchen-sitzt.webp?v=blick1" preload="none" muted playsinline aria-hidden="true" hidden></video>
           </div>
           <nav id="geschichten" class="choices" aria-label="Geschichte auswählen">
             <a class="choice" href="die-eiche/">Die Eiche</a>
