@@ -91,17 +91,17 @@ function localServer() {
   const chapterStarts = [
     'Hinter den dunklen Bergen', 'Vier Straßen voller Schlaglöcher', 'In den Wäldern', 'Vor langer Zeit',
     'Eines Tages', '„Ich bezahle in Gold“', 'Am nächsten Morgen', 'Der König schnaubte', 'Am Rand des Weges',
-    '„Dann zeig mir', 'Hinter ihnen verlagerte ein Pferd', 'Auf der Rückreise', 'Die Königin', 'Dann sah er'
+    '„Dann zeig mir', 'Sie saßen eine Weile nebeneinander.', 'Auf der Rückreise', 'Die Königin', 'Dann sah er'
   ];
   const chapters = await browser.newContext({viewport: {width: 390, height: 844}});
 await useTestProfile(chapters);
   await chapters.addInitScript(() => {
-    Object.defineProperty(window, 'speechSynthesis', {
-      value: {getVoices: () => [], speak: utterance => { window.currentSpeech = utterance; }, cancel() {}}
-    });
-    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
-      value: class { constructor(text) { this.text = text; } }
-    });
+    // Observe real playback, including detached Audio objects.
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (...args) {
+      if (this instanceof HTMLAudioElement) window.lastNarration = this;
+      return play.apply(this, args);
+    };
   });
   const chapter = await chapters.newPage();
   chapter.on('pageerror', err => errors.push(err.message));
@@ -124,7 +124,11 @@ await useTestProfile(chapters);
     }
     await listen.click();
     assert.equal(await listen.textContent(), 'Pause');
-    assert(await chapter.evaluate(() => !!window.currentSpeech.text));
+    await chapter.waitForFunction(number => {
+      const audio = window.lastNarration;
+      return audio && !audio.paused && audio.currentTime > 0 &&
+        new URL(audio.currentSrc).pathname.endsWith('/silvana/endbearbeitung-20261213/szene-' + number + '.mp3');
+    }, number, {timeout: 10000});
     assert.deepEqual(await size(), initialSize);
     await listen.click();
     assert.equal(await listen.textContent(), 'Weiterhören');

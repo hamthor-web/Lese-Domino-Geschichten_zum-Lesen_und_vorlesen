@@ -136,6 +136,7 @@ async function checkAppInfo(page, description) {
   await dialog.waitFor();
   assert.equal(await dialog.getByText('Sprecherin: Nadine Weder', {exact: true}).count(), 1, description);
   assert.deepEqual(await dialog.getByRole('link').evaluateAll(links => links.map(a => [a.getAttribute('href'), a.target])), [
+    ['https://www.nadine-weder.de/', '_blank'],
     ['https://lesespiele.heike-amthor.de/impressum', '_blank'],
     ['https://lesespiele.heike-amthor.de/datenschutz', '_blank'],
     ['https://lesespiele.heike-amthor.de/', '_blank'],
@@ -394,6 +395,12 @@ await useTestProfile(context);
     const welcome = await checkStoryEntrances(page);
     console.log('PASS: Spielauswahl, beide Begrüßungsseiten und erste Abschnitte erreichbar.');
     if (!live) {
+      await page.goto(base + 'die-eiche/abschnitt-3/');
+      await page.locator('#infoButton').click();
+      const oakInfo = await page.locator('#info').innerText();
+      assert.match(oakInfo, /künstlicher Intelligenz/);
+      assert.doesNotMatch(oakInfo, /Nadine Weder/);
+      await page.locator('#closeInfo').click();
       await checkOakPageTurns(context);
       await checkOakOrderingFeedback(context);
       await checkSpring(context, base);
