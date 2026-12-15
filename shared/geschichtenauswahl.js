@@ -14,7 +14,7 @@
     }
   });
 
-  if (reducedMotion.matches) return;
+
   const profiles = document.getElementById('spielerprofile');
   if (profiles?.open) profiles.addEventListener('close', startIntro, {once: true});
   else startIntro();
@@ -27,6 +27,37 @@
     const clip = document.getElementById('begrüßung');
     const still = document.getElementById('lesebild');
     const choices = document.getElementById('geschichten');
+    const sound = document.getElementById('intro-klang');
+    const toggle = document.getElementById('intro-ton');
+    let stopped = false;
+    function stopSound() {
+      stopped = true;
+      sound.pause();
+      toggle.style.visibility = 'hidden';
+    }
+    function playSound() {
+      toggle.hidden = false;
+      toggle.textContent = 'Ton aus';
+      sound.play().catch(error => {
+        if (stopped) return;
+        if (error.name !== 'NotAllowedError') return stopSound();
+        toggle.textContent = 'Ton an';
+      });
+    }
+    toggle.onclick = () => {
+      if (sound.paused) playSound();
+      else {
+        sound.pause();
+        toggle.textContent = 'Ton an';
+      }
+    };
+    sound.addEventListener('ended', stopSound);
+    sound.addEventListener('error', stopSound);
+    choices.addEventListener('click', stopSound);
+    document.getElementById('profil-wechsel').addEventListener('click', stopSound);
+    window.addEventListener('pagehide', stopSound, {once: true});
+    playSound();
+    if (reducedMotion.matches) return;
     const deadline = setTimeout(finish, 6500);
     function finish() {
       clearTimeout(deadline);
