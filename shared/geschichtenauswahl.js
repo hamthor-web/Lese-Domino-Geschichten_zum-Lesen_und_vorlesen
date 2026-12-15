@@ -19,6 +19,22 @@
   if (profiles?.open) profiles.addEventListener('close', startIntro, {once: true});
   else startIntro();
 
+  function fadeIntro(sound, duration, done) {
+    if (sound.paused) return done();
+    const start = performance.now();
+    const volume = sound.volume;
+    const timer = setInterval(() => {
+      const left = Math.max(0, 1 - (performance.now() - start) / duration);
+      sound.volume = volume * left * left;
+      if (left === 0 || sound.paused) {
+        clearInterval(timer);
+        sound.pause();
+        sound.volume = volume;
+        done();
+      }
+    }, 20);
+  }
+
   function startIntro() {
     try {
       if (sessionStorage.getItem('lesegeschichten-begruesst-blick1')) return;
@@ -51,10 +67,23 @@
         toggle.textContent = 'Ton an';
       }
     };
-    sound.addEventListener('ended', stopSound);
     sound.addEventListener('error', stopSound);
-    choices.addEventListener('click', stopSound);
-    document.getElementById('profil-wechsel').addEventListener('click', stopSound);
+    let leaving = false;
+    choices.addEventListener('click', event => {
+      const link = event.target.closest('a[href]');
+      if (!link || event.defaultPrevented || event.button !== 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (leaving) return event.preventDefault();
+      if (sound.paused) return;
+      event.preventDefault();
+      leaving = true;
+      toggle.disabled = true;
+      fadeIntro(sound, 440, () => {
+        stopSound();
+        location.assign(link.href);
+      });
+    });
+    window.addEventListener('pageshow', () => { leaving = false; });
     window.addEventListener('pagehide', stopSound, {once: true});
     playSound();
     if (reducedMotion.matches) return;
