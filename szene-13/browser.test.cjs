@@ -104,6 +104,10 @@ await useTestProfile(chapters);
     };
   });
   const chapter = await chapters.newPage();
+  // Start the installed-app cache before visiting all story scenes.
+  await chapter.goto(base);
+  await chapter.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, {timeout: 10000})
+    .catch(() => console.log('OFFLINE-DIAGNOSE: Service Worker auf der Startseite nicht aktiv.'));
   chapter.on('pageerror', err => errors.push(err.message));
   for (const [index, text] of chapterStarts.entries()) {
     const number = index + 1;
@@ -137,6 +141,40 @@ await useTestProfile(chapters);
     assert.equal(await listen.textContent(), 'Pause');
     assert.deepEqual(await size(), initialSize);
   }
+  // Separately report offline playback, without describing a missing audio
+  // cache as a regression in the previously supported online playback.
+  const offline = await chapters.newPage();
+  const cachedRecordings = await chapter.evaluate(async () => {
+    const urls = Array.from({length: 14}, (_, index) =>
+      new URL('../silvana/endbearbeitung-20261213/szene-' + (index + 1) + '.mp3', location.href).href);
+    const matches = await Promise.all(urls.map(url => caches.match(url)));
+    return matches.filter(Boolean).length;
+  });
+  await chapter.close();
+  await chapters.setOffline(true);
+  const offlineResults = [];
+  for (let number = 1; number <= 14; number++) {
+    const path = number === 1 ? 'vorschau-einfuehrung/' : 'szene-' + number + '/';
+    try {
+      await offline.goto(base + path + '?abschnitt=abschluss', {waitUntil:'domcontentloaded', timeout:7000});
+      assert.equal(await offline.evaluate(() => navigator.onLine), false);
+      const listen = offline.locator('.story-end').first().getByRole('button');
+      await listen.waitFor({timeout:5000});
+      await listen.click({timeout:3000});
+      await offline.waitForFunction(number => {
+        const audio = window.lastNarration;
+        return audio && !audio.paused && audio.currentTime > 0 &&
+          new URL(audio.currentSrc).pathname.endsWith('/silvana/endbearbeitung-20261213/szene-' + number + '.mp3');
+      }, number, {timeout:3000});
+      offlineResults.push(number + ': Wiedergabe gestartet');
+    } catch (error) {
+      offlineResults.push(number + ': keine Wiedergabe nachgewiesen (' +
+        String(error.message).split('\n')[0] + ')');
+    }
+  }
+  console.log('OFFLINE-DIAGNOSE: ' + cachedRecordings + '/14 Aufnahmen im Service-Worker-Cache vor Netztrennung.');
+  console.log('OFFLINE-DIAGNOSE: ' + offlineResults.join(' | '));
+  await chapters.setOffline(false);
   await chapters.close();
 
   const questionCount = () => page.locator('#questions .speech-bubble:visible').count();

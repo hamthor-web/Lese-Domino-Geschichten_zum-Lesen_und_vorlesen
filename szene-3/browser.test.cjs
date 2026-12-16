@@ -1,4 +1,5 @@
 'use strict';
+const {observeNarration, verifyNarrationControls} = require('../shared/browser-narration-fixture.cjs');
 const {useTestProfile} = require('../shared/browser-profile-fixture.cjs');
 const assert=require('node:assert/strict');
 const {spawn}=require('node:child_process');
@@ -27,16 +28,7 @@ async function run(){
  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH ? {executablePath: process.env.CHROMIUM_PATH} : {channel: 'chrome'})});
  const context=await browser.newContext({viewport:{width:412,height:915},isMobile:true,hasTouch:true});
 await useTestProfile(context);
- // Nur der Sprachdienst ist simuliert; Navigation, DOM, Bilder und Video sind echt.
- await context.addInitScript(()=>{
-  window.__speechCalls=[];
-  Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
-   getVoices:()=>[],cancel:()=>window.__speechCalls.push('cancel'),
-   speak:u=>{window.__utterance=u;window.__speechCalls.push('speak');},
-   pause:()=>window.__speechCalls.push('pause'),resume:()=>window.__speechCalls.push('resume')
-  }});
-  Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class{constructor(text){this.text=text;}}});
- });
+ await observeNarration(context);
  const page=await context.newPage();
  page.on('pageerror',e=>errors.push(e.message));
  page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('favicon.ico'))errors.push(r.status()+' '+r.url());});
@@ -86,10 +78,7 @@ await useTestProfile(context);
  console.log('PASS: beide Lupen ohne Antwortwahl, Escape/Fokus; Sonnentag schließt, schüttelt und öffnet die Originalrolle.');
  assert.equal(await page.locator('#next').isVisible(),false);
  await page.locator('[data-answer="rain"]').click();
- for(const action of ['Pause','Weiterhören','Pause']){await page.locator('#audio').click();assert.match(await page.locator('#audio').innerText(),new RegExp(action));}
- await page.evaluate(()=>(() => {for(let i=0;i<100;i++) window.__utterance.onend();})());
- assert.match(await page.locator('#audio').innerText(),/Noch einmal/);
- await page.locator('#audio').click();assert.match(await page.locator('#audio').innerText(),/Pause/);
+ await verifyNarrationControls(page, '#audio', 2, /^Vier Straßen voller Schlaglöcher/);
 
  await page.locator('#scene3').scrollIntoViewIfNeeded();
  try{await page.waitForFunction(()=>document.getElementById('nextAnimation').ended,{},{timeout:20000});}catch(error){console.error('Videozustand:',await page.locator('#nextAnimation').evaluate(v=>({paused:v.paused,ended:v.ended,time:v.currentTime,duration:v.duration,ready:v.readyState,error:v.error&&v.error.message})));throw error;}
@@ -167,16 +156,8 @@ await useTestProfile(context);
  }
  await layout();
  await page.locator('#next').click();await layout();
- await page.locator('#audioToggle').click();assert.match(await page.locator('#audioToggle').innerText(),/Pause/);
- await page.locator('#audioToggle').click();assert.match(await page.locator('#audioToggle').innerText(),/Weiterhören/);
- await page.locator('#audioToggle').click();assert.match(await page.locator('#audioToggle').innerText(),/Pause/);
+ await verifyNarrationControls(page, '#audioToggle', 3, /^In den Wäldern/);
  assert.equal(await page.locator('#restartAudio').count(),0);
- await page.evaluate(()=>{for(let i=0;i<100;i++) window.__utterance.onend();});
- assert.match(await page.locator('#audioToggle').innerText(),/Noch einmal/);
- await page.locator('#audioToggle').click();
- assert.match(await page.locator('#audioToggle').innerText(),/Pause/);
- const calls=await page.evaluate(()=>window.__speechCalls);
- assert.ok(calls.filter(call=>call==='speak').length>1&&calls.includes('cancel'));
  const completion=page.locator('#scene4'),clip=page.locator('#completionVideo');
  assert.equal(await completion.isDisabled(),true);
  await page.waitForFunction(()=>document.getElementById('completionVideo').currentTime>0);
