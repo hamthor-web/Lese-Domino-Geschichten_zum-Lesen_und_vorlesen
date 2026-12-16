@@ -24,8 +24,39 @@ permissions:
   contents: read
 jobs:
   browser:
+    name: ${{ matrix.group }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: "Szenen 13/14 und alle Aufnahmen"
+            script: node szene-13/browser.test.cjs
+          - group: "Vorleseübergang Szene 6/7"
+            script: node szene-6/browser.test.cjs
+          - group: "Logiktests"
+            script: |
+              node shared/progress.test.cjs
+              node szene-3/answers.test.cjs
+              node --check szene-3/scene.js
+              node --check vorschau-einfuehrung/game.js
+              cd vorschau-einfuehrung
+              node tests/logic.cjs
+          - group: "Szene 7"
+            script: node szene-7/browser.test.cjs
+          - group: "Einführung"
+            script: node vorschau-einfuehrung/tests/browser.cjs
+          - group: "Szenen 2/3"
+            script: node szene-3/browser.test.cjs
+          - group: "Szene 4"
+            script: node szene-4/browser.test.cjs
+          - group: "Szene 5"
+            script: node szene-5/browser.test.cjs
+          - group: "Profile und Schneefinale"
+            script: node shared/spielstand-browser.test.cjs
+          - group: "Schaltflächen aller Szenen"
+            script: node shared/parchment-actions.test.cjs
     steps:
       - uses: actions/checkout@v6
         with:
@@ -35,48 +66,16 @@ jobs:
         with:
           node-version: '22'
       - name: Browser installieren
+        if: matrix.group != 'Logiktests'
         run: |
           npm install --prefix "$RUNNER_TEMP/silvana-browser" --no-package-lock playwright@1.56.1
           command -v google-chrome || "$RUNNER_TEMP/silvana-browser/node_modules/.bin/playwright" install --with-deps chrome
-      - name: Szenen 13 und 14 im Browser prüfen
+      - name: ${{ matrix.group }} prüfen
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/silvana-browser/node_modules/playwright
-        run: node szene-13/browser.test.cjs
-      - name: Vorleseübergang zwischen Szene 6 und 7 prüfen
-        env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/silvana-browser/node_modules/playwright
-        run: node szene-6/browser.test.cjs
-      - name: Vorhandene Logiktests
-        run: |
-          node shared/progress.test.cjs
-          node szene-3/answers.test.cjs
-          node --check szene-3/scene.js
-          node --check vorschau-einfuehrung/game.js
-          cd vorschau-einfuehrung
-          node tests/logic.cjs
-      - name: Szenen im Browser prüfen
-        env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/silvana-browser/node_modules/playwright
-        run: |
-          node szene-7/browser.test.cjs
-          node vorschau-einfuehrung/tests/browser.cjs
-          node szene-3/browser.test.cjs
-          node szene-4/browser.test.cjs
-          node szene-5/browser.test.cjs
-
-      - name: Profile, Spielstände und Schneefinale im mobilen Browser prüfen
-        env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/silvana-browser/node_modules/playwright
-        run: node shared/spielstand-browser.test.cjs
-
-      - name: Schaltflächen in allen Szenen prüfen
-        if: ${{ !cancelled() }}
-        env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/silvana-browser/node_modules/playwright
-        run: node shared/parchment-actions.test.cjs
-
+        run: ${{ matrix.script }}
       - name: Veröffentlichte GitHub-Pages-Seite prüfen
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.group == 'Schaltflächen aller Szenen'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/silvana-browser/node_modules/playwright
           SILVANA_BASE_URL: https://hamthor-web.github.io/Lese-Domino-Geschichten_zum-Lesen_und_vorlesen/
@@ -87,5 +86,3 @@ jobs:
           node szene-4/browser.test.cjs
           node szene-5/browser.test.cjs
           node szene-6/browser.test.cjs
-
-

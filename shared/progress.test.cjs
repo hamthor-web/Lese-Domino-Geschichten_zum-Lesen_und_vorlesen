@@ -61,7 +61,7 @@ assert.equal(oak.latest(), 9);
 assert.equal(oak.readForVisit(8).current, 7);
 assert.equal(JSON.stringify(oak.readForVisit(9)), JSON.stringify(stairs));
 replay.advance(8);
-assert.equal(location.target, '../abschnitt-9/');
+assert.equal(location.target, '../abschnitt-9/?einstieg=1');
 const invalid = visit('die-eiche/abschnitt-10/?neu=1');
 assert.equal(invalid.EicheProgress.readForVisit(10), null);
 invalid.EicheProgress.save(10, {index: 0});
@@ -129,4 +129,24 @@ assert.equal(localStorage.getItem('die-eiche-checkpoint-v1-9'), '{"screen":"book
 assert.equal(localStorage.getItem('silvana-intro-v1'), '{"solved":true}');
 profiles.select(ben);
 assert.equal(visit('die-eiche/abschnitt-1/').EicheProgress.readForVisit(1).step, 1);
-console.log('PASS: Profil, Geschichte, Hauptlauf, Wiederholung, Neustart, Reset und unzugeordnete Altstände.');
+// Confirm the approved 13 Dec rule: replay advances to the directly
+// following section; already completed sections are replayed separately.
+profiles.create('Übergänge');
+const oakMain = visit('die-eiche/abschnitt-8/').EicheProgress;
+oakMain.complete(8);
+const oakReplay = visit('die-eiche/abschnitt-8/?neu=1');
+oakReplay.EicheProgress.advance(8);
+assert.equal(oakReplay.location.target, '../abschnitt-9/?einstieg=1');
+oakMain.complete(9);
+oakReplay.EicheProgress.advance(8);
+assert.equal(oakReplay.location.target, '../abschnitt-9/?neu=1');
+const silvanaMain = visit('vorschau-einfuehrung/').SilvanaProgress;
+silvanaMain.finish(1);
+const replaySilvana = visit('vorschau-einfuehrung/?neu=1');
+replaySilvana.SilvanaProgress.advance(2);
+assert.equal(replaySilvana.location.target, '../szene-2/?einstieg=1');
+visit('szene-2/').SilvanaProgress.finish(2);
+replaySilvana.SilvanaProgress.advance(2);
+assert.equal(replaySilvana.location.target, '../szene-2/?neu=1');
+assert.equal(silvanaMain.resumeTarget(), '../szene-2/?fortsetzen=1');
+console.log('PASS: Profil, Geschichte, Hauptlauf, Wiederholung, Neustart, Reset, unzugeordnete Altstände und direkte Folgeabschnitte.');

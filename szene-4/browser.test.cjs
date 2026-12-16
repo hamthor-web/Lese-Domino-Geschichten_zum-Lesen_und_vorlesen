@@ -1,4 +1,5 @@
 'use strict';
+const {observeNarration, verifyNarrationControls} = require('../shared/browser-narration-fixture.cjs');
 const {useTestProfile, completeSilvanaScene} = require('../shared/browser-profile-fixture.cjs');
 const assert=require('node:assert/strict');
 const {spawn}=require('node:child_process');
@@ -12,11 +13,7 @@ async function run(){
  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH ? {executablePath: process.env.CHROMIUM_PATH} : {channel: 'chrome'})});
  const context=await browser.newContext({viewport:{width:412,height:915},hasTouch:true});
 await useTestProfile(context);
- await context.addInitScript(()=>{
- window.__speech=[];
- Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{getVoices:()=>[],cancel:()=>window.__speech.push('cancel'),speak:u=>{window.__u=u;window.__speech.push('speak');},pause:()=>window.__speech.push('pause'),resume:()=>window.__speech.push('resume')}});
- Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class{constructor(text){this.text=text;}}});
- });
+ await observeNarration(context);
  const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('favicon.ico'))errors.push(r.status()+' '+r.url());});
  await p.goto(base+'szene-4/');await completeSilvanaScene(p, 3);await p.locator('#next').waitFor();
  assert.equal(await p.locator('#audioToggle').count(),0);
@@ -56,8 +53,8 @@ await useTestProfile(context);
  assert.equal(await p.locator('#scene5').isDisabled(),true);
  await p.waitForFunction(()=>document.querySelector('#completionVideo').currentTime>0);
  await p.locator('#audioToggle').waitFor();
- for(const word of ['Pause','Weiterhören','Pause']){await p.locator('#audioToggle').click();assert.match(await p.locator('#audioToggle').innerText(),new RegExp(word));}
- await p.evaluate(()=>{for(let i=0;i<100;i++) window.__u.onend();});await p.locator('#audioToggle').click();assert.match(await p.locator('#audioToggle').innerText(),/Pause/);
+ await verifyNarrationControls(p, '#audioToggle', 4, /^Vor langer Zeit/);
+
  assert.match(await p.locator('.story-reading .original').textContent(),/verlorene Tannennadel/);
  await layout();
  assert.equal(await p.locator('.result li').count(),3);await p.locator('#back').click();assert.deepEqual(await order(),[0,1,2]);
@@ -69,7 +66,7 @@ await useTestProfile(context);
  await p.locator('#scene5').tap();await p.waitForURL('**/szene-5/');
  await p.goto(base+'szene-3/?abschnitt=abschluss');await p.locator('#scene4').click();await p.waitForURL('**/szene-4/');await p.locator('#back').click();await p.waitForURL(url => url.pathname.endsWith('/szene-3/') && !url.searchParams.has('abschnitt'));await p.locator('#scene4').waitFor();
  await p.locator('.brand').click();await p.locator('.scene-menu summary').click();await p.locator('#sceneMenu4').waitFor({state:'visible'});
- assert.deepEqual(errors,[]);console.log('PASS Händler: Audio-Steuerung (simulierte Stimme), Texte, Reihenfolgeprüfung, Bilder gemeinsam mit Satzkarten, Ausblenden der Prüfhilfen, Pfeile, Mausziehen/Einfügelinie, Zustand bei Rücknavigation, Wiederholung, Übergänge und Menü; '+checks+' Layoutprüfungen.');await context.close();
+ assert.deepEqual(errors,[]);console.log('PASS Händler: Audio-Steuerung (Originalaufnahme), Texte, Reihenfolgeprüfung, Bilder gemeinsam mit Satzkarten, Ausblenden der Prüfhilfen, Pfeile, Mausziehen/Einfügelinie, Zustand bei Rücknavigation, Wiederholung, Übergänge und Menü; '+checks+' Layoutprüfungen.');await context.close();
 }
 run().then(async()=>{if(browser)await browser.close();if(server)server.kill();}).catch(async e=>{console.error(e);if(browser)await browser.close();if(server)server.kill();process.exitCode=1;});
 
