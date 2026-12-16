@@ -155,9 +155,7 @@ await useTestProfile(context);
   }
  }
  await layout();
- await page.locator('#next').click();await layout();
- await verifyNarrationControls(page, '#audioToggle', 3, /^In den Wäldern/);
- assert.equal(await page.locator('#restartAudio').count(),0);
+ await page.locator('#next').click();
  const completion=page.locator('#scene4'),clip=page.locator('#completionVideo');
  assert.equal(await completion.isDisabled(),true);
  await page.waitForFunction(()=>document.getElementById('completionVideo').currentTime>0);
@@ -168,6 +166,9 @@ await useTestProfile(context);
  assert.equal(await clip.isVisible(),true);
  assert.equal(await completion.getAttribute('aria-label'),'Weiter zu Der Händler');
  assert.doesNotMatch(await page.locator('body').innerText(),/Szene 3 geschafft/);
+ await verifyNarrationControls(page, '#audioToggle', 3, /^In den Wäldern/);
+ assert.equal(await page.locator('#restartAudio').count(),0);
+ await layout();
  await page.locator('#back').click();
  assert.equal(await page.locator('#answer').inputValue(),'BLAU');
  assert.equal(await page.locator('#correction').inputValue(),'grau');
