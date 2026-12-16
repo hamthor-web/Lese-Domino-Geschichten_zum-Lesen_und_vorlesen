@@ -2,13 +2,14 @@ const {useTestProfile, completeSilvanaScene} = require('../shared/browser-profil
 const assert = require('node:assert/strict');
 const { createServer } = require('node:http');
 const { readFile } = require('node:fs/promises');
+const { createHash } = require('node:crypto');
 const { resolve, extname } = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript',
   '.css': 'text/css', '.webp': 'image/webp', '.mp4': 'video/mp4',
-  '.svg': 'image/svg+xml', '.json': 'application/json'
+  '.svg': 'image/svg+xml', '.json': 'application/json', '.mp3': 'audio/mpeg'
 };
 
 function localServer() {
@@ -106,8 +107,24 @@ await useTestProfile(chapters);
   const chapter = await chapters.newPage();
   // Start the installed-app cache before visiting all story scenes.
   await chapter.goto(base);
-  await chapter.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, {timeout: 10000})
-    .catch(() => console.log('OFFLINE-DIAGNOSE: Service Worker auf der Startseite nicht aktiv.'));
+  await chapter.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, {timeout: 30000});
+  const audioPaths = [
+    ...Array.from({length: 14}, (_, index) => 'szene-' + (index + 1) + '.mp3'),
+    'silvana.mp3'
+  ].map(file => 'silvana/endbearbeitung-20261213/' + file);
+  const originalHashes = await Promise.all(audioPaths.map(async path =>
+    createHash('sha256').update(await readFile(resolve(__dirname, '..', path))).digest('hex')));
+  const cachedHashes = await chapter.evaluate(async paths => {
+    const cache = await caches.open('silvana:' + (await navigator.serviceWorker.ready).scope + ':audio-20261213-v1');
+    return Promise.all(paths.map(async path => {
+      const match = await cache.match(new URL(path, location.href));
+      if (!match || match.status !== 200) return null;
+      const hash = await crypto.subtle.digest('SHA-256', await match.arrayBuffer());
+      return [...new Uint8Array(hash)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+    }));
+  }, audioPaths);
+  assert.deepEqual(cachedHashes, originalHashes, 'Alle 15 Originalaufnahmen müssen vor dem ersten Szenenbesuch vollständig und bytegleich im Cache sein.');
+  console.log('PASS Offline-Cache: 15/15 Originalaufnahmen vor dem Szenenbesuch per SHA-256 abgeglichen.');
   chapter.on('pageerror', err => errors.push(err.message));
   for (const [index, text] of chapterStarts.entries()) {
     const number = index + 1;
@@ -141,41 +158,68 @@ await useTestProfile(chapters);
     assert.equal(await listen.textContent(), 'Pause');
     assert.deepEqual(await size(), initialSize);
   }
-  // Separately report offline playback, without describing a missing audio
-  // cache as a regression in the previously supported online playback.
+  // Test actual playback with the connection disabled after warming the
+  // previously visited pages. The recording cache itself was complete even
+  // before the pages were visited.
   const offline = await chapters.newPage();
-  const cachedRecordings = await chapter.evaluate(async () => {
-    const urls = Array.from({length: 14}, (_, index) =>
-      new URL('../silvana/endbearbeitung-20261213/szene-' + (index + 1) + '.mp3', location.href).href);
-    const matches = await Promise.all(urls.map(url => caches.match(url)));
-    return matches.filter(Boolean).length;
-  });
   await chapter.close();
   await chapters.setOffline(true);
-  const offlineResults = [];
-  for (let number = 1; number <= 14; number++) {
-    const path = number === 1 ? 'vorschau-einfuehrung/' : 'szene-' + number + '/';
-    try {
-      await offline.goto(base + path + '?abschnitt=abschluss', {waitUntil:'domcontentloaded', timeout:7000});
+  try {
+    for (let number = 1; number <= 14; number++) {
+      const path = number === 1 ? 'vorschau-einfuehrung/' : 'szene-' + number + '/';
+      await offline.goto(base + path + '?abschnitt=abschluss', {waitUntil:'domcontentloaded', timeout:10000});
       assert.equal(await offline.evaluate(() => navigator.onLine), false);
       const listen = offline.locator('.story-end').first().getByRole('button');
-      await listen.waitFor({timeout:5000});
-      await listen.click({timeout:3000});
+      await listen.waitFor({timeout:8000});
+      await listen.click();
       await offline.waitForFunction(number => {
         const audio = window.lastNarration;
         return audio && !audio.paused && audio.currentTime > 0 &&
           new URL(audio.currentSrc).pathname.endsWith('/silvana/endbearbeitung-20261213/szene-' + number + '.mp3');
-      }, number, {timeout:3000});
-      offlineResults.push(number + ': Wiedergabe gestartet');
-    } catch (error) {
-      offlineResults.push(number + ': keine Wiedergabe nachgewiesen (' +
-        String(error.message).split('\n')[0] + ')');
+      }, number, {timeout:10000});
+      await listen.click();
+      assert.equal(await listen.textContent(), 'Weiterhören');
+      const pausedTime = await offline.evaluate(() => {
+        if (!window.lastNarration.paused) throw Error('Aufnahme ist nicht pausiert.');
+        return window.lastNarration.currentTime;
+      });
+      await listen.click();
+      await offline.waitForFunction(time => !window.lastNarration.paused &&
+        window.lastNarration.currentTime > time, pausedTime, {timeout:10000});
+      console.log('PASS Offline: Szene ' + number + ' startet, pausiert und spielt weiter.');
     }
+    await offline.locator('#listenFull').click();
+    await offline.waitForFunction(() => {
+      const audio = window.lastNarration;
+      return audio && !audio.paused && audio.currentTime > 0 &&
+        new URL(audio.currentSrc).pathname.endsWith('/silvana/endbearbeitung-20261213/silvana.mp3');
+    }, null, {timeout:10000});
+    console.log('PASS Offline: vollständige Originalgeschichte startet.');
+
+    // Check HTTP byte-range behavior against the bytes in the original file.
+    const probes = await offline.evaluate(async () => {
+      const url = new URL('../silvana/endbearbeitung-20261213/szene-1.mp3', location.href);
+      return Promise.all(['bytes=0-63', 'bytes=-64', 'bytes=100-', 'bytes=999999999-'].map(async range => {
+        const response = await fetch(url, {headers: {'Range': range}});
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        return {status: response.status, contentRange: response.headers.get('Content-Range'),
+          length: response.headers.get('Content-Length'), bytes: bytes.length <= 64 ? [...bytes] : [], size: bytes.length};
+      }));
+    });
+    const first = await readFile(resolve(__dirname, '..', audioPaths[0]));
+    assert.deepEqual(probes[0], {status:206, contentRange:'bytes 0-63/' + first.length,
+      length:'64', bytes:[...first.subarray(0,64)], size:64});
+    assert.deepEqual(probes[1], {status:206, contentRange:'bytes ' + (first.length-64) + '-' + (first.length-1) + '/' + first.length,
+      length:'64', bytes:[...first.subarray(-64)], size:64});
+    assert.deepEqual(probes[2], {status:206, contentRange:'bytes 100-' + (first.length-1) + '/' + first.length,
+      length:String(first.length-100), bytes:[], size:first.length-100});
+    assert.deepEqual(probes[3], {status:416, contentRange:'bytes */' + first.length,
+      length:'0', bytes:[], size:0});
+    console.log('PASS Offline: Bytebereiche Anfang, Ende, offen und ungültig (206/416) korrekt.');
+  } finally {
+    await chapters.setOffline(false);
+    await chapters.close();
   }
-  console.log('OFFLINE-DIAGNOSE: ' + cachedRecordings + '/14 Aufnahmen im Service-Worker-Cache vor Netztrennung.');
-  console.log('OFFLINE-DIAGNOSE: ' + offlineResults.join(' | '));
-  await chapters.setOffline(false);
-  await chapters.close();
 
   const questionCount = () => page.locator('#questions .speech-bubble:visible').count();
   async function checkWidth(stage, width, height, font, board) {

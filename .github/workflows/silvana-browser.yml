@@ -17,6 +17,7 @@ on:
       - 'silvana/**'
       - 'die-eiche/**'
       - 'index.html'
+      - 'sw.js'
       - '.github/workflows/silvana-browser.yml'
   pull_request:
     branches: [main]
