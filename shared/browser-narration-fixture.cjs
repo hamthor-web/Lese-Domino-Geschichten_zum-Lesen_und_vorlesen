@@ -40,14 +40,24 @@ async function verifyNarrationControls(page, selector, scene, start, {finish = t
   await page.waitForFunction(time => !window.lastNarration.paused &&
     window.lastNarration.currentTime > time, pausedTime, {timeout: 10000});
   if (!finish) return;
-  // Seek near the end, then let the real media reach its natural ended event.
-  // This keeps long recordings from exhausting the browser workflow timeout.
+  // The local HTTP fixture does not reliably serve byte ranges, so do not
+  // seek to the end. Let the recording reach its real ended event while
+  // playing faster, then restore normal speed before testing replay.
   await page.waitForFunction(() => Number.isFinite(window.lastNarration.duration) &&
     window.lastNarration.duration > 1, null, {timeout: 10000});
-  await page.evaluate(() => {
-    window.lastNarration.currentTime = window.lastNarration.duration - 0.3;
-  });
-  await page.waitForFunction(() => window.lastNarration.ended, null, {timeout: 15000});
+  await page.evaluate(() => { window.lastNarration.playbackRate = 8; });
+  try {
+    await page.waitForFunction(() => window.lastNarration.ended, null, {timeout: 30000});
+  } catch (error) {
+    console.error('Aufnahmeende:', await page.evaluate(() => {
+      const audio = window.lastNarration;
+      return {duration: audio.duration, time: audio.currentTime, paused: audio.paused,
+        ended: audio.ended, ready: audio.readyState, rate: audio.playbackRate,
+        error: audio.error?.message};
+    }));
+    throw error;
+  }
+  await page.evaluate(() => { window.lastNarration.playbackRate = 1; });
   assert.match(await button.innerText(), /Noch einmal/);
   await button.click();
   assert.match(await button.innerText(), /Pause/);
