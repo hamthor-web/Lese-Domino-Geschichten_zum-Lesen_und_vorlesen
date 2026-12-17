@@ -1,0 +1,34 @@
+name: Die Eiche Offlineprüfung
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'die-eiche/**'
+      - 'assets/die-eiche/**'
+      - 'assets/**'
+      - 'shared/**'
+      - '.github/workflows/eiche-offline.yml'
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Browser installieren
+        run: |
+          npm install --prefix "$RUNNER_TEMP/eiche-browser" --no-package-lock playwright@1.56.1
+          command -v google-chrome || "$RUNNER_TEMP/eiche-browser/node_modules/.bin/playwright" install --with-deps chrome
+      - name: Legacy-Update, Bilder, Filme, Audio und sämtliche Abschnitte offline prüfen
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/eiche-browser/node_modules/playwright
+        run: node die-eiche/offline-browser.test.cjs
