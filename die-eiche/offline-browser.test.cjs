@@ -1,0 +1,126 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {createServer} = require('node:http');
+const {readFile} = require('node:fs/promises');
+const {resolve,extname} = require('node:path');
+const {createHash} = require('node:crypto');
+const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const root = resolve(__dirname,'..');
+const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css',
+  '.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg',
+  '.mp4':'video/mp4','.webm':'video/webm','.mp3':'audio/mpeg','.flac':'audio/flac','.ttf':'font/ttf'};
+const legacy = `
+const scope=self.registration.scope;
+const cacheName='die-eiche:'+scope+':v1';
+self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',e=>{
+ if(e.request.method!=='GET'||!e.request.url.startsWith(scope)||e.request.headers.has('range'))return;
+ e.respondWith((async()=>{const cache=await caches.open(cacheName);try{const r=await fetch(e.request);
+ if(r.ok)await cache.put(e.request,r.clone());return r;}catch{return await cache.match(e.request)||Response.error();}})());
+});`;
+let upgraded = false;
+const localFile = path => resolve(root,'.'+path+(path.endsWith('/')?'index.html':''));
+const server = createServer(async (req,res)=>{
+  const path = decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+  try {
+    const file = localFile(path);
+    if (!file.startsWith(root+'/')) throw new Error('Invalid path');
+    const data = path==='/die-eiche/sw.js'&&!upgraded?legacy:await readFile(file);
+    res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Cache-Control':'no-store'});
+    res.end(data);
+  } catch {res.writeHead(404).end();}
+});
+(async()=>{
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  let browser;
+  try {
+    const base = `http://127.0.0.1:${server.address().port}/`;
+    const oak = base+'die-eiche/';
+    browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'});
+    const context=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:393,height:780}});
+    const page=await context.newPage();
+    page.setDefaultTimeout(30000);
+    await page.goto(oak);
+    await page.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/die-eiche/sw.js'));
+    await page.evaluate(async()=>{
+      localStorage.setItem('offline-regression-test','preserved');
+      await fetch(location.href);
+    });
+    await context.setOffline(true);
+    const failed=await page.evaluate(async()=>{try{await fetch('../assets/die-eiche/abschnitt-1/winter.png');return false;}catch{return true;}});
+    assert.equal(failed,true,'Old worker must demonstrate the missing sibling image offline');
+    console.log('PASS Alter Worker: nicht gespeichertes Bild fehlt offline (Fehler reproduziert).');
+    upgraded=true;
+    await context.setOffline(false);
+    await page.reload();
+    await page.waitForFunction(()=>document.getElementById('offline-status')?.textContent==='Die Eiche ist offline bereit.',null,{timeout:150000});
+    const manifestCode=await readFile(resolve(root,'die-eiche/sw.js'),'utf8');
+    const files=JSON.parse(manifestCode.match(/const files =\s*(\[[\s\S]*?\])\s*;/)[1]);
+    const hashes=[];
+    for (const file of files) {
+      const bytes=await readFile(localFile('/'+file));
+      hashes.push({file,hash:createHash('sha256').update(bytes).digest('hex')});
+    }
+    await context.setOffline(true);
+    // New tabs and all chapters have never been opened while online.
+    await page.reload();
+    await page.waitForFunction(()=>document.querySelector('.mascot img').naturalWidth>0);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('offline-regression-test')),'preserved');
+    const cacheFailures=await page.evaluate(async({base,hashes})=>{
+      const errors=[];
+      for(const {file,hash} of hashes) {
+        try {
+          const resp=await fetch(new URL(file,base));
+          if(!resp.ok) throw new Error('HTTP '+resp.status);
+          const digest=await crypto.subtle.digest('SHA-256',await resp.arrayBuffer());
+          const actual=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+          if(actual!==hash) throw new Error('Hash mismatch');
+        } catch(e) {errors.push(file+': '+e.message);}
+      }
+      return errors;
+    },{base,hashes});
+    assert.deepEqual(cacheFailures,[]);
+    console.log('PASS Offline-Inhalte: '+files.length+'/'+files.length+' vollständige Originaldateien per SHA-256 abgeglichen.');
+    const range=await page.evaluate(async()=>{const r=await fetch('../assets/die-eiche/abschnitt-1/eiche-winter.mp4',{headers:{Range:'bytes=5-14'}});
+      return {status:r.status,length:(await r.arrayBuffer()).byteLength,contentRange:r.headers.get('Content-Range')};});
+    assert.equal(range.status,206);assert.equal(range.length,10);assert.match(range.contentRange,/^bytes 5-14\/\d+$/);
+    const imageErrors=await page.evaluate(async({base,files})=>{
+      const errors=[];
+      for(const file of files.filter(f=>/\.(png|webp|jpg|jpeg|gif|svg)$/i.test(f))){
+        const image=new Image();image.src=new URL(file,base);
+        try{await image.decode();if(!image.naturalWidth) throw new Error('Empty image');}
+        catch(e){errors.push(file+': '+e.message);}
+      } return errors;
+    },{base,files});
+    assert.deepEqual(imageErrors,[]);
+    console.log('PASS Offline: alle Bilddateien tatsächlich dekodiert.');
+    await page.evaluate(()=>{
+      for(const [name,tag,src] of [['film','video','../assets/die-eiche/abschnitt-1/eiche-winter.mp4'],['audio','audio','../assets/die-eiche/die-eiche-sprachfassung.mp3']]){
+        const player=document.createElement(tag);player.id='offline-test-'+name;player.src=src;player.playsInline=true;player.controls=true;
+        const button=document.createElement('button');button.id='offline-play-'+name;button.textContent='Test '+name;button.onclick=()=>player.play();
+        document.body.append(button,player);
+      }
+    });
+    for(const name of ['film','audio']){
+      await page.locator('#offline-play-'+name).click();
+      await page.waitForFunction(name=>{const p=document.querySelector('#offline-test-'+name);return p.currentTime>0&&!p.paused;},name);
+      await page.locator('#offline-test-'+name).evaluate(p=>p.pause());
+    }
+    console.log('PASS Offline: Film und vollständige Vorleseaufnahme starten und spielen; Bytebereich korrekt.');
+    const chapters=await context.newPage();
+    for(let i=1;i<=10;i++){
+      const errors=[];const listener=e=>errors.push(e.message);chapters.on('pageerror',listener);
+      const response=await chapters.goto(oak+'abschnitt-'+i+'/',{waitUntil:'domcontentloaded'});
+      assert.equal(response.status(),200);
+      await chapters.waitForTimeout(300);
+      assert.deepEqual(errors,[],'JavaScript in Abschnitt '+i);
+      assert.ok(await chapters.locator('body').innerText());
+      chapters.off('pageerror',listener);
+      console.log('PASS Offline: Abschnitt '+i+' ohne vorherigen Online-Besuch geladen.');
+    }
+    await chapters.goto(oak+'abschnitt-1/');
+    assert.ok(await chapters.locator('body').innerText());
+    await context.close();
+  } finally {await browser?.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(err=>{console.error(err);process.exitCode=1;});
