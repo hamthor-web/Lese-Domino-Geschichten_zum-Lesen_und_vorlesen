@@ -1,0 +1,45 @@
+name: Gemeinsames Intro Offlineprüfung
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sw.js'
+      - 'index.html'
+      - 'shared/geschichtenauswahl.js'
+      - 'shared/intro-offline.test.cjs'
+      - 'assets/wuerstchen-liest.mp4'
+      - 'assets/wuerstchen-sitzt.webp'
+      - 'assets/KoshiIntro.m4a'
+      - '.github/workflows/intro-offline.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'sw.js'
+      - 'index.html'
+      - 'shared/geschichtenauswahl.js'
+      - 'shared/intro-offline.test.cjs'
+      - 'assets/wuerstchen-liest.mp4'
+      - 'assets/wuerstchen-sitzt.webp'
+      - 'assets/KoshiIntro.m4a'
+      - '.github/workflows/intro-offline.yml'
+permissions:
+  contents: read
+jobs:
+  intro-offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/intro-browser" --no-package-lock playwright@1.56.1
+          command -v google-chrome || "$RUNNER_TEMP/intro-browser/node_modules/.bin/playwright" install --with-deps chrome
+      - name: Gemeinsames Intro in einer neuen Offline-Sitzung abspielen
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/intro-browser/node_modules/playwright
+        run: node shared/intro-offline.test.cjs

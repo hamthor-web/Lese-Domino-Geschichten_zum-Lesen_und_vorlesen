@@ -14,19 +14,33 @@ const narrationUrls = narrationFiles.map(file =>
   new URL('silvana/endbearbeitung-20261213/' + file, scope).href);
 const narrationSet = new Set(narrationUrls);
 
+// The common start screen belongs to both stories. Keep the existing original
+// video, still and Koshi recording in a separate versioned cache.
+const introCacheName = prefix + 'intro-blick1-v1';
+const introTypes = new Map([
+  [new URL('assets/wuerstchen-liest.mp4', scope).href, 'video/mp4'],
+  [new URL('assets/wuerstchen-sitzt.webp', scope).href, 'image/webp'],
+  [new URL('assets/KoshiIntro.m4a', scope).href, 'audio/mp4']
+]);
+
+async function ensureComplete(cacheName, urls) {
+  const cache = await caches.open(cacheName);
+  const missing = [];
+  for (const url of urls) {
+    const cached = await cache.match(url);
+    if (!cached || cached.status !== 200) missing.push(url);
+  }
+  if (missing.length) {
+    await cache.addAll(missing.map(url => new Request(url, {cache: 'reload'})));
+  }
+}
+
 self.addEventListener('install', event => {
-  // Download complete HTTP 200 responses before activating this worker.
-  // Cache.addAll is atomic: a failed download never marks a partial set ready.
+  // Existing narration is not downloaded twice. Activate only after the
+  // original intro files and the narration files are cached in full.
   event.waitUntil((async () => {
-    const cache = await caches.open(narrationCacheName);
-    const missing = [];
-    for (const url of narrationUrls) {
-      const cached = await cache.match(url);
-      if (!cached || cached.status !== 200) missing.push(url);
-    }
-    if (missing.length) {
-      await cache.addAll(missing.map(url => new Request(url, {cache: 'reload'})));
-    }
+    await ensureComplete(narrationCacheName, narrationUrls);
+    await ensureComplete(introCacheName, introTypes.keys());
     await self.skipWaiting();
   })());
 });
@@ -34,7 +48,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter(name => name.startsWith(prefix) && name !== cacheName && name !== narrationCacheName)
+    await Promise.all(names.filter(name => name.startsWith(prefix) && name !== cacheName && name !== narrationCacheName && name !== introCacheName)
       .map(name => caches.delete(name)));
     await self.clients.claim();
   })());
@@ -42,10 +56,10 @@ self.addEventListener('activate', event => {
 
 // Media players use byte ranges even for local playback. CacheStorage must
 // hold complete responses and send a correctly sized 206 for each request.
-async function narrationRange(response, range) {
+async function mediaRange(response, range, contentType) {
   const blob = await response.blob();
   const total = blob.size;
-  const headers = new Headers({'Accept-Ranges': 'bytes', 'Content-Type': 'audio/mpeg'});
+  const headers = new Headers({'Accept-Ranges': 'bytes', 'Content-Type': contentType});
   const invalid = () => {
     headers.set('Content-Range', 'bytes */' + total);
     headers.set('Content-Length', '0');
@@ -72,10 +86,10 @@ async function narrationRange(response, range) {
   return new Response(bytes, {status: 206, headers});
 }
 
-async function serveNarration(request, url) {
+async function serveMedia(request, url, mediaCacheName, contentType) {
   let cache, response;
   try {
-    cache = await caches.open(narrationCacheName);
+    cache = await caches.open(mediaCacheName);
     response = await cache.match(url);
   } catch {
     // CacheStorage can be unavailable (for example during storage pressure).
@@ -93,10 +107,10 @@ async function serveNarration(request, url) {
     }
   }
   const range = request.headers.get('Range');
-  if (range) return narrationRange(response, range);
+  if (range) return mediaRange(response, range, contentType);
   const headers = new Headers(response.headers);
   headers.set('Accept-Ranges', 'bytes');
-  headers.set('Content-Type', 'audio/mpeg');
+  headers.set('Content-Type', contentType);
   return new Response(response.body, {status: 200, headers});
 }
 
@@ -104,10 +118,14 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || !request.url.startsWith(scope)) return;
-  // Limit the new behavior to the 15 explicitly listed recordings.
+  // Handle only the explicitly listed media, including versioned intro URLs.
   const canonical = new URL(url.pathname, url.origin).href;
   if (narrationSet.has(canonical)) {
-    event.respondWith(serveNarration(request, canonical));
+    event.respondWith(serveMedia(request, canonical, narrationCacheName, 'audio/mpeg'));
+    return;
+  }
+  if (introTypes.has(canonical)) {
+    event.respondWith(serveMedia(request, canonical, introCacheName, introTypes.get(canonical)));
     return;
   }
   if (request.cache === 'no-store' ||
