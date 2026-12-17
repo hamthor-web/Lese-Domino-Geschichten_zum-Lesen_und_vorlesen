@@ -326,6 +326,7 @@ async function serveMedia(request, canonical) {
 }
 
 self.addEventListener('message', event => {
+  if (event.data === 'EICHE_ACTIVATE') { event.waitUntil(self.skipWaiting()); return; }
   if (event.data === 'EICHE_OFFLINE_VERSION') event.ports[0]?.postMessage(completeCacheName);
 });
 
