@@ -173,22 +173,16 @@ module.exports = async function checkSummer(context, base) {
     assert.ok(!await next.isVisible());
     assert.equal(await page.locator('.marker, .reward, #clues img').count(), 0);
 
-    await page.evaluate(() => {
-      if (!window.speechSynthesis) return;
-      window.speechSynthesis.speak = utterance => {
-        document.body.dataset.spoken = utterance.lang + ' ' + utterance.text;
-        utterance.onend();
-      };
-    });
-    await page.getByRole('button', {name: 'Frage vorlesen'}).click();
-    assert.equal(await page.locator('body').getAttribute('data-spoken'), 'de-DE Welcher Vogel klopft gegen den Baum?');
+    assert.equal(await page.getByRole('button', {name: 'Frage vorlesen'}).count(), 0);
+    assert.equal(await page.locator('#read, #crossword-speech-status').count(), 0);
+    assert.equal(await clues.count(), 7);
+    assert.match(await page.locator('#question').innerText(), /Welcher Vogel klopft gegen den Baum\?/);
 
     await clues.nth(0).click();
     await page.keyboard.type('SP');
     assert.equal(await tile(2, 2).evaluate(input => input === document.activeElement), true);
     await tile(2, 2).fill('X');
     assert.match(await count.innerText(), /^0 von 7/);
-    assert.equal(await page.locator('#crossword-speech-status').innerText(), '');
 
     async function playWord(index) {
       const [word, row, column, down] = entries[index];
@@ -265,7 +259,6 @@ module.exports = async function checkSummer(context, base) {
     for (const index of [1, 2, 3, 4, 5, 6]) await playWord(index);
     assert.match(await count.innerText(), /^7 von 7/);
     assert.equal(await page.locator('#grid input:not([readonly])').count(), 0);
-    assert.equal(await page.locator('#crossword-speech-status').innerText(), '');
     assert.ok((await clues.allTextContents()).every(text => text.endsWith('✓')));
     const finale = page.locator('#crossword-finale');
     const finaleVideo = finale.locator('video');
