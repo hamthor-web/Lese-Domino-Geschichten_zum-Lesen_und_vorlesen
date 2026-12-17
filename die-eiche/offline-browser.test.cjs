@@ -115,6 +115,8 @@ const server = createServer(async (req,res)=>{
       for(const [name,tag,src] of [['film','video','../assets/die-eiche/abschnitt-1/eiche-winter.mp4'],['audio','audio','../assets/die-eiche/die-eiche-sprachfassung.mp3']]){
         const player=document.createElement(tag);player.id='offline-test-'+name;player.src=src;player.playsInline=true;player.controls=true;
         const button=document.createElement('button');button.id='offline-play-'+name;button.textContent='Test '+name;button.onclick=()=>player.play();
+        Object.assign(button.style,{position:'fixed',top:name==='film'?'5px':'55px',left:'5px',zIndex:'2147483647',background:'white',color:'black'});
+        Object.assign(player.style,{position:'fixed',width:'100px',height:'70px',bottom:'5px',right:'5px',zIndex:'2147483646'});
         document.body.append(button,player);
       }
     });
