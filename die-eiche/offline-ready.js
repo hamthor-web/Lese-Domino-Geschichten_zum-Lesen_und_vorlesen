@@ -49,7 +49,10 @@
       for (let attempt = 0; attempt < 150; attempt++) {
         if (await refresh()) return;
         if (!navigator.onLine) return;
-        if (attempt % 5 === 0) checkUpdate();
+        // A waiting worker has already completed its entire install. Ask it
+        // to take control even if the browser kept the old tab open.
+        if (registration.waiting) registration.waiting.postMessage('EICHE_ACTIVATE');
+        else if (attempt % 5 === 0) checkUpdate();
         await new Promise(resolve => setTimeout(resolve, 1000));
       }
       status.textContent = 'Offline-Speicherung noch nicht abgeschlossen. Bitte mit Internet erneut öffnen.';
