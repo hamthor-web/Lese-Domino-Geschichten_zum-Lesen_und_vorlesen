@@ -27,6 +27,7 @@ const server = createServer(async (req,res)=>{
   try {
     const file = localFile(path);
     if (!file.startsWith(root+'/')) throw new Error('Invalid path');
+    if (path === '/die-eiche/sw.js') console.log('SW script request, upgraded:', upgraded, req.headers['service-worker'] || '');
     const data = path==='/die-eiche/sw.js'&&!upgraded?legacy:await readFile(file);
     res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Cache-Control':'no-store'});
     res.end(data);
@@ -69,7 +70,19 @@ const server = createServer(async (req,res)=>{
     upgraded=true;
     await context.setOffline(false);
     await page.goto(oak+'?update=1');
-    await page.waitForFunction(()=>document.getElementById('offline-status')?.textContent==='Die Eiche ist offline bereit.',null,{timeout:150000});
+    try {
+      await page.waitForFunction(()=>document.getElementById('offline-status')?.textContent==='Die Eiche ist offline bereit.',null,{timeout:150000});
+    } catch (error) {
+      console.log('Update diagnostics:', await page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        const cacheInfo = [];
+        for (const name of await caches.keys()) cacheInfo.push({name, entries:(await (await caches.open(name)).keys()).length});
+        return {url:location.href,online:navigator.onLine,status:document.getElementById('offline-status')?.textContent,
+          registration:{active:registration?.active?.state,installing:registration?.installing?.state,waiting:registration?.waiting?.state},
+          controller:navigator.serviceWorker.controller?.state,cacheInfo};
+      }));
+      throw error;
+    }
     const manifestCode=await readFile(resolve(root,'die-eiche/sw.js'),'utf8');
     const files=JSON.parse(manifestCode.match(/const files =\s*(\[[\s\S]*?\])\s*;/)[1]);
     const hashes=[];
