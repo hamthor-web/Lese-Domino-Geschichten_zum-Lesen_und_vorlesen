@@ -7,7 +7,9 @@ const prefix = 'die-eiche:' + scope + ':';
 // Bump the complete cache version (and offline-ready.js) on media replacements
 // or changes to the precache inventory.
 const visitCacheName = prefix + 'v1';
-const completeCacheName = prefix + 'complete-20261217-v1';
+const completeCacheName = prefix + 'complete-20261217-v2';
+const previousCompleteCache = prefix + 'complete-20261217-v1';
+const changedFiles = new Set(['die-eiche/spielstand.js','die-eiche/offline-ready.js','shared/progress.js'].map(file => new URL(file,root).href));
 const marker = new URL('__offline-ready__', scope).href;
 const files =
 [
@@ -248,11 +250,16 @@ self.addEventListener('install', event => {
     const cache = await caches.open(completeCacheName);
     if (!await cache.match(marker)) {
       // Limit parallel downloads; a failed batch never marks a partial set ready.
+      const previous = await caches.has(previousCompleteCache) ? await caches.open(previousCompleteCache) : null;
       for (let index = 0; index < urls.length; index += 8) {
         const batch = urls.slice(index, index + 8);
         const missing = [];
         for (const url of batch) {
-          if ((await cache.match(url))?.status !== 200) missing.push(url);
+          if ((await cache.match(url))?.status !== 200) {
+            const prior = previous && !changedFiles.has(url) ? await previous.match(url) : null;
+            if (prior?.status === 200) await cache.put(url, prior);
+            else missing.push(url);
+          }
         }
         if (missing.length) await cache.addAll(missing.map(url => new Request(url, {cache:'reload'})));
       }
@@ -319,6 +326,7 @@ async function serveMedia(request, canonical) {
 }
 
 self.addEventListener('message', event => {
+  if (event.data === 'EICHE_ACTIVATE') { event.waitUntil(self.skipWaiting()); return; }
   if (event.data === 'EICHE_OFFLINE_VERSION') event.ports[0]?.postMessage(completeCacheName);
 });
 

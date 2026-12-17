@@ -26,7 +26,9 @@ const introTypes = new Map([
 // Full current Silvana gameplay, excluding the previous narration editions,
 // the Eiche media and the independently cached original intro/recordings.
 // Bump the game-cache version when replacing a game media file.
-const gameCacheName = prefix + 'game-20261217-v1';
+const gameCacheName = prefix + 'game-20261217-v2';
+const previousGameCache = prefix + 'game-20261217-v1';
+const changedGameFiles = new Set(['shared/progress.js', 'shared/silvana-offline-ready.js'].map(file => new URL(file,scope).href));
 const gameMarker = new URL('__silvana_offline_ready__', scope).href;
 const gameFiles = [
   "",
@@ -193,12 +195,18 @@ const gameUrls = gameFiles.map(file => new URL(file,scope).href);
 const gameSet = new Set(gameUrls);
 const gameMediaTypes = {'.mp4':'video/mp4','.webm':'video/webm','.mp3':'audio/mpeg','.m4a':'audio/mp4','.flac':'audio/flac','.wav':'audio/wav'};
 
-async function ensureComplete(cacheName, urls) {
+async function ensureComplete(cacheName, urls, previousCache) {
   const cache = await caches.open(cacheName);
   const missing = [];
   for (const url of urls) {
     const cached = await cache.match(url);
-    if (!cached || cached.status !== 200) missing.push(url);
+    if (!cached || cached.status !== 200) {
+      // Reuse verified complete files from the preceding installation; only
+      // the changed scripts (and missing files) need a new download.
+      const prior = previousCache && !changedGameFiles.has(url) ? await previousCache.match(url) : null;
+      if (prior?.status === 200) await cache.put(url, prior);
+      else missing.push(url);
+    }
   }
   if (missing.length) {
     await cache.addAll(missing.map(url => new Request(url, {cache: 'reload'})));
@@ -212,8 +220,9 @@ self.addEventListener('install', event => {
     await ensureComplete(narrationCacheName, narrationUrls);
     await ensureComplete(introCacheName, introTypes.keys());
     // Limit concurrency, retaining successfully downloaded batches on retry.
+    const previous = await caches.has(previousGameCache) ? await caches.open(previousGameCache) : null;
     for (let index = 0; index < gameUrls.length; index += 8) {
-      await ensureComplete(gameCacheName, gameUrls.slice(index, index + 8));
+      await ensureComplete(gameCacheName, gameUrls.slice(index, index + 8), previous);
     }
     const gameCache = await caches.open(gameCacheName);
     await gameCache.put(gameMarker, new Response('complete'));

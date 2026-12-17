@@ -5,7 +5,7 @@
     return;
   }
   const scope = new URL('./', location.href).href;
-  const cacheName = 'die-eiche:' + scope + ':complete-20261217-v1';
+  const cacheName = 'die-eiche:' + scope + ':complete-20261217-v2';
   const marker = new URL('__offline-ready__', scope).href;
   const workerUrl = new URL('sw.js', scope).href;
   async function ready() {
@@ -30,18 +30,33 @@
       : 'Offline-Inhalte noch nicht vollständig gespeichert. Bitte einmal online öffnen.';
     return false;
   }
+  let running = false;
   async function prepare() {
-    if (await refresh()) return;
-    if (!navigator.onLine) return;
-    const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
-    // Old installations may still have the earlier worker; ask it to check for an update.
-    await registration.update().catch(() => {});
-    for (let attempt = 0; attempt < 120; attempt++) {
-      if (await refresh()) return;
-      if (!navigator.onLine) return;
-      await new Promise(resolve => setTimeout(resolve, 1000));
-    }
-    status.textContent = 'Offline-Speicherung noch nicht abgeschlossen. Bitte mit Internet erneut öffnen.';
+    if (running) return;
+    running = true;
+    try {
+      if (await refresh() || !navigator.onLine) return;
+      const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+      // Do not cancel a worker that is already downloading offline content.
+      let checking = false;
+      const checkUpdate = () => {
+        if (checking || !registration.active || registration.installing || registration.waiting) return;
+        checking = true;
+        registration.update().catch(error => console.warn('Eiche Update:', error)).finally(() => { checking = false; });
+      };
+      // Retry an aborted automatic update after reconnecting an offline tab,
+      // but never compete with a currently running offline download.
+      for (let attempt = 0; attempt < 150; attempt++) {
+        if (await refresh()) return;
+        if (!navigator.onLine) return;
+        // A waiting worker has already completed its entire install. Ask it
+        // to take control even if the browser kept the old tab open.
+        if (registration.waiting) registration.waiting.postMessage('EICHE_ACTIVATE');
+        else if (attempt % 5 === 0) checkUpdate();
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+      status.textContent = 'Offline-Speicherung noch nicht abgeschlossen. Bitte mit Internet erneut öffnen.';
+    } finally { running = false; }
   }
   const run = () => prepare().catch(error => {
     console.warn('Eiche Offline-Speicherung:', error);

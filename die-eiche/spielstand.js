@@ -228,6 +228,41 @@ window.EicheProgress = (() => {
     }
   }
 
+
+  // A chapter contains multiple screens in one document. Keep exactly one
+  // same-document back entry and let the currently visible Back button decide
+  // how to move (including returning to the previous chapter or replay).
+  const backKey = section ? JSON.stringify([section, store.profileId, generation, replay, extraStairs]) : null;
+  let backArmed = false;
+  function armBack() {
+    if (!backKey || backArmed) return;
+    if (history.state?.eicheBack?.key !== backKey || history.state.eicheBack.base) {
+      history.replaceState({...history.state, eicheBack: {key: backKey, base: true}}, '');
+      history.pushState({...history.state, eicheBack: {key: backKey, base: false}}, '');
+    }
+    backArmed = true;
+  }
+  function gameBack(event) {
+    if (!backArmed || event.state?.eicheBack?.key !== backKey || !event.state.eicheBack.base) return;
+    backArmed = false;
+    const dialog = document.querySelector('dialog[open]');
+    const button = [...document.querySelectorAll('button#back, button#readBack, button#bookBack, button#chapterBack, button#summer-back, button#blatt-back, button#change-back, button#book-back')]
+      .find(node => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden');
+    if (dialog || window.EichePageTurn?.busy || (button && !button.disabled)) {
+      armBack();
+      if (dialog) dialog.close();
+      else if (!window.EichePageTurn?.busy) button.click();
+    } else {
+      // At the entrance, where the game offers no Back action, permit the
+      // browser's normal back navigation rather than trapping the player.
+      history.back();
+    }
+  }
+  if (backKey && typeof document !== 'undefined') {
+    addEventListener('DOMContentLoaded', armBack);
+    addEventListener('popstate', gameBack);
+  }
+
   addEventListener('DOMContentLoaded', updateReplay);
   addEventListener('eiche-complete', updateReplay);
   addEventListener('eiche-stairs-progress', updateReplay);
