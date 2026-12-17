@@ -12,6 +12,12 @@ window.SilvanaProgress = (() => {
   let activeScreen;
   let restoreScreen;
   let restoring = false;
+  // The early scenes each have an explicit, screen-specific Back action. A
+  // per-document entry routes browser Back to that action instead of undoing
+  // the last transition (which may itself have been a Back button click).
+  const buttonBack = number >= 1 && number <= 8;
+  const backKey = JSON.stringify([path, store.profileId, generation]);
+  let backArmed = false;
 
   if (path && params.get('neu') === '1') {
     replay = crypto.randomUUID();
@@ -105,7 +111,15 @@ window.SilvanaProgress = (() => {
     if (restoring || screen === activeScreen) return;
     remember(screen);
     const data = {...history.state, silvana: {profile: store.profileId, generation, replay, path, screen}};
-    if (activeScreen === undefined) history.replaceState(data, '');
+    if (buttonBack) {
+      if (!backArmed && history.state?.silvanaBack?.key !== backKey) {
+        history.replaceState({...data, silvanaBack: {key: backKey, base: true}}, '');
+        history.pushState({...data, silvanaBack: {key: backKey, base: false}}, '');
+      } else {
+        history.replaceState({...data, silvanaBack: {key: backKey, base: false}}, '');
+      }
+      backArmed = true;
+    } else if (activeScreen === undefined) history.replaceState(data, '');
     else history.pushState(data, '');
     activeScreen = screen;
   }
@@ -139,7 +153,24 @@ window.SilvanaProgress = (() => {
     return true;
   }
 
-  addEventListener('popstate', event => show(read(event.state)));
+  addEventListener('popstate', event => {
+    if (!buttonBack) { show(read(event.state)); return; }
+    if (!backArmed || event.state?.silvanaBack?.key !== backKey || !event.state.silvanaBack.base) return;
+    const button = document.getElementById('back');
+    const dialog = document.querySelector('dialog[open]');
+    if (dialog || (button && !button.disabled && button.getClientRects().length &&
+        getComputedStyle(button).visibility !== 'hidden')) {
+      // Re-arm the same-document entry before running exactly the same action
+      // as the visible button, including the scene's own cleanup and animations.
+      history.pushState({...event.state, silvana: {profile: store.profileId, generation, replay, path, screen: activeScreen},
+        silvanaBack: {key: backKey, base: false}}, '');
+      if (dialog) dialog.close();
+      else button.click();
+    } else {
+      backArmed = false;
+      history.back();
+    }
+  });
   addEventListener('pageshow', event => {
     if (!event.persisted || !store.current()) return;
     if (!current(store.get())) location.reload();
