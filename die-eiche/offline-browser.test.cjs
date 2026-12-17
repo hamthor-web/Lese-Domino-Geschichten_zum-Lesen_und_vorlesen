@@ -51,6 +51,9 @@ const server = createServer(async (req,res)=>{
       await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
       await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Legacy worker activation timeout')),15000))]);
     });
+    console.log('Legacy registration:',await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return {scope:r?.scope,active:r?.active?.scriptURL,controller:navigator.serviceWorker.controller?.scriptURL,online:navigator.onLine};}));
+    await page.goto(oak+'?legacy=1');
+    console.log('Legacy navigation:',await page.evaluate(()=>({url:location.href,controller:navigator.serviceWorker.controller?.scriptURL})));
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/die-eiche/sw.js'));
     await page.evaluate(async()=>{
       localStorage.setItem('offline-regression-test','preserved');
@@ -62,7 +65,7 @@ const server = createServer(async (req,res)=>{
     console.log('PASS Alter Worker: nicht gespeichertes Bild fehlt offline (Fehler reproduziert).');
     upgraded=true;
     await context.setOffline(false);
-    await page.reload();
+    await page.goto(oak+'?update=1');
     await page.waitForFunction(()=>document.getElementById('offline-status')?.textContent==='Die Eiche ist offline bereit.',null,{timeout:150000});
     const manifestCode=await readFile(resolve(root,'die-eiche/sw.js'),'utf8');
     const files=JSON.parse(manifestCode.match(/const files =\s*(\[[\s\S]*?\])\s*;/)[1]);
