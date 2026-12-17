@@ -29,7 +29,7 @@ const server = createServer(async (req,res)=>{
     const data = path==='/die-eiche/sw.js'&&!upgraded?legacy:await readFile(file);
     res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Cache-Control':'no-store'});
     res.end(data);
-  } catch {res.writeHead(404).end();}
+  } catch (error) {console.error('HTTP 404:',path,error.message);res.writeHead(404).end();}
 });
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -41,7 +41,16 @@ const server = createServer(async (req,res)=>{
     const context=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:393,height:780}});
     const page=await context.newPage();
     page.setDefaultTimeout(30000);
+    page.on('pageerror',error=>console.error('PAGE ERROR:',error.message));
+    page.on('console',message=>{if(['warning','error'].includes(message.type()))console.log('BROWSER:',message.text());});
+    page.on('requestfailed',request=>{if(!request.url().includes('favicon'))console.log('REQUEST FAILED:',request.url(),request.failure()?.errorText);});
     await page.goto(oak);
+    // Explicitly establish the old registration before the new-code migration;
+    // a real existing installation already has this legacy worker.
+    await page.evaluate(async()=>{
+      await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+      await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Legacy worker activation timeout')),15000))]);
+    });
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/die-eiche/sw.js'));
     await page.evaluate(async()=>{
       localStorage.setItem('offline-regression-test','preserved');
