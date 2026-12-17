@@ -38,11 +38,18 @@
       if (await refresh() || !navigator.onLine) return;
       const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
       // Do not cancel a worker that is already downloading offline content.
-      if (registration.active && !registration.installing && !registration.waiting) {
-        await registration.update().catch(() => {});
-      }
+      let checking = false;
+      const checkUpdate = () => {
+        if (checking || !registration.active || registration.installing || registration.waiting) return;
+        checking = true;
+        registration.update().catch(error => console.warn('Eiche Update:', error)).finally(() => { checking = false; });
+      };
+      // Retry an aborted automatic update after reconnecting an offline tab,
+      // but never compete with a currently running offline download.
       for (let attempt = 0; attempt < 150; attempt++) {
-        if (await refresh() || !navigator.onLine) return;
+        if (await refresh()) return;
+        if (!navigator.onLine) return;
+        if (attempt % 5 === 0) checkUpdate();
         await new Promise(resolve => setTimeout(resolve, 1000));
       }
       status.textContent = 'Offline-Speicherung noch nicht abgeschlossen. Bitte mit Internet erneut öffnen.';
