@@ -43,7 +43,8 @@
     }
     status.textContent = 'Offline-Speicherung noch nicht abgeschlossen. Bitte mit Internet erneut öffnen.';
   }
-  const run = () => prepare().catch(() => {
+  const run = () => prepare().catch(error => {
+    console.warn('Eiche Offline-Speicherung:', error);
     status.textContent = 'Offline-Speicherung nicht abgeschlossen. Bitte mit Internet erneut öffnen.';
   });
   navigator.serviceWorker.addEventListener('controllerchange', () => refresh().catch(() => {}));
