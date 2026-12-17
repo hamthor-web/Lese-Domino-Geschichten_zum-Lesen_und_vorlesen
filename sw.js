@@ -23,6 +23,176 @@ const introTypes = new Map([
   [new URL('assets/KoshiIntro.m4a', scope).href, 'audio/mp4']
 ]);
 
+// Full current Silvana gameplay, excluding the previous narration editions,
+// the Eiche media and the independently cached original intro/recordings.
+// Bump the game-cache version when replacing a game media file.
+const gameCacheName = prefix + 'game-20261217-v1';
+const gameMarker = new URL('__silvana_offline_ready__', scope).href;
+const gameFiles = [
+  "",
+  "assets/button-glanz.webp",
+  "assets/button-pergament.webp",
+  "assets/kiste-marktplatz-oeffnet.gif",
+  "assets/kiste-marktplatz.png",
+  "assets/kiste-stoff-animation.gif",
+  "assets/kiste-stoff.png",
+  "assets/kiste-wege-animation.gif",
+  "assets/kiste-wege.png",
+  "assets/marktplatz-regen.png",
+  "assets/marktplatz-sonne.png",
+  "assets/rolle-oeffnet.gif",
+  "assets/rolle-schliesst.gif",
+  "assets/silvana-begruessung.mp4",
+  "assets/silvana-begruessung.webp",
+  "assets/silvana-icon-192.png",
+  "assets/silvana-icon-512.png",
+  "assets/spinnen-blau.png",
+  "assets/spinnen-grau.png",
+  "assets/weiter-einmalig.mp4",
+  "assets/willkommen-knopf.webp",
+  "assets/willkommen-pergament.webp",
+  "assets/willkommen-wuerstchen-animiert.webp",
+  "assets/willkommen-wuerstchen.webp",
+  "manifest.webmanifest",
+  "shared/app-info.css",
+  "shared/app-info.js",
+  "shared/eiche-narration.js",
+  "shared/game-selection.css",
+  "shared/geschichte-reset.js",
+  "shared/geschichtenauswahl.js",
+  "shared/installieren.js",
+  "shared/parchment-actions.css",
+  "shared/parchment-actions.js",
+  "shared/progress.js",
+  "shared/scene-10-menu.js",
+  "shared/scene-menu.css",
+  "shared/scene-menu.js",
+  "shared/silvana-offline-ready.js",
+  "shared/spielerauswahl.js",
+  "shared/spielerprofile.js",
+  "shared/story-speech.js",
+  "shared/story-welcome.css",
+  "silvana/",
+  "silvana/start.js",
+  "silvana/vorlesen.js",
+  "szene-10/",
+  "szene-10/assets/himmel.webp",
+  "szene-10/assets/krone.webp",
+  "szene-10/assets/wald.webp",
+  "szene-10/assets/weiter-zu-szene-11.mp4",
+  "szene-10/scene.css",
+  "szene-10/scene.js",
+  "szene-11/",
+  "szene-11/assets/duenn.webp",
+  "szene-11/assets/fliege.webp",
+  "szene-11/assets/grau.webp",
+  "szene-11/assets/netz.webp",
+  "szene-11/assets/sonne.webp",
+  "szene-11/assets/spinne-im-netz.webp",
+  "szene-11/assets/spinne.webp",
+  "szene-11/assets/tannennadel.webp",
+  "szene-11/assets/tropfen-1.mp4",
+  "szene-11/assets/tropfen-2.mp4",
+  "szene-11/assets/tropfen-3.mp4",
+  "szene-11/assets/tropfen-4.mp4",
+  "szene-11/assets/tropfen-5.mp4",
+  "szene-11/assets/tropfen-6.mp4",
+  "szene-11/assets/tropfen.webp",
+  "szene-11/assets/weiter-zu-szene-12.mp4",
+  "szene-11/scene.css",
+  "szene-11/scene.js",
+  "szene-12/",
+  "szene-12/assets/heimreise.webp",
+  "szene-12/assets/kiste.webp",
+  "szene-12/assets/weiter-zu-szene-13.mp4",
+  "szene-12/scene.css",
+  "szene-12/scene.js",
+  "szene-13/",
+  "szene-13/assets/koenigin-sprechblase.webp",
+  "szene-13/assets/koenigin.webp",
+  "szene-13/assets/pergament-button.webp",
+  "szene-13/assets/sprechblase.webp",
+  "szene-13/assets/weiter-zu-szene-14.mp4",
+  "szene-13/assets/zu-hause.webp",
+  "szene-13/scene.css",
+  "szene-13/scene.js",
+  "szene-14/",
+  "szene-14/assets/ende-glitzernd.mp4",
+  "szene-14/assets/lernsatz.webp",
+  "szene-14/assets/puzzle-konturen.webp",
+  "szene-14/assets/tautropfen.webp",
+  "szene-14/assets/teil-1.webp",
+  "szene-14/assets/teil-2.webp",
+  "szene-14/assets/teil-3.webp",
+  "szene-14/assets/teil-4.webp",
+  "szene-14/assets/teil-5.webp",
+  "szene-14/assets/teil-6.webp",
+  "szene-14/assets/vorlesetext.json",
+  "szene-14/scene.css",
+  "szene-14/scene.js",
+  "szene-2/",
+  "szene-3/",
+  "szene-3/answers.js",
+  "szene-3/assets/wuerstchen-haekelt-weiter.mp4",
+  "szene-3/content.json",
+  "szene-3/scene.css",
+  "szene-3/scene.js",
+  "szene-4/",
+  "szene-4/assets/haendler-faeden.webp",
+  "szene-4/assets/haendler-netz.webp",
+  "szene-4/assets/haendler-rest.webp",
+  "szene-4/assets/wuerstchen-weiter.mp4",
+  "szene-4/content.json",
+  "szene-4/scene.css",
+  "szene-4/scene.js",
+  "szene-5/",
+  "szene-5/assets/koenig-spinnweben.webp",
+  "szene-5/assets/wuerstchen-kutsche-weiter.mp4",
+  "szene-5/content.json",
+  "szene-5/scene.css",
+  "szene-5/scene.js",
+  "szene-6/",
+  "szene-6/assets/dorf.webp",
+  "szene-6/assets/sprechblase.webp",
+  "szene-6/assets/wuerstchen-weiter.mp4",
+  "szene-6/content.json",
+  "szene-6/scene.css",
+  "szene-6/scene.js",
+  "szene-7/",
+  "szene-7/assets/wald-a.png",
+  "szene-7/assets/wald-b.png",
+  "szene-7/content.json",
+  "szene-7/scene.css",
+  "szene-7/scene.js",
+  "szene-8/",
+  "szene-8/assets/Wuerstchen_Animation.mp4",
+  "szene-8/assets/koenig-enttaeuscht.png",
+  "szene-8/assets/wuerstchen-uebergang.jpg",
+  "szene-8/content.json",
+  "szene-8/scene.css",
+  "szene-8/scene.js",
+  "szene-9/",
+  "szene-9/assets/elin.webp",
+  "szene-9/assets/weiter-zu-szene-10.mp4",
+  "szene-9/scene.css",
+  "szene-9/scene.js",
+  "vorschau-einfuehrung/",
+  "vorschau-einfuehrung/assets/button-parchment.svg",
+  "vorschau-einfuehrung/assets/button-spiderweb.svg",
+  "vorschau-einfuehrung/assets/fonts/Andika-Bold.ttf",
+  "vorschau-einfuehrung/assets/fonts/Andika-Regular.ttf",
+  "vorschau-einfuehrung/assets/silvana-illustration-bisher.svg",
+  "vorschau-einfuehrung/assets/silvana-karte.png",
+  "vorschau-einfuehrung/assets/spinnweben-button.png",
+  "vorschau-einfuehrung/assets/weiter-boden-stampfen.mp4",
+  "vorschau-einfuehrung/content.json",
+  "vorschau-einfuehrung/game.js",
+  "vorschau-einfuehrung/styles.css"
+];
+const gameUrls = gameFiles.map(file => new URL(file,scope).href);
+const gameSet = new Set(gameUrls);
+const gameMediaTypes = {'.mp4':'video/mp4','.webm':'video/webm','.mp3':'audio/mpeg','.m4a':'audio/mp4','.flac':'audio/flac','.wav':'audio/wav'};
+
 async function ensureComplete(cacheName, urls) {
   const cache = await caches.open(cacheName);
   const missing = [];
@@ -41,6 +211,12 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     await ensureComplete(narrationCacheName, narrationUrls);
     await ensureComplete(introCacheName, introTypes.keys());
+    // Limit concurrency, retaining successfully downloaded batches on retry.
+    for (let index = 0; index < gameUrls.length; index += 8) {
+      await ensureComplete(gameCacheName, gameUrls.slice(index, index + 8));
+    }
+    const gameCache = await caches.open(gameCacheName);
+    await gameCache.put(gameMarker, new Response('complete'));
     await self.skipWaiting();
   })());
 });
@@ -48,7 +224,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter(name => name.startsWith(prefix) && name !== cacheName && name !== narrationCacheName && name !== introCacheName)
+    await Promise.all(names.filter(name => name.startsWith(prefix) && name !== cacheName && name !== narrationCacheName && name !== introCacheName && name !== gameCacheName)
       .map(name => caches.delete(name)));
     await self.clients.claim();
   })());
@@ -114,12 +290,36 @@ async function serveMedia(request, url, mediaCacheName, contentType) {
   return new Response(response.body, {status: 200, headers});
 }
 
+function canonicalUrl(url) {
+  const clean = new URL(url.pathname,url.origin);
+  clean.pathname = clean.pathname.replace(/\/index\.html$/, '/');
+  return clean.href;
+}
+async function knownHead(request, canonical) {
+  try {
+    return await fetch(request);
+  } catch {
+    const cached = await caches.match(canonical,{cacheName:gameCacheName});
+    return cached ? new Response(null,{status:200,headers:cached.headers}) : Response.error();
+  }
+}
+self.addEventListener('message', event => {
+  if (event.data === 'SILVANA_OFFLINE_VERSION') event.ports[0]?.postMessage(gameCacheName);
+});
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || !request.url.startsWith(scope)) return;
-  // Handle only the explicitly listed media, including versioned intro URLs.
-  const canonical = new URL(url.pathname, url.origin).href;
+  if (!request.url.startsWith(scope)) return;
+  const canonical = canonicalUrl(url);
+  const known = gameSet.has(canonical);
+
+  // The three later scene transitions check an HTML page via HEAD/no-store.
+  // Answer those checks from the complete copy if offline, not arbitrary HEADs.
+  if (request.method === 'HEAD' && known && canonical.endsWith('/')) {
+    event.respondWith(knownHead(request,canonical));
+    return;
+  }
+  if (request.method !== 'GET') return;
   if (narrationSet.has(canonical)) {
     event.respondWith(serveMedia(request, canonical, narrationCacheName, 'audio/mpeg'));
     return;
@@ -128,14 +328,24 @@ self.addEventListener('fetch', event => {
     event.respondWith(serveMedia(request, canonical, introCacheName, introTypes.get(canonical)));
     return;
   }
+  const extension = url.pathname.match(/\.[^.\/]+$/)?.[0].toLowerCase();
+  if (known && gameMediaTypes[extension]) {
+    event.respondWith(serveMedia(request,canonical,gameCacheName,gameMediaTypes[extension]));
+    return;
+  }
+  // The scene-2 GIF replay uses ?play=Date.now() or ?retry=Date.now().
+  // Serve the same original full GIF at every unique replay URL.
+  if (known && extension === '.gif' && (url.searchParams.has('play') || url.searchParams.has('retry'))) {
+    event.respondWith(serveMedia(request,canonical,gameCacheName,'image/gif'));
+    return;
+  }
   if (request.cache === 'no-store' ||
       request.headers.has('range') ||
       request.destination === 'video' || request.destination === 'audio') return;
 
-  // A refreshed start page also becomes the normal offline entry.
+  // Preserve the established visit cache and update semantics.
   const cacheUrl = new URL(url);
   if (request.mode === 'navigate') cacheUrl.searchParams.delete('aktualisiert');
-
   event.respondWith((async () => {
     try {
       const response = await fetch(request, {cache: 'no-cache'});
@@ -143,13 +353,20 @@ self.addEventListener('fetch', event => {
         try {
           const cache = await caches.open(cacheName);
           await cache.put(cacheUrl, response.clone());
+          // The complete set also tracks currently loaded non-video files;
+          // known version-query URLs fall back to their canonical originals.
+          if (known) {
+            const gameCache = await caches.open(gameCacheName);
+            await gameCache.put(canonical,response.clone());
+          }
         } catch {
           // A full cache must not prevent loading the online response.
         }
       }
       return response;
     } catch {
-      return await caches.match(cacheUrl, {cacheName}) || Response.error();
+      return (known && await caches.match(canonical,{cacheName:gameCacheName})) ||
+        await caches.match(cacheUrl, {cacheName}) || Response.error();
     }
   })());
 });
