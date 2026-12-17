@@ -1,0 +1,35 @@
+name: Silvana vollständige Offlineprüfung
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sw.js'
+      - 'silvana/**'
+      - 'vorschau-einfuehrung/**'
+      - 'szene-*/**'
+      - 'shared/**'
+      - 'assets/**'
+      - '.github/workflows/silvana-full-offline.yml'
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  full-offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/silvana-offline-browser" --no-package-lock playwright@1.56.1
+          command -v google-chrome || "$RUNNER_TEMP/silvana-offline-browser/node_modules/.bin/playwright" install --with-deps chrome
+      - name: Silvana ohne vorherigen Szenenbesuch offline spielen
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/silvana-offline-browser/node_modules/playwright
+        run: node shared/silvana-full-offline.test.cjs
