@@ -108,7 +108,7 @@ const server=createServer(async(req,res)=>{
           data.latest='szene-'+i;
         });
       },i);
-      await page.goto(base+'szene-'+i+'/');
+      await page.goto(base+'szene-'+i+'/?abschnitt=abschluss&offline-probe='+i);
       const next=page.locator('#nextScene');
       await next.waitFor({state:'visible'});
       await next.scrollIntoViewIfNeeded();
