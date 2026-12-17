@@ -56,6 +56,8 @@ jobs:
             script: node szene-5/browser.test.cjs
           - group: "Profile und Schneefinale"
             script: node shared/spielstand-browser.test.cjs
+          - group: "Zurück-Navigation online vorbereitet und offline"
+            script: node shared/back-navigation.test.cjs
           - group: "Schaltflächen aller Szenen"
             script: node shared/parchment-actions.test.cjs
     steps:
