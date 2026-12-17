@@ -5,6 +5,7 @@ const {readFile} = require('node:fs/promises');
 const {resolve,extname} = require('node:path');
 const {createHash} = require('node:crypto');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const {useTestProfile} = require('../shared/browser-profile-fixture.cjs');
 const root = resolve(__dirname,'..');
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css',
   '.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg',
@@ -39,6 +40,7 @@ const server = createServer(async (req,res)=>{
     const oak = base+'die-eiche/';
     browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'});
     const context=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:393,height:780}});
+    await useTestProfile(context);
     const page=await context.newPage();
     page.setDefaultTimeout(30000);
     page.on('pageerror',error=>console.error('PAGE ERROR:',error.message));
@@ -57,6 +59,7 @@ const server = createServer(async (req,res)=>{
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/die-eiche/sw.js'));
     await page.evaluate(async()=>{
       localStorage.setItem('offline-regression-test','preserved');
+      EicheProgress.save(1,{step:0});
       await fetch(location.href);
     });
     await context.setOffline(true);
@@ -78,6 +81,7 @@ const server = createServer(async (req,res)=>{
     // New tabs and all chapters have never been opened while online.
     await page.reload();
     await page.waitForFunction(()=>document.querySelector('.mascot img').naturalWidth>0);
+    assert.equal(await page.evaluate(()=>EicheProgress.latest()),1);
     assert.equal(await page.evaluate(()=>localStorage.getItem('offline-regression-test')),'preserved');
     const cacheFailures=await page.evaluate(async({base,hashes})=>{
       const errors=[];
@@ -125,6 +129,7 @@ const server = createServer(async (req,res)=>{
       const errors=[];const listener=e=>errors.push(e.message);chapters.on('pageerror',listener);
       const response=await chapters.goto(oak+'abschnitt-'+i+'/',{waitUntil:'domcontentloaded'});
       assert.equal(response.status(),200);
+      assert.equal(new URL(chapters.url()).pathname,'/die-eiche/abschnitt-'+i+'/');
       await chapters.waitForTimeout(300);
       assert.deepEqual(errors,[],'JavaScript in Abschnitt '+i);
       assert.ok(await chapters.locator('body').innerText());
