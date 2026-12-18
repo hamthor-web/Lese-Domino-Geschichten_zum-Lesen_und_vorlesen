@@ -69,6 +69,11 @@ const server = createServer(async (req,res)=>{
     console.log('PASS Alter Worker: nicht gespeichertes Bild fehlt offline (Fehler reproduziert).');
     upgraded=true;
     await context.setOffline(false);
+    // Simulate the currently published complete cache with stale replacements.
+    await page.evaluate(async({base,names})=>{
+      const cache=await caches.open('die-eiche:'+new URL('die-eiche/',base).href+':complete-20261217-v3');
+      for(const path of names) await cache.put(new URL(path,base),new Response('old v3 media',{status:200}));
+    },{base,names:["assets/die-eiche/abschnitt-7/sommer-rosenkaefer-krabbelt.mp4", "assets/die-eiche/abschnitt-7/sommer-muecken-tanzen.mp4", "assets/die-eiche/abschnitt-7/sommer-specht-haemmert.mp4", "assets/die-eiche/abschnitt-9/gold_und_mueckenschwarm.mp4", "assets/die-eiche/abschnitt-9/nebel_und_kaefer.mp4", "die-eiche/offline-ready.js", "shared/installieren.js"]});
     await page.goto(oak+'?update=1');
     try {
       await page.waitForFunction(()=>document.getElementById('offline-status')?.textContent==='Die Eiche ist offline bereit.',null,{timeout:150000});
