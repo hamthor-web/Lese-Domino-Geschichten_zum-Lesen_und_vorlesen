@@ -156,6 +156,208 @@ const server = createServer(async (req,res)=>{
       chapters.off('pageerror',listener);
       console.log('PASS Offline: Abschnitt '+i+' ohne vorherigen Online-Besuch geladen.');
     }
+    // Actually play the five word films (not just check the cached bytes).
+    // First run with internet, then revisit the solved rounds fully offline.
+    const leafClips=[
+      ['Frau','frau_und_igel.mp4'],['Nebel','nebel_und_kaefer.mp4'],
+      ['Baum','baum_und_kraehe.mp4'],['Gold','gold_und_mueckenschwarm.mp4'],['Wind','wind.mp4']
+    ];
+    await context.setOffline(false);
+    await chapters.goto(oak);
+    await chapters.evaluate(()=>EicheProgress.save(9,{screen:'leaves',leaves:{current:0,solved:0}}));
+    await chapters.goto(oak+'abschnitt-9/');
+    await chapters.locator('#blatt-next').waitFor();
+    for (const [word,file] of leafClips) {
+      await chapters.locator('#blatt-next').click();
+      const clip=chapters.locator('#blatt-film video');
+      await clip.waitFor();
+      assert.match(await clip.getAttribute('src'),new RegExp(file.replace('.','\\.')+'
+    await chapters.goto(oak);
+    await chapters.evaluate(() => EicheProgress.save(7,{step:8}));
+    await chapters.goto(oak+'abschnitt-7/');
+    await chapters.getByRole('heading',{name:'Kreuzworträtsel',exact:true}).waitFor();
+    assert.equal(await chapters.locator('#read, #crossword-speech-status').count(),0);
+    assert.equal(await chapters.locator('#clues button').count(),7);
+    assert.match(await chapters.locator('#question').innerText(),/Welcher Vogel klopft gegen den Baum\?/);
+    await chapters.locator('#clues button').first().click();
+    await chapters.keyboard.type('SPECHT');
+    assert.match(await chapters.locator('#count').innerText(),/^1 von 7/);
+    await chapters.locator('#clues button').nth(1).click();
+    // Android virtual keyboards may send one composing input per tap.
+    // Verify that each letter moves focus and late composition events
+    // from the previous field cannot alter the accepted letter.
+    for (const [offset,letter] of [...'SONNE'].entries()) {
+      const field=chapters.getByRole('textbox',{name:'Buchstabenfeld 7, '+(offset+2),exact:true});
+      assert.ok(await field.evaluate(input=>input===document.activeElement),'Sonne: Fokus vor '+letter+' an Position '+offset);
+      await field.evaluate((input,letter)=>{
+        input.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+        input.value=letter;
+        input.dispatchEvent(new InputEvent('input',{bubbles:true,data:letter,inputType:'insertCompositionText',isComposing:true}));
+        input.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:letter}));
+        if (document.activeElement!==input) {
+          input.value=letter+letter;
+          input.dispatchEvent(new InputEvent('input',{bubbles:true,data:letter,inputType:'insertText'}));
+        }
+      },letter);
+      assert.equal(await field.inputValue(),letter);
+    }
+    assert.match(await chapters.locator('#count').innerText(),/^2 von 7/);
+    await chapters.reload();
+    assert.match(await chapters.locator('#count').innerText(),/^2 von 7/);
+    assert.equal(await chapters.locator('#read, #crossword-speech-status').count(),0);
+    for (const [clue,answer,row,column,down] of [
+      [2,'EIER',0,2,true],[3,'KÜKEN',8,0,false],[4,'TAUBEN',2,5,true],
+      [5,'RINDE',4,3,true],[6,'NEST',0,1,false]
+    ]) {
+      await chapters.locator('#clues button').nth(clue).click();
+      for (const [offset,letter] of [...answer].entries()) {
+        const field=chapters.getByRole('textbox',{name:'Buchstabenfeld '+(row+1+(down?offset:0))+', '+(column+1+(down?0:offset)),exact:true});
+        if (await field.evaluate(input=>input.readOnly)) {
+          assert.equal(await field.inputValue(),letter);
+        } else {
+          assert.ok(await field.evaluate(input=>input===document.activeElement),answer+' Fokus bei '+offset);
+          await chapters.keyboard.insertText(letter);
+          assert.equal(await field.inputValue(),letter);
+        }
+      }
+      assert.match(await chapters.locator('#clues button').nth(clue).innerText(),/✓$/);
+    }
+    assert.match(await chapters.locator('#count').innerText(),/^7 von 7/);
+    console.log('PASS Offline: alle sieben Kreuzworträtselwörter, automatischer Fokus inklusive mobiler Composition-Events, Kreuzungen und Spielstand.');
+    await chapters.goto(oak);
+    await chapters.evaluate(() => EicheProgress.save(1,{step:1,found:0}));
+    await chapters.goto(oak+'abschnitt-1/');
+    await chapters.locator('#search').waitFor();
+    assert.equal(await chapters.locator('#search').innerText(),'Tippe im Bild auf: Wurzeln');
+    for (const [width,height] of [[360,800],[768,1024],[1024,768],[1440,900]]) {
+      await chapters.setViewportSize({width,height});
+      for (const scale of [100,150]) {
+        const layout = await chapters.evaluate(scale => {
+          document.documentElement.style.setProperty('--letters',scale/100);
+          const reading = document.querySelector('#reading');
+          const paper = reading.closest('article');
+          const question = document.querySelector('#search');
+          const finds = document.querySelector('#finds');
+          return {
+            adjacent:question.previousElementSibling===paper && question.nextElementSibling===finds,
+            questionGap:question.getBoundingClientRect().top-paper.getBoundingClientRect().bottom,
+            findsGap:finds.getBoundingClientRect().top-question.getBoundingClientRect().bottom,
+            larger:parseFloat(getComputedStyle(question).fontSize)>parseFloat(getComputedStyle(reading).fontSize),
+            fits:question.scrollWidth<=question.clientWidth
+          };
+        },scale);
+        assert.ok(layout.adjacent && layout.larger && layout.fits,JSON.stringify(layout));
+        assert.ok(layout.questionGap>=0 && layout.questionGap<=16,JSON.stringify(layout));
+        assert.ok(layout.findsGap>=0 && layout.findsGap<=16,JSON.stringify(layout));
+      }
+    }
+    console.log('PASS Offline: Suchaufforderung direkt unter Lesetext und über Wortfeldern, größere Schrift auf vier Bildschirmgrößen bei 100 und 150 Prozent.');
+    await context.close();
+  } finally {await browser?.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(err=>{console.error(err);process.exitCode=1;});
+));
+      await chapters.waitForFunction(()=>{const v=document.querySelector('#blatt-film video');return v?.currentTime>.08 && v.videoWidth>0;},null,{timeout:20000});
+      await chapters.getByRole('button',{name:word,exact:true}).click();
+      await chapters.locator('#blatt-next').waitFor();
+      console.log('PASS Online: Wortfilm '+word+' lief bis zur Antwortauswahl.');
+    }
+    await chapters.goto(oak);
+    await chapters.evaluate(()=>EicheProgress.save(9,{screen:'leaves',leaves:{current:0,solved:5}}));
+    await context.setOffline(true);
+    await chapters.goto(oak+'abschnitt-9/');
+    for (const [word,file] of leafClips) {
+      await chapters.locator('#blatt-next').click();
+      const clip=chapters.locator('#blatt-film video');
+      await clip.waitFor();
+      assert.match(await clip.getAttribute('src'),new RegExp(file.replace('.','\\.')+'
+    await chapters.goto(oak);
+    await chapters.evaluate(() => EicheProgress.save(7,{step:8}));
+    await chapters.goto(oak+'abschnitt-7/');
+    await chapters.getByRole('heading',{name:'Kreuzworträtsel',exact:true}).waitFor();
+    assert.equal(await chapters.locator('#read, #crossword-speech-status').count(),0);
+    assert.equal(await chapters.locator('#clues button').count(),7);
+    assert.match(await chapters.locator('#question').innerText(),/Welcher Vogel klopft gegen den Baum\?/);
+    await chapters.locator('#clues button').first().click();
+    await chapters.keyboard.type('SPECHT');
+    assert.match(await chapters.locator('#count').innerText(),/^1 von 7/);
+    await chapters.locator('#clues button').nth(1).click();
+    // Android virtual keyboards may send one composing input per tap.
+    // Verify that each letter moves focus and late composition events
+    // from the previous field cannot alter the accepted letter.
+    for (const [offset,letter] of [...'SONNE'].entries()) {
+      const field=chapters.getByRole('textbox',{name:'Buchstabenfeld 7, '+(offset+2),exact:true});
+      assert.ok(await field.evaluate(input=>input===document.activeElement),'Sonne: Fokus vor '+letter+' an Position '+offset);
+      await field.evaluate((input,letter)=>{
+        input.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+        input.value=letter;
+        input.dispatchEvent(new InputEvent('input',{bubbles:true,data:letter,inputType:'insertCompositionText',isComposing:true}));
+        input.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:letter}));
+        if (document.activeElement!==input) {
+          input.value=letter+letter;
+          input.dispatchEvent(new InputEvent('input',{bubbles:true,data:letter,inputType:'insertText'}));
+        }
+      },letter);
+      assert.equal(await field.inputValue(),letter);
+    }
+    assert.match(await chapters.locator('#count').innerText(),/^2 von 7/);
+    await chapters.reload();
+    assert.match(await chapters.locator('#count').innerText(),/^2 von 7/);
+    assert.equal(await chapters.locator('#read, #crossword-speech-status').count(),0);
+    for (const [clue,answer,row,column,down] of [
+      [2,'EIER',0,2,true],[3,'KÜKEN',8,0,false],[4,'TAUBEN',2,5,true],
+      [5,'RINDE',4,3,true],[6,'NEST',0,1,false]
+    ]) {
+      await chapters.locator('#clues button').nth(clue).click();
+      for (const [offset,letter] of [...answer].entries()) {
+        const field=chapters.getByRole('textbox',{name:'Buchstabenfeld '+(row+1+(down?offset:0))+', '+(column+1+(down?0:offset)),exact:true});
+        if (await field.evaluate(input=>input.readOnly)) {
+          assert.equal(await field.inputValue(),letter);
+        } else {
+          assert.ok(await field.evaluate(input=>input===document.activeElement),answer+' Fokus bei '+offset);
+          await chapters.keyboard.insertText(letter);
+          assert.equal(await field.inputValue(),letter);
+        }
+      }
+      assert.match(await chapters.locator('#clues button').nth(clue).innerText(),/✓$/);
+    }
+    assert.match(await chapters.locator('#count').innerText(),/^7 von 7/);
+    console.log('PASS Offline: alle sieben Kreuzworträtselwörter, automatischer Fokus inklusive mobiler Composition-Events, Kreuzungen und Spielstand.');
+    await chapters.goto(oak);
+    await chapters.evaluate(() => EicheProgress.save(1,{step:1,found:0}));
+    await chapters.goto(oak+'abschnitt-1/');
+    await chapters.locator('#search').waitFor();
+    assert.equal(await chapters.locator('#search').innerText(),'Tippe im Bild auf: Wurzeln');
+    for (const [width,height] of [[360,800],[768,1024],[1024,768],[1440,900]]) {
+      await chapters.setViewportSize({width,height});
+      for (const scale of [100,150]) {
+        const layout = await chapters.evaluate(scale => {
+          document.documentElement.style.setProperty('--letters',scale/100);
+          const reading = document.querySelector('#reading');
+          const paper = reading.closest('article');
+          const question = document.querySelector('#search');
+          const finds = document.querySelector('#finds');
+          return {
+            adjacent:question.previousElementSibling===paper && question.nextElementSibling===finds,
+            questionGap:question.getBoundingClientRect().top-paper.getBoundingClientRect().bottom,
+            findsGap:finds.getBoundingClientRect().top-question.getBoundingClientRect().bottom,
+            larger:parseFloat(getComputedStyle(question).fontSize)>parseFloat(getComputedStyle(reading).fontSize),
+            fits:question.scrollWidth<=question.clientWidth
+          };
+        },scale);
+        assert.ok(layout.adjacent && layout.larger && layout.fits,JSON.stringify(layout));
+        assert.ok(layout.questionGap>=0 && layout.questionGap<=16,JSON.stringify(layout));
+        assert.ok(layout.findsGap>=0 && layout.findsGap<=16,JSON.stringify(layout));
+      }
+    }
+    console.log('PASS Offline: Suchaufforderung direkt unter Lesetext und über Wortfeldern, größere Schrift auf vier Bildschirmgrößen bei 100 und 150 Prozent.');
+    await context.close();
+  } finally {await browser?.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(err=>{console.error(err);process.exitCode=1;});
+));
+      await chapters.waitForFunction(()=>{const v=document.querySelector('#blatt-film video');return v?.currentTime>.08 && v.videoWidth>0;},null,{timeout:20000});
+      await chapters.waitForFunction(()=>document.querySelector('#blatt-film video')?.ended,null,{timeout:30000});
+      console.log('PASS Offline-Wiederholung: Wortfilm '+word+' vollständig abgespielt.');
+    }
     // The crossword itself must work offline without browser speech synthesis.
     await chapters.goto(oak);
     await chapters.evaluate(() => EicheProgress.save(7,{step:8}));
