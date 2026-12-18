@@ -7,9 +7,9 @@ const prefix = 'die-eiche:' + scope + ':';
 // Bump the complete cache version (and offline-ready.js) on media replacements
 // or changes to the precache inventory.
 const visitCacheName = prefix + 'v1';
-const completeCacheName = prefix + 'complete-20261218-v4';
-const previousCompleteCache = prefix + 'complete-20261217-v3';
-const changedFiles = new Set(["die-eiche/offline-ready.js", "shared/installieren.js", "assets/die-eiche/abschnitt-7/sommer-rosenkaefer-krabbelt.mp4", "assets/die-eiche/abschnitt-7/sommer-muecken-tanzen.mp4", "assets/die-eiche/abschnitt-7/sommer-specht-haemmert.mp4", "assets/die-eiche/abschnitt-9/gold_und_mueckenschwarm.mp4", "assets/die-eiche/abschnitt-9/nebel_und_kaefer.mp4"].map(file => new URL(file,root).href));
+const completeCacheName = prefix + 'complete-20261219-v5';
+const previousCompleteCache = prefix + 'complete-20261218-v4';
+const changedFiles = new Set(["die-eiche/","die-eiche/offline-ready.js","die-eiche/spielstand.js","die-eiche/abschnitt-9/abschnitt.js","die-eiche/abschnitt-1/","die-eiche/abschnitt-2/","die-eiche/abschnitt-3/","die-eiche/abschnitt-4/","die-eiche/abschnitt-5/","die-eiche/abschnitt-6/","die-eiche/abschnitt-7/","die-eiche/abschnitt-8/","die-eiche/abschnitt-9/","die-eiche/abschnitt-10/"].map(file => new URL(file,root).href));
 const marker = new URL('__offline-ready__', scope).href;
 const files =
 [

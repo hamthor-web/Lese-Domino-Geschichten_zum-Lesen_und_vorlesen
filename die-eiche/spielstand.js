@@ -10,7 +10,7 @@ window.EicheProgress = (() => {
     7: {step: 0}, 8: {current: 0}, 9: {screen: 'stairs', stairsEntry: true}, 10: {index: 0},
   };
   const lastPages = {
-    1: {step: 7}, 2: {screen: 'bookPage'}, 3: {step: 8},
+    1: {step: 7}, 2: {screen: 'bookPage', pageIndex: 1, question: true}, 3: {step: 8},
     4: {page: 'finish'}, 5: {page: 10}, 6: {page: 3},
     7: {step: 9}, 8: {current: 7}, 9: {screen: 'book'},
   };
@@ -123,7 +123,12 @@ window.EicheProgress = (() => {
       if (number === 2) entry.answerPageIndex = saved?.pageIndex;
       return entry;
     }
-    if (returningToBook(number) && saved) return {...saved, ...lastPages[number]};
+    if (returningToBook(number) && saved) {
+      const entry = {...saved, ...lastPages[number]};
+      if (number === 2) entry.answerPageIndex = saved.answerPageIndex ?? saved.pageIndex;
+      if (number === 9 && saved.leaves?.solved === 5) entry.leaves = {...saved.leaves, current: 5};
+      return entry;
+    }
     return saved ?? null;
   }
 
@@ -131,8 +136,11 @@ window.EicheProgress = (() => {
     return !replay && !extraStairs && Object.hasOwn(store.get().checkpoints ?? {}, number - 1);
   }
 
+  let chapterLeaving = false;
   function previousPage(number) {
-    if (canGoBack(number)) location.assign('../abschnitt-' + (number - 1) + '/?zurueck=1');
+    if (chapterLeaving || !canGoBack(number)) return;
+    chapterLeaving = true;
+    location.replace('../abschnitt-' + (number - 1) + '/?zurueck=1');
   }
 
   function save(number, state) {
@@ -189,9 +197,11 @@ window.EicheProgress = (() => {
   }
 
   function advance(number) {
+    if (chapterLeaving) return;
+    chapterLeaving = true;
     const next = number + 1;
     const repeatNext = replay && store.get().unlocked?.includes(next);
-    location.assign('../abschnitt-' + next + (repeatNext ? '/?neu=1' : '/?einstieg=1'));
+    location.replace('../abschnitt-' + next + (repeatNext ? '/?neu=1' : '/?einstieg=1'));
   }
 
   function extraReturnUrl() {
@@ -229,38 +239,70 @@ window.EicheProgress = (() => {
   }
 
 
-  // A chapter contains multiple screens in one document. Keep exactly one
-  // same-document back entry and let the currently visible Back button decide
-  // how to move (including returning to the previous chapter or replay).
+  // Back always uses the visible game's own action, not an earlier visited URL.
   const backKey = section ? JSON.stringify([section, store.profileId, generation, replay, extraStairs]) : null;
-  let backArmed = false;
+  const backSelector = 'button#back, button#readBack, button#bookBack, button#chapterBack, button#summer-back, button#blatt-back, button#change-back, button#book-back';
+  function visibleBack() {
+    return [...document.querySelectorAll(backSelector)].find(node =>
+      node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden');
+  }
+  function performBack() {
+    const dialog = document.querySelector('dialog[open]');
+    if (dialog) { dialog.close(); return true; }
+    if (window.EichePageTurn?.busy) return true;
+    const button = visibleBack();
+    if (!button || button.disabled) return Boolean(button);
+    button.click();
+    return true;
+  }
   function armBack() {
-    if (!backKey || backArmed) return;
+    if (!backKey) return;
     if (history.state?.eicheBack?.key !== backKey || history.state.eicheBack.base) {
       history.replaceState({...history.state, eicheBack: {key: backKey, base: true}}, '');
       history.pushState({...history.state, eicheBack: {key: backKey, base: false}}, '');
     }
-    backArmed = true;
   }
   function gameBack(event) {
-    if (!backArmed || event.state?.eicheBack?.key !== backKey || !event.state.eicheBack.base) return;
-    backArmed = false;
-    const dialog = document.querySelector('dialog[open]');
-    const button = [...document.querySelectorAll('button#back, button#readBack, button#bookBack, button#chapterBack, button#summer-back, button#blatt-back, button#change-back, button#book-back')]
-      .find(node => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden');
-    if (dialog || window.EichePageTurn?.busy || (button && !button.disabled)) {
-      armBack();
-      if (dialog) dialog.close();
-      else if (!window.EichePageTurn?.busy) button.click();
-    } else {
-      // At the entrance, where the game offers no Back action, permit the
-      // browser's normal back navigation rather than trapping the player.
+    if (event.state?.eicheBack?.key !== backKey || !event.state.eicheBack.base) return;
+    // Leave the story only at its actual entrance; disabled buttons on a
+    // running animation never fall through into old browser history.
+    const button = visibleBack();
+    if (section === 1 && button?.disabled && !window.EichePageTurn?.busy &&
+        !document.querySelector('dialog[open]') && document.querySelector('#counter')?.textContent.trim().startsWith('1 /')) {
       history.back();
+      return;
     }
+    armBack();
+    performBack();
   }
   if (backKey && typeof document !== 'undefined') {
+    // Arm after user activation, so browsers do not skip an entry created
+    // by a script before the child interacted with the story.
     addEventListener('DOMContentLoaded', armBack);
+    addEventListener('click', armBack, true);
+    addEventListener('keydown', armBack, true);
     addEventListener('popstate', gameBack);
+    let touch = null;
+    const interactive = 'button, a, input, textarea, select, video, audio, [draggable="true"], [role="button"], dialog, svg';
+    addEventListener('touchstart', event => {
+      touch = null;
+      if (event.touches.length !== 1 || event.target.closest?.(interactive)) return;
+      const point = event.touches[0];
+      // The OS owns edge gestures; the game handles swipes within the page.
+      if (point.clientX < 28 || point.clientX > innerWidth - 28) return;
+      touch = {x:point.clientX, y:point.clientY, time:Date.now(), id:point.identifier};
+    }, {passive:true});
+    addEventListener('touchcancel', () => { touch = null; }, {passive:true});
+    addEventListener('touchend', event => {
+      armBack();
+      const start = touch;
+      touch = null;
+      if (!start || event.touches.length || Date.now() - start.time > 1000) return;
+      const end = [...event.changedTouches].find(point => point.identifier === start.id);
+      if (!end) return;
+      const dx = end.clientX - start.x, dy = Math.abs(end.clientY - start.y);
+      if (dx >= 75 && dx > 1.6 * dy && performBack() && event.cancelable) event.preventDefault();
+    }, {passive:false});
   }
 
   addEventListener('DOMContentLoaded', updateReplay);
