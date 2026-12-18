@@ -14,6 +14,10 @@
   const blue=/\b(?:blau(?:e|en|er|es)?|blauhe|blauhen)\b/.test(s);
   const negatedGray=/\b(?:nicht|kein|keine|keinen|keiner)\s+(?:(?:wirklich|mehr|richtig|ganz|nur|die|farbe)\s+){0,2}grau\w*\b/.test(s);
   const wrongGray=/\bgrau\w*\s+(?:spinnen\s+)?(?:ist|sind|war|waren)\s+(?:die\s+)?(?:falsch\w*|verkehrt\w*)\b/.test(s)||/\b(?:falsch\w*|verkehrt\w*)\s+(?:ist|sind|war|waren)\s+(?:die\s+)?grau\w*\b/.test(s);
+  // Die Farbe im Bild allein ist noch keine Lösung für den Lesetext.
+  const textBlue=/\b(?:im|laut|nach dem) text (?:(?:sind|waren|die|spinnen|sie|steht|ist|es|farbe|der|aber|doch|eigentlich) )*blau(?:e|en|er|es)?\b/.test(s);
+  const imageGray=/\b(?:im|auf dem) bild (?:(?:sind|waren|die|spinnen|sie|ist|aber|doch) )*grau(?:e|en|er|es)?\b/.test(s);
+  if(textBlue||imageGray)return {kind:'wrong',feedback:'Vergleiche Bild und Text noch einmal. Welche Farbe haben die Spinnen im Text?'};
   if(gray&&blue&&/\b(?:oder|vielleicht|eventuell)\b/.test(s))return {kind:'clarify',feedback:'Welche Farbe sollen die Spinnen haben? Entscheide dich für eine Farbe.'};
   const wrongColor=/\b(?:falsch\w*|ander\w*|verkehrt\w*)\s+farb\w*\b/.test(s)
    ||/\bfarb\w*\s+(?:ist|sind)\s+(?:falsch|anders|verkehrt)\b/.test(s)
