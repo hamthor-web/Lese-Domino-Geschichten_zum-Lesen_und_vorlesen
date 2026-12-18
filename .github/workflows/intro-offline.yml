@@ -6,6 +6,9 @@ on:
       - 'sw.js'
       - 'index.html'
       - 'shared/geschichtenauswahl.js'
+      - 'shared/installieren.js'
+      - 'die-eiche/sw.js'
+      - 'die-eiche/offline-ready.js'
       - 'shared/intro-offline.test.cjs'
       - 'assets/wuerstchen-liest.mp4'
       - 'assets/wuerstchen-sitzt.webp'
@@ -17,6 +20,9 @@ on:
       - 'sw.js'
       - 'index.html'
       - 'shared/geschichtenauswahl.js'
+      - 'shared/installieren.js'
+      - 'die-eiche/sw.js'
+      - 'die-eiche/offline-ready.js'
       - 'shared/intro-offline.test.cjs'
       - 'assets/wuerstchen-liest.mp4'
       - 'assets/wuerstchen-sitzt.webp'
@@ -27,7 +33,7 @@ permissions:
 jobs:
   intro-offline:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
@@ -42,4 +48,13 @@ jobs:
       - name: Gemeinsames Intro in einer neuen Offline-Sitzung abspielen
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/intro-browser/node_modules/playwright
+        run: node shared/intro-offline.test.cjs
+      # PR #47: independent real-host test in addition to the local path-prefix test.
+      # Only the public, isolated preview of this repository is contacted.
+      - name: Exakt ausgelieferte Cloudflare-PR-Vorschau offline prüfen
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix-eiche-offline-start' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/intro-browser/node_modules/playwright
+          BAND1_PREVIEW_URL: https://fix-eiche-offline-start.band1-pr-vorschau.pages.dev/
+          BAND1_EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha }}
         run: node shared/intro-offline.test.cjs
