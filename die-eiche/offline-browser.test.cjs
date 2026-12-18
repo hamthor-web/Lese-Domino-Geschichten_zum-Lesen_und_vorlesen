@@ -193,6 +193,7 @@ const server = createServer(async (req,res)=>{
       await chapters.waitForFunction(file=>document.querySelector('#blatt-film video')?.dataset.source?.endsWith(file),file);
       await chapters.waitForFunction(()=>{const v=document.querySelector('#blatt-film video');return v?.currentTime>.08 && v.videoWidth>0 && v.src.startsWith('blob:');},null,{timeout:20000});
       if(index===1) await context.setOffline(true);
+      await clip.evaluate(v=>v.playbackRate=4);
       await chapters.getByRole('button',{name:word,exact:true}).click();
       await chapters.locator('#blatt-next').waitFor();
       console.log('PASS '+(index===0?'Online':index===1?'Netzwechsel während Wiedergabe':'Offline')+': Wortfilm '+word+' lief bis zur Antwortauswahl.');
@@ -200,12 +201,15 @@ const server = createServer(async (req,res)=>{
     // Back from the already-solved Wind round to Gold: both must be playable again.
     await chapters.locator('#blatt-back').click();
     await chapters.waitForFunction(()=>document.querySelector('#blatt-film video')?.dataset.source?.endsWith('gold_und_mueckenschwarm.mp4'));
+    await chapters.locator('#blatt-film video').evaluate(v=>v.playbackRate=4);
     await chapters.getByRole('button',{name:'Gold',exact:true}).waitFor();
     assert.equal(await chapters.locator('.leaf-choice:visible').count(),3);
     assert.equal(await chapters.locator('#blatt-next').isVisible(),false);
     await chapters.getByRole('button',{name:'Gold',exact:true}).click();
     await chapters.locator('#blatt-next').waitFor();
     await chapters.locator('#blatt-next').click();
+    await chapters.waitForFunction(()=>document.querySelector('#blatt-film video')?.dataset.source?.endsWith('wind.mp4'));
+    await chapters.locator('#blatt-film video').evaluate(v=>v.playbackRate=4);
     await chapters.getByRole('button',{name:'Wind',exact:true}).waitFor();
     assert.equal(await chapters.locator('.leaf-choice:visible').count(),3);
     await chapters.getByRole('button',{name:'Wind',exact:true}).click();
@@ -219,6 +223,7 @@ const server = createServer(async (req,res)=>{
       await chapters.locator('#blatt-next').click();
       await chapters.waitForFunction(file=>document.querySelector('#blatt-film video')?.dataset.source?.endsWith(file),file);
       await chapters.waitForFunction(()=>{const v=document.querySelector('#blatt-film video');return v?.currentTime>.08 && v.videoWidth>0 && v.src.startsWith('blob:');},null,{timeout:20000});
+      await chapters.locator('#blatt-film video').evaluate(v=>v.playbackRate=4);
       await chapters.waitForFunction(()=>document.querySelector('#blatt-film video')?.ended,null,{timeout:30000});
       assert.equal(await chapters.locator('.leaf-choice:visible').count(),3,word+' erneut drei Wortvorschläge');
       assert.equal(await chapters.locator('#blatt-next').isVisible(),false);
@@ -315,7 +320,7 @@ const server = createServer(async (req,res)=>{
     await chapters.goto(oak);
     await chapters.evaluate(()=>{
       const states=[{step:7,found:3,dreamCorrect:true},{screen:'bookPage',pageIndex:1,question:true},
-        {step:8},{page:'finish'},{page:10},{page:3},{step:9},{current:7},
+        {step:8},{page:'finish'},{page:10},{page:3,pairs:[[1,5],[3,7],[9,2],[8,0]],nonsenseWord:'Wolkensocken'},{step:9},{current:7},
         {screen:'book',leaves:{current:5,solved:5}},{index:0}];
       states.forEach((state,index)=>EicheProgress.save(index+1,state));
     });
