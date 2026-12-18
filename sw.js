@@ -26,9 +26,9 @@ const introTypes = new Map([
 // Full current Silvana gameplay, excluding the previous narration editions,
 // the Eiche media and the independently cached original intro/recordings.
 // Bump the game-cache version when replacing a game media file.
-const gameCacheName = prefix + 'game-20261218-v3';
-const previousGameCache = prefix + 'game-20261217-v2';
-const changedGameFiles = new Set(['szene-3/', 'szene-3/answers.js', 'silvana/', 'shared/silvana-offline-ready.js'].map(file => new URL(file,scope).href));
+const gameCacheName = prefix + 'game-20261218-v4';
+const previousGameCache = prefix + 'game-20261218-v3';
+const changedGameFiles = new Set(['shared/installieren.js', 'shared/silvana-offline-ready.js'].map(file => new URL(file,scope).href));
 const gameMarker = new URL('__silvana_offline_ready__', scope).href;
 const gameFiles = [
   "",
