@@ -496,6 +496,7 @@ const leavesGame = (() => {
       let response = await cache?.match(url);
       if (!valid(response)) {
         if (response) await cache?.delete(url);
+        if (!navigator.onLine) throw new Error('Film fehlt im Offline-Speicher');
         response = await fetch(url,{cache:'no-cache'});
         if (!valid(response)) throw new Error('Film nicht vollständig verfügbar');
         try { await cache?.put(url,response.clone()); } catch {}
