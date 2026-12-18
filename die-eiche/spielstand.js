@@ -197,8 +197,6 @@ window.EicheProgress = (() => {
   }
 
   function advance(number) {
-    if (chapterLeaving) return;
-    chapterLeaving = true;
     const next = number + 1;
     const repeatNext = replay && store.get().unlocked?.includes(next);
     location.replace('../abschnitt-' + next + (repeatNext ? '/?neu=1' : '/?einstieg=1'));
@@ -292,6 +290,13 @@ window.EicheProgress = (() => {
       if (point.clientX < 28 || point.clientX > innerWidth - 28) return;
       touch = {x:point.clientX, y:point.clientY, time:Date.now(), id:point.identifier};
     }, {passive:true});
+    addEventListener('touchmove', event => {
+      if (!touch || event.touches.length !== 1) { touch = null; return; }
+      const point = event.touches[0];
+      const dx = point.clientX - touch.x, dy = Math.abs(point.clientY - touch.y);
+      if (dy > 16 && dy >= Math.abs(dx)) { touch = null; return; }
+      if (dx > 16 && dx > 1.6 * dy && event.cancelable) event.preventDefault();
+    }, {passive:false});
     addEventListener('touchcancel', () => { touch = null; }, {passive:true});
     addEventListener('touchend', event => {
       armBack();
