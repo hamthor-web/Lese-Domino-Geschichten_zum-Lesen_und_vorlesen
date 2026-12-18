@@ -167,10 +167,48 @@ const server = createServer(async (req,res)=>{
     await chapters.locator('#clues button').first().click();
     await chapters.keyboard.type('SPECHT');
     assert.match(await chapters.locator('#count').innerText(),/^1 von 7/);
+    await chapters.locator('#clues button').nth(1).click();
+    // Android virtual keyboards may send one composing input per tap.
+    // Verify that each letter moves focus and late composition events
+    // from the previous field cannot alter the accepted letter.
+    for (const [offset,letter] of [...'SONNE'].entries()) {
+      const field=chapters.getByRole('textbox',{name:'Buchstabenfeld 7, '+(offset+2),exact:true});
+      assert.ok(await field.evaluate(input=>input===document.activeElement),'Sonne: Fokus vor '+letter+' an Position '+offset);
+      await field.evaluate((input,letter)=>{
+        input.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+        input.value=letter;
+        input.dispatchEvent(new InputEvent('input',{bubbles:true,data:letter,inputType:'insertCompositionText',isComposing:true}));
+        input.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:letter}));
+        if (document.activeElement!==input) {
+          input.value=letter+letter;
+          input.dispatchEvent(new InputEvent('input',{bubbles:true,data:letter,inputType:'insertText'}));
+        }
+      },letter);
+      assert.equal(await field.inputValue(),letter);
+    }
+    assert.match(await chapters.locator('#count').innerText(),/^2 von 7/);
     await chapters.reload();
-    assert.match(await chapters.locator('#count').innerText(),/^1 von 7/);
+    assert.match(await chapters.locator('#count').innerText(),/^2 von 7/);
     assert.equal(await chapters.locator('#read, #crossword-speech-status').count(),0);
-    console.log('PASS Offline: Kreuzworträtsel ohne Vorlesebutton, sieben Fragen, Lösung und Spielstand.');
+    for (const [clue,answer,row,column,down] of [
+      [2,'EIER',0,2,true],[3,'KÜKEN',8,0,false],[4,'TAUBEN',2,5,true],
+      [5,'RINDE',4,3,true],[6,'NEST',0,1,false]
+    ]) {
+      await chapters.locator('#clues button').nth(clue).click();
+      for (const [offset,letter] of [...answer].entries()) {
+        const field=chapters.getByRole('textbox',{name:'Buchstabenfeld '+(row+1+(down?offset:0))+', '+(column+1+(down?0:offset)),exact:true});
+        if (await field.evaluate(input=>input.readOnly)) {
+          assert.equal(await field.inputValue(),letter);
+        } else {
+          assert.ok(await field.evaluate(input=>input===document.activeElement),answer+' Fokus bei '+offset);
+          await chapters.keyboard.insertText(letter);
+          assert.equal(await field.inputValue(),letter);
+        }
+      }
+      assert.match(await chapters.locator('#clues button').nth(clue).innerText(),/✓$/);
+    }
+    assert.match(await chapters.locator('#count').innerText(),/^7 von 7/);
+    console.log('PASS Offline: alle sieben Kreuzworträtselwörter, automatischer Fokus inklusive mobiler Composition-Events, Kreuzungen und Spielstand.');
     await chapters.goto(oak);
     await chapters.evaluate(() => EicheProgress.save(1,{step:1,found:0}));
     await chapters.goto(oak+'abschnitt-1/');
