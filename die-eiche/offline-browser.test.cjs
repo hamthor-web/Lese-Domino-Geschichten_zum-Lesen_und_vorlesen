@@ -171,8 +171,34 @@ const server = createServer(async (req,res)=>{
     assert.match(await chapters.locator('#count').innerText(),/^1 von 7/);
     assert.equal(await chapters.locator('#read, #crossword-speech-status').count(),0);
     console.log('PASS Offline: Kreuzworträtsel ohne Vorlesebutton, sieben Fragen, Lösung und Spielstand.');
+    await chapters.goto(oak);
+    await chapters.evaluate(() => EicheProgress.save(1,{step:1,found:0}));
     await chapters.goto(oak+'abschnitt-1/');
-    assert.ok(await chapters.locator('body').innerText());
+    await chapters.locator('#search').waitFor();
+    assert.equal(await chapters.locator('#search').innerText(),'Tippe im Bild auf: Wurzeln');
+    for (const [width,height] of [[360,800],[768,1024],[1024,768],[1440,900]]) {
+      await chapters.setViewportSize({width,height});
+      for (const scale of [100,150]) {
+        const layout = await chapters.evaluate(scale => {
+          document.documentElement.style.setProperty('--letters',scale/100);
+          const reading = document.querySelector('#reading');
+          const paper = reading.closest('article');
+          const question = document.querySelector('#search');
+          const finds = document.querySelector('#finds');
+          return {
+            adjacent:question.previousElementSibling===paper && question.nextElementSibling===finds,
+            questionGap:question.getBoundingClientRect().top-paper.getBoundingClientRect().bottom,
+            findsGap:finds.getBoundingClientRect().top-question.getBoundingClientRect().bottom,
+            larger:parseFloat(getComputedStyle(question).fontSize)>parseFloat(getComputedStyle(reading).fontSize),
+            fits:question.scrollWidth<=question.clientWidth
+          };
+        },scale);
+        assert.ok(layout.adjacent && layout.larger && layout.fits,JSON.stringify(layout));
+        assert.ok(layout.questionGap>=0 && layout.questionGap<=16,JSON.stringify(layout));
+        assert.ok(layout.findsGap>=0 && layout.findsGap<=16,JSON.stringify(layout));
+      }
+    }
+    console.log('PASS Offline: Suchaufforderung direkt unter Lesetext und über Wortfeldern, größere Schrift auf vier Bildschirmgrößen bei 100 und 150 Prozent.');
     await context.close();
   } finally {await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(err=>{console.error(err);process.exitCode=1;});
