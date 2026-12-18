@@ -66,6 +66,8 @@ public final class MainActivity extends Activity {
         if (state == null || web.restoreState(state) == null) web.loadUrl(ROOT);
     }
     private void goBack() { if (web.canGoBack()) web.goBack(); else finish(); }
+    // API 26–32 only: API 33+ uses the registered OnBackInvokedCallback above.
+    @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() { goBack(); }
     @Override protected void onSaveInstanceState(Bundle bundle) { web.saveState(bundle); super.onSaveInstanceState(bundle); }
     @Override protected void onPause() {
