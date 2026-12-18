@@ -16,7 +16,10 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'
   '.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png',
   '.webp':'image/webp','.mp4':'video/mp4','.m4a':'audio/mp4','.mp3':'audio/mpeg','.ttf':'font/ttf'};
 const server=createServer(async(req,res)=>{
-  const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+  const prefix='/Lese-Domino-Geschichten_zum-Lesen_und_vorlesen/';
+  const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+  if(!pathname.startsWith(prefix)){res.writeHead(404).end();return;}
+  const path='/'+pathname.slice(prefix.length);
   try{
     const filename=resolve(root,'.'+path+(path.endsWith('/')?'index.html':''));
     if(!filename.startsWith(root+'/'))throw Error('invalid path');
@@ -29,7 +32,7 @@ const server=createServer(async(req,res)=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   let browser;
   try {
-    const base=`http://127.0.0.1:${server.address().port}/`;
+    const base=`http://127.0.0.1:${server.address().port}/Lese-Domino-Geschichten_zum-Lesen_und_vorlesen/`;
     browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'});
     const context=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:393,height:780},reducedMotion:'no-preference'});
     await useTestProfile(context);
@@ -50,10 +53,13 @@ const server=createServer(async(req,res)=>{
     // Ensure the normal entry and its deferred scripts have been cached,
     // before creating a new offline session (the intro plays once per session).
     await online.waitForFunction(async()=>{
-      const cache=await caches.open('silvana:'+location.origin+'/:v1');
-      return !!await cache.match(location.origin+'/') &&
-        !!await cache.match(location.origin+'/shared/geschichtenauswahl.js?v=6');
+      const base=new URL('./',location.href).href;
+      const cache=await caches.open('silvana:'+base+':v1');
+      return !!await cache.match(base) &&
+        !!await cache.match(base+'shared/geschichtenauswahl.js?v=6');
     },null,{timeout:20000});
+    // Never open the Eiche online. The common start must prepare it itself.
+    await online.waitForFunction(()=>document.getElementById('eiche-offline-status')?.textContent==='Die Eiche ist offline bereit.',null,{timeout:210000});
     const reference=await Promise.all(files.map(async([file,mime])=>{
       const bytes=await readFile(resolve(root,file));
       return {file,mime,size:bytes.length,sha:createHash('sha256').update(bytes).digest('hex')};
@@ -90,6 +96,21 @@ const server=createServer(async(req,res)=>{
     },reference);
     assert.deepEqual(results,[]);
     console.log('PASS Offline: drei unveränderte Originaldateien per SHA-256, korrekte Medientypen und Bytebereiche, normale Spielauswahl.');
+    // Exact Android-tablet report: intro ends, tap Eiche while offline.
+    await page.getByRole('link',{name:'Die Eiche',exact:true}).click();
+    await page.waitForURL(base+'die-eiche/');
+    await page.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/die-eiche/sw.js'));
+    await page.waitForFunction(()=>document.querySelector('.mascot img')?.naturalWidth>0);
+    await page.waitForFunction(()=>document.getElementById('offline-status')?.textContent==='Die Eiche ist offline bereit.');
+    await page.getByRole('link',{name:'Spiel beginnen',exact:true}).click();
+    await page.waitForURL(base+'die-eiche/abschnitt-1/');
+    assert.ok(await page.locator('body').innerText());
+    console.log('PASS Offline-Start via gemeinsamer App: Eiche und erster Abschnitt ohne Online-Besuch erreichbar, GitHub-Pages-Pfadpräfix.');
+    await page.goto(base);
+    await page.getByRole('link',{name:'Silvana',exact:true}).click();
+    await page.waitForURL(base+'silvana/');
+    assert.ok(await page.locator('body').innerText());
+    console.log('PASS Silvana bleibt über gemeinsame App offline erreichbar.');
     await context.close();
   }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(err=>{console.error(err);process.exitCode=1;});
