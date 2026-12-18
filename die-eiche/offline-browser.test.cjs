@@ -156,6 +156,42 @@ const server = createServer(async (req,res)=>{
       chapters.off('pageerror',listener);
       console.log('PASS Offline: Abschnitt '+i+' ohne vorherigen Online-Besuch geladen.');
     }
+    // Actually play the five word films (not just check the cached bytes).
+    // First run with internet, then revisit the solved rounds fully offline.
+    const leafClips=[
+      ['Frau','frau_und_igel.mp4'],['Nebel','nebel_und_kaefer.mp4'],
+      ['Baum','baum_und_kraehe.mp4'],['Gold','gold_und_mueckenschwarm.mp4'],['Wind','wind.mp4']
+    ];
+    await context.setOffline(false);
+    await chapters.goto(oak);
+    await chapters.evaluate(()=>EicheProgress.save(9,{screen:'leaves',leaves:{current:0,solved:0}}));
+    await chapters.goto(oak+'abschnitt-9/');
+    await chapters.locator('#blatt-next').waitFor();
+    for (const [word,file] of leafClips) {
+      await chapters.locator('#blatt-next').click();
+      const clip=chapters.locator('#blatt-film video');
+      await chapters.waitForFunction(file=>document.querySelector('#blatt-film video')?.getAttribute('src')?.endsWith(file),file);
+      await clip.waitFor();
+      assert.ok((await clip.getAttribute('src')).endsWith(file));
+      await chapters.waitForFunction(()=>{const v=document.querySelector('#blatt-film video');return v?.currentTime>.08 && v.videoWidth>0;},null,{timeout:20000});
+      await chapters.getByRole('button',{name:word,exact:true}).click();
+      await chapters.locator('#blatt-next').waitFor();
+      console.log('PASS Online: Wortfilm '+word+' lief bis zur Antwortauswahl.');
+    }
+    await chapters.goto(oak);
+    await chapters.evaluate(()=>EicheProgress.save(9,{screen:'leaves',leaves:{current:0,solved:5}}));
+    await context.setOffline(true);
+    await chapters.goto(oak+'abschnitt-9/');
+    for (const [word,file] of leafClips) {
+      await chapters.locator('#blatt-next').click();
+      const clip=chapters.locator('#blatt-film video');
+      await chapters.waitForFunction(file=>document.querySelector('#blatt-film video')?.getAttribute('src')?.endsWith(file),file);
+      await clip.waitFor();
+      assert.ok((await clip.getAttribute('src')).endsWith(file));
+      await chapters.waitForFunction(()=>{const v=document.querySelector('#blatt-film video');return v?.currentTime>.08 && v.videoWidth>0;},null,{timeout:20000});
+      await chapters.waitForFunction(()=>document.querySelector('#blatt-film video')?.ended,null,{timeout:30000});
+      console.log('PASS Offline-Wiederholung: Wortfilm '+word+' vollständig abgespielt.');
+    }
     // The crossword itself must work offline without browser speech synthesis.
     await chapters.goto(oak);
     await chapters.evaluate(() => EicheProgress.save(7,{step:8}));

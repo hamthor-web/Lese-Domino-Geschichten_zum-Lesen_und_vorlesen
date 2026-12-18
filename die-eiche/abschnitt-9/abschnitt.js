@@ -585,7 +585,22 @@ const leavesGame = (() => {
     controls.querySelector('.film-toggle').addEventListener('click', () => {
       if (player.error) player.load();
     }, { capture: true });
+    let startTimer;
+    function clearStartTimer() { clearTimeout(startTimer); }
+    function watchStart() {
+      clearStartTimer();
+      startTimer = setTimeout(() => {
+        if (video === player && !player.ended && player.currentTime < .05) {
+          mediaStatus.textContent = 'Das Video startet nicht. Tippe auf „Abspielen“, um es erneut zu versuchen.';
+          player.pause();
+        }
+      }, 12000);
+    }
+    player.addEventListener('play', watchStart);
+    player.addEventListener('pause', clearStartTimer);
+    player.addEventListener('error', clearStartTimer);
     player.addEventListener('playing', () => {
+      clearStartTimer();
       mediaStatus.textContent = '';
       roundReady = false;
       answers.hidden = true;
@@ -602,7 +617,10 @@ const leavesGame = (() => {
       showAnswers(round);
     });
     player.src = media.clips[round.clip];
-    if (page > solved) playback.play(true);
+    // Also replay completed rounds when returning to them. Waiting for
+    // an unsolved round here left a still poster instead of the word film.
+    watchStart();
+    void playback.play(true);
   }
 
   function choose(button, word, round) {
