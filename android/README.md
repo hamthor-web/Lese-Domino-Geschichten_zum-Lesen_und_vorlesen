@@ -1,0 +1,7 @@
+# Band 1 – isolierter Android-Teststand
+Basis: Web-Release 21dfd2e (18.12.2026), keine Änderungen an den ausgelieferten Webdateien.
+Testpaket: de.heikeamthor.lesegeschichten.band1.test, Versionscode 1, vorläufiger Name.
+Release-Kandidat: de.heikeamthor.lesegeschichten.band1, noch nicht signiert/freigegeben.
+Android SDK 36, min 26 (vorläufig), Java 17, AGP 8.13.2, Gradle 8.13.
+Native WebView mit ausschließlich lokalem HTTPS-Asset-Handler, GET/HEAD und Media-Range; kein INTERNET-Recht, keine SDKs für Werbung/Tracking, keine Web-Java-Bridge, Backup deaktiviert. Externe Links sind in dieser Testfassung gesperrt; finaler Elternschutz und Quellenlink noch offen. Das bestehende Andika-OFL wird mitgeliefert und ist im Info-Dialog lokal erreichbar. Das App-Icon ist vorläufig das aktuelle Web-Icon. Download/Update-Skripte der PWA werden nur beim Android-Paketieren ersetzt; Spielregeln, Texte, Medien bleiben unverändert.
+Build nur über den Testzweig, kein Store-Upload, keine Produktionssignatur, kein Merge. Der CI-Job liefert die Debug-APK, Test-APK, unsignierten AAB, Hash-/Manifest-/DEX-Nachweise und (bei Erfolg) Emulatornachweise. APK erst bei grüner Emulatorprüfung als technisch geprüften Teststand behandeln. Die Emulatorprüfung belegt Offline-Erststart, Auswahl, Kapitel-/Szenen-Laden, Medienmetadaten, Range-/HEAD, Profil und Drehung; keine vollständige Aufgaben-, Hör-, Layout-, physische Geräte- oder Speicherabnahme. Rechte-/Datenschutzfreigabe bleibt separat. Keine Testdaten enthalten.

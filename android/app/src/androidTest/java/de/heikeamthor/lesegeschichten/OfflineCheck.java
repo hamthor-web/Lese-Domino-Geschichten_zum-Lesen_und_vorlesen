@@ -1,0 +1,90 @@
+package de.heikeamthor.lesegeschichten;
+
+import android.app.*;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.os.SystemClock;
+import java.util.concurrent.*;
+import org.json.*;
+
+public final class OfflineCheck extends Instrumentation {
+    private MainActivity activity;
+    @Override public void onCreate(Bundle args) { super.onCreate(args); start(); }
+    private void require(boolean value,String what) { if(!value)throw new AssertionError(what); }
+    private String js(String script) throws Exception {
+        CompletableFuture<String> result = new CompletableFuture<>();
+        runOnMainSync(()->activity.web.evaluateJavascript(script,result::complete));
+        return result.get(15,TimeUnit.SECONDS);
+    }
+    private void await(String expression,String label) throws Exception {
+        long end=SystemClock.elapsedRealtime()+30000;
+        String last="";
+        do {
+            last=js("Boolean("+expression+")");
+            if("true".equals(last))return;
+            SystemClock.sleep(250);
+        } while(SystemClock.elapsedRealtime()<end);
+        throw new AssertionError(label+" last="+last+" URL="+js("location.href"));
+    }
+    private void launched() {
+        Intent intent=getTargetContext().getPackageManager().getLaunchIntentForPackage(getTargetContext().getPackageName());
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        activity=(MainActivity)startActivitySync(intent);
+    }
+    private void load(String path) throws Exception {
+        runOnMainSync(()->activity.web.loadUrl("https://appassets.androidplatform.net/"+path));
+        String target="/"+path;
+        await("location.pathname === "+JSONObject.quote(target)+" && document.readyState==='complete' && document.body.innerText.trim().length>0",target);
+        require(!js("document.body.innerText.slice(0,200)").contains("Asset not found"),"Missing document "+path);
+    }
+    private void print(String s) { android.util.Log.i("Band1Test",s); sendStatus(0, bundle("stream","\n"+s+"\n")); }
+    private Bundle bundle(String key,String val) { Bundle b=new Bundle();b.putString(key,val);return b; }
+    @Override public void onStart() {
+        try {
+            require(getTargetContext().checkSelfPermission("android.permission.INTERNET")==PackageManager.PERMISSION_DENIED,"Unexpected Internet permission");
+            launched();
+            await("location.pathname==='/' && document.readyState==='complete' && document.querySelector('#spielerprofile').open","Clean first launch/profile");
+            js("document.querySelector('#profil-name').value='Android CI';document.querySelector('#profil-anlegen').requestSubmit()");
+            await("!document.querySelector('#spielerprofile').open && document.querySelector('#profil-wechsel').textContent.includes('Android CI')","Create profile");
+            await("document.querySelector('#begrüßung').readyState>=1 && document.querySelector('#begrüßung').videoWidth>0","Intro video metadata");
+            await("document.querySelector('#intro-klang').readyState>=1 && document.querySelector('#intro-klang').duration>0","Koshi music metadata");
+            await("!document.querySelector('#geschichten').hidden","Story choice appears");
+            print("PASS first start, profile, intro video and music, no Internet permission");
+            js("document.querySelector('a[href=\"die-eiche/\"]').click()");
+            await("location.pathname==='/die-eiche/' && document.readyState==='complete' && !!document.querySelector('#eiche-restart')","Offline Eiche selection");
+            await("document.querySelector('audio').readyState>=1 && document.querySelector('audio').duration>0","Eiche spoken audio metadata");
+            js("document.querySelector('#eiche-restart').click()");
+            await("location.pathname==='/die-eiche/abschnitt-1/' && document.readyState==='complete'","Start Eiche");
+            print("PASS Eiche navigates from root to first section");
+            load("");
+            js("document.querySelector('a[href=\"silvana/\"]').click()");
+            await("location.pathname==='/silvana/' && document.readyState==='complete' && !!document.querySelector('#silvana-restart')","Offline Silvana selection");
+            js("document.querySelector('#silvana-restart').click()");
+            await("location.pathname==='/vorschau-einfuehrung/' && document.readyState==='complete'","Start Silvana");
+            print("PASS Silvana navigates from root to first scene");
+            // Direct visits are availability tests, not proofs that each puzzle has been solved.
+            for(int i=1;i<=10;i++) load("die-eiche/abschnitt-"+i+"/");
+            for(int i=2;i<=14;i++) load("szene-"+i+"/");
+            print("PASS direct HTML loads for 10 Eiche chapters and 14 Silvana scenes");
+            load("");
+            // Check every bundled resource via the actual WebView's HTTPS interceptor.
+            js("window.auditDone=false;window.auditResult=null; (async()=>{try{let m=await (await fetch('/band1-package.json')).json();let bad=[];for(let [p,v] of Object.entries(m.files)){let url='/'+p.split('/').map(encodeURIComponent).join('/');let r=await fetch(url,{method:'HEAD'});if(!r.ok||Number(r.headers.get('Content-Length'))!==v.size)bad.push(p+':'+r.status)}let range=await fetch('/assets/KoshiIntro.m4a',{headers:{Range:'bytes=0-31'}});let b=await range.arrayBuffer();window.auditResult={count:Object.keys(m.files).length,bad,range:range.status,bytes:b.byteLength};}catch(e){window.auditResult={error:String(e)}}finally{window.auditDone=true}})()");
+            await("window.auditDone===true","Asset inventory check");
+            JSONObject check=new JSONObject(js("window.auditResult"));
+            require(!check.has("error") && check.getJSONArray("bad").length()==0 && check.getInt("range")==206 && check.getInt("bytes")==32,"Inventory/range "+check);
+            print("PASS package inventory and 206 media range: "+check);
+            await("document.querySelector('#profil-wechsel').textContent.includes('Android CI')","Persistent profile");
+            runOnMainSync(()->activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
+            await("innerWidth>innerHeight && document.querySelector('#profil-wechsel').textContent.includes('Android CI')","Landscape");
+            runOnMainSync(()->activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+            await("innerHeight>innerWidth","Portrait");
+            print("PASS orientations and retained profile; visual/device acceptance not covered");
+            finish(Activity.RESULT_OK,bundle("stream","\nBAND1_ACCEPTANCE=PASS\n"));
+        }catch(Throwable failure){
+            String detail=android.util.Log.getStackTraceString(failure);
+            android.util.Log.e("Band1Test",detail);
+            finish(Activity.RESULT_CANCELED,bundle("stream","\nBAND1_ACCEPTANCE=FAIL\n"+detail));
+        }
+    }
+}
