@@ -18,7 +18,10 @@ public final class OfflineCheck extends Instrumentation {
         return result.get(15,TimeUnit.SECONDS);
     }
     private void await(String expression,String label) throws Exception {
-        long end=SystemClock.elapsedRealtime()+30000;
+        await(expression,label,30000);
+    }
+    private void await(String expression,String label,long timeout) throws Exception {
+        long end=SystemClock.elapsedRealtime()+timeout;
         String last="";
         do {
             last=js("Boolean("+expression+")");
@@ -49,17 +52,27 @@ public final class OfflineCheck extends Instrumentation {
             await("!document.querySelector('#spielerprofile').open && document.querySelector('#profil-wechsel').textContent.includes('Android CI')","Create profile");
             await("document.querySelector('#begrüßung').readyState>=1 && document.querySelector('#begrüßung').videoWidth>0","Intro video metadata");
             await("document.querySelector('#intro-klang').readyState>=1 && document.querySelector('#intro-klang').duration>0","Koshi music metadata");
-            await("!document.querySelector('#geschichten').hidden","Story choice appears");
+            await("!document.querySelector('#geschichten').hidden && document.querySelector('#begrüßung').currentTime>0","Intro played and story choice appears");
             print("PASS first start, profile, intro video and music, no Internet permission");
             js("document.querySelector('a[href=\"die-eiche/\"]').click()");
             await("location.pathname==='/die-eiche/' && document.readyState==='complete' && !!document.querySelector('#eiche-restart')","Offline Eiche selection");
             await("document.querySelector('audio').readyState>=1 && document.querySelector('audio').duration>0","Eiche spoken audio metadata");
+            js("document.querySelector('audio').play()");
+            await("document.querySelector('audio').currentTime>0.1 && !document.querySelector('audio').paused","Eiche whole narration actual playback");
+            js("document.querySelector('audio').pause()");
             js("document.querySelector('#eiche-restart').click()");
             await("location.pathname==='/die-eiche/abschnitt-1/' && document.readyState==='complete'","Start Eiche");
             print("PASS Eiche navigates from root to first section");
             load("");
             js("document.querySelector('a[href=\"silvana/\"]').click()");
             await("location.pathname==='/silvana/' && document.readyState==='complete' && !!document.querySelector('#silvana-restart')","Offline Silvana selection");
+            await("!!document.querySelector('#silvana-listen')","Silvana narration control");
+            js("document.querySelector('#silvana-listen').click()");
+            await("speech.state==='playing'","Silvana narration starts");
+            SystemClock.sleep(1200);
+            require("true".equals(js("speech.state==='playing'")),"Silvana narration stopped or failed");
+            js("document.querySelector('#silvana-listen').click()");
+            await("speech.state==='paused'","Silvana narration pause");
             js("document.querySelector('#silvana-restart').click()");
             await("location.pathname==='/vorschau-einfuehrung/' && document.readyState==='complete'","Start Silvana");
             print("PASS Silvana navigates from root to first scene");
@@ -69,11 +82,12 @@ public final class OfflineCheck extends Instrumentation {
             print("PASS direct HTML loads for 10 Eiche chapters and 14 Silvana scenes");
             load("");
             // Check every bundled resource via the actual WebView's HTTPS interceptor.
-            js("window.auditDone=false;window.auditResult=null; (async()=>{try{let m=await (await fetch('/band1-package.json')).json();let bad=[];for(let [p,v] of Object.entries(m.files)){let url='/'+p.split('/').map(encodeURIComponent).join('/');let r=await fetch(url,{method:'HEAD'});if(!r.ok||Number(r.headers.get('Content-Length'))!==v.size)bad.push(p+':'+r.status)}let range=await fetch('/assets/KoshiIntro.m4a',{headers:{Range:'bytes=0-31'}});let b=await range.arrayBuffer();window.auditResult={count:Object.keys(m.files).length,bad,range:range.status,bytes:b.byteLength};}catch(e){window.auditResult={error:String(e)}}finally{window.auditDone=true}})()");
-            await("window.auditDone===true","Asset inventory check");
+            // Use actual GET bytes and SHA-256, not HEAD headers, which Android WebView omits.
+            js("window.auditDone=false;window.auditResult=null; (async()=>{try{let m=await (await fetch('/band1-package.json')).json();let bad=[];let total=0;let count=0;for(let [p,v] of Object.entries(m.files)){let url='/'+p.split('/').map(encodeURIComponent).join('/');let r=await fetch(url);let b=await r.arrayBuffer();let sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');if(!r.ok||b.byteLength!==v.size||sha!==v.sha256)bad.push(p+':'+r.status+':'+b.byteLength);total+=b.byteLength;count++}let range=await fetch('/assets/KoshiIntro.m4a',{headers:{Range:'bytes=0-31'}});let b=await range.arrayBuffer();window.auditResult={count,total,badCount:bad.length,bad:bad.slice(0,20),range:range.status,bytes:b.byteLength};}catch(e){window.auditResult={error:String(e)}}finally{window.auditDone=true}})()");
+            await("window.auditDone===true","Asset byte/hash inventory check",180000);
             JSONObject check=new JSONObject(js("window.auditResult"));
-            require(!check.has("error") && check.getJSONArray("bad").length()==0 && check.getInt("range")==206 && check.getInt("bytes")==32,"Inventory/range "+check);
-            print("PASS package inventory and 206 media range: "+check);
+            require(!check.has("error") && check.getInt("count")>=379 && check.getInt("badCount")==0 && check.getInt("range")==206 && check.getInt("bytes")==32,"Inventory/range "+check);
+            print("PASS runtime GET byte count and SHA-256 for all packaged resources and 206 media range: "+check);
             await("document.querySelector('#profil-wechsel').textContent.includes('Android CI')","Persistent profile");
             runOnMainSync(()->activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
             await("innerWidth>innerHeight && document.querySelector('#profil-wechsel').textContent.includes('Android CI')","Landscape");
