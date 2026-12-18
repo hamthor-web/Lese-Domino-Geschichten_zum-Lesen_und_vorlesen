@@ -54,7 +54,7 @@ button:disabled { cursor: default; opacity: .5 }
 .finds li { display: grid; place-items: center; min-height: 48px; aspect-ratio: 2.49; padding: .15em 8%; text-align: center; background: url('../../assets/die-eiche/abschnitt-1/aktionsbutton.png') center / contain no-repeat; color: #492e20; font-size: calc(clamp(.83rem,1.45vw,1.2rem) * var(--letters)); font-weight: bold; overflow-wrap: anywhere }
 .finds .current { text-decoration: underline; text-underline-offset: .2em }
 .finds .found { color: #284b2c }
-.search { text-align: center; font-size: calc(1.15rem * var(--letters)); font-weight: bold; margin-bottom: 6px }
+.search { text-align: center; font-size: calc(clamp(1.5rem, 2.5vw, 2rem) * var(--letters)); line-height: 1.25; font-weight: bold; color: #293a2b; margin: 12px 0 4px; overflow-wrap: anywhere }
 .board-scroll { overflow: auto; border-radius: 16px }
 .board { width: var(--board); margin-inline: auto; aspect-ratio: 1000 / 562.8; position: relative; overflow: hidden; background: #d7e3e9 }
 .board > img, .board > video, .board > svg { position: absolute; inset: 0; width: 100%; height: 100% }
@@ -205,9 +205,9 @@ body:has(#dreamCinema[open]) { overflow: hidden }
 <h1 id="sectionTitle" tabindex="-1">Die Eiche</h1>
 <div class="layout" id="layout">
 <div class="read-column" id="readColumn" hidden><article class="paper"><p id="reading"></p></article>
+<p class="search" id="search" aria-live="polite" hidden></p>
 <ol class="finds" id="finds" aria-label="Suchfortschritt" hidden><li>Wurzeln</li><li>See</li><li>Äste</li></ol></div>
 <section class="scene">
-<p class="search" id="search" aria-live="polite" hidden></p>
 <div class="board-scroll" id="scrollBoard" tabindex="0" aria-label="Winterbild">
 <div class="board" id="board">
 <img id="winter" alt="Eine alte Eiche an einem gefrorenen See">
