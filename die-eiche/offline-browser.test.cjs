@@ -156,41 +156,57 @@ const server = createServer(async (req,res)=>{
       chapters.off('pageerror',listener);
       console.log('PASS Offline: Abschnitt '+i+' ohne vorherigen Online-Besuch geladen.');
     }
-    // Actually play the five word films (not just check the cached bytes).
-    // First run with internet, then revisit the solved rounds fully offline.
+    // Simulate an interrupted/partly evicted offline preparation: the
+    // last leaf film is absent, even though the old readiness marker exists.
     const leafClips=[
       ['Frau','frau_und_igel.mp4'],['Nebel','nebel_und_kaefer.mp4'],
       ['Baum','baum_und_kraehe.mp4'],['Gold','gold_und_mueckenschwarm.mp4'],['Wind','wind.mp4']
     ];
     await context.setOffline(false);
     await chapters.goto(oak);
-    await chapters.evaluate(()=>EicheProgress.save(9,{screen:'leaves',leaves:{current:0,solved:0}}));
-    await chapters.goto(oak+'abschnitt-9/');
-    await chapters.locator('#blatt-next').waitFor();
-    for (const [word,file] of leafClips) {
-      await chapters.locator('#blatt-next').click();
-      const clip=chapters.locator('#blatt-film video');
-      await chapters.waitForFunction(file=>document.querySelector('#blatt-film video')?.getAttribute('src')?.endsWith(file),file);
-      await clip.waitFor();
-      assert.ok((await clip.getAttribute('src')).endsWith(file));
-      await chapters.waitForFunction(()=>{const v=document.querySelector('#blatt-film video');return v?.currentTime>.08 && v.videoWidth>0;},null,{timeout:20000});
-      await chapters.getByRole('button',{name:word,exact:true}).click();
-      await chapters.locator('#blatt-next').waitFor();
-      console.log('PASS Online: Wortfilm '+word+' lief bis zur Antwortauswahl.');
-    }
-    await chapters.goto(oak);
-    await chapters.evaluate(()=>EicheProgress.save(9,{screen:'leaves',leaves:{current:0,solved:5}}));
+    await chapters.evaluate(async()=>{
+      const cache=await caches.open('die-eiche:'+new URL('./',location.href).href+':complete-20261218-v4');
+      const wind=new URL('../assets/die-eiche/abschnitt-9/wind.mp4',location.href).href;
+      await cache.delete(wind);
+      if(await cache.match(wind)) throw new Error('Wind was not removed');
+      EicheProgress.save(9,{screen:'leaves',leaves:{current:0,solved:0}});
+    });
     await context.setOffline(true);
     await chapters.goto(oak+'abschnitt-9/');
-    for (const [word,file] of leafClips) {
+    try { await chapters.locator('#blatt-preloadRetry').waitFor({timeout:15000}); } catch (error) {
+      console.log('Leaf preparation diagnostics:',await chapters.evaluate(()=>({online:navigator.onLine,screen:document.querySelector('#blattspiel')?.hidden,reading:document.querySelector('#blatt-reading')?.hidden,status:document.querySelector('#blatt-preloadStatus')?.textContent,nextDisabled:document.querySelector('#blatt-next')?.disabled,script:[...document.scripts].find(s=>s.src.includes('abschnitt.js'))?.src}))); throw error;
+    }
+    assert.equal(await chapters.locator('#blatt-next').isDisabled(),true);
+    console.log('PASS Unvollständige Offline-Speicherung wird vor der ersten Runde erkannt.');
+    await context.setOffline(false);
+    // Browser online event should resume the preparation; if a platform
+    // doesn't dispatch it, the visible retry button remains available.
+    if(await chapters.locator('#blatt-preloadRetry').isVisible()) await chapters.locator('#blatt-preloadRetry').click();
+    await chapters.waitForFunction(()=>!document.querySelector('#blatt-next').disabled && !document.querySelector('#blatt-next').hidden);
+    assert.ok(await chapters.evaluate(async()=>{
+      const cache=await caches.open('die-eiche:'+new URL('../',location.href).href+':complete-20261218-v4');
+      return (await cache.match(new URL('../../assets/die-eiche/abschnitt-9/wind.mp4',location.href).href))?.status===200;
+    }),'Wind must be restored before the first round');
+    for (const [index,[word,file]] of leafClips.entries()) {
       await chapters.locator('#blatt-next').click();
       const clip=chapters.locator('#blatt-film video');
-      await chapters.waitForFunction(file=>document.querySelector('#blatt-film video')?.getAttribute('src')?.endsWith(file),file);
-      await clip.waitFor();
-      assert.ok((await clip.getAttribute('src')).endsWith(file));
-      await chapters.waitForFunction(()=>{const v=document.querySelector('#blatt-film video');return v?.currentTime>.08 && v.videoWidth>0;},null,{timeout:20000});
+      await chapters.waitForFunction(file=>document.querySelector('#blatt-film video')?.dataset.source?.endsWith(file),file);
+      await chapters.waitForFunction(()=>{const v=document.querySelector('#blatt-film video');return v?.currentTime>.08 && v.videoWidth>0 && v.src.startsWith('blob:');},null,{timeout:20000});
+      if(index===1) await context.setOffline(true);
+      await chapters.getByRole('button',{name:word,exact:true}).click();
+      await chapters.locator('#blatt-next').waitFor();
+      console.log('PASS '+(index===0?'Online':index===1?'Netzwechsel während Wiedergabe':'Offline')+': Wortfilm '+word+' lief bis zur Antwortauswahl.');
+    }
+    // Initiate a genuinely new offline visit, with no in-memory Blobs from the previous visit.
+    await chapters.goto(oak);
+    await chapters.evaluate(()=>EicheProgress.save(9,{screen:'leaves',leaves:{current:0,solved:5}}));
+    await chapters.goto(oak+'abschnitt-9/');
+    for (const [word,file] of leafClips) {
+      await chapters.locator('#blatt-next').click();
+      await chapters.waitForFunction(file=>document.querySelector('#blatt-film video')?.dataset.source?.endsWith(file),file);
+      await chapters.waitForFunction(()=>{const v=document.querySelector('#blatt-film video');return v?.currentTime>.08 && v.videoWidth>0 && v.src.startsWith('blob:');},null,{timeout:20000});
       await chapters.waitForFunction(()=>document.querySelector('#blatt-film video')?.ended,null,{timeout:30000});
-      console.log('PASS Offline-Wiederholung: Wortfilm '+word+' vollständig abgespielt.');
+      console.log('PASS neuer Offline-Aufruf: Wortfilm '+word+' vollständig abgespielt.');
     }
     // The crossword itself must work offline without browser speech synthesis.
     await chapters.goto(oak);
