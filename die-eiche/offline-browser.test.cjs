@@ -170,6 +170,7 @@ const server = createServer(async (req,res)=>{
     for (const [word,file] of leafClips) {
       await chapters.locator('#blatt-next').click();
       const clip=chapters.locator('#blatt-film video');
+      await chapters.waitForFunction(file=>document.querySelector('#blatt-film video')?.getAttribute('src')?.endsWith(file),file);
       await clip.waitFor();
       assert.ok((await clip.getAttribute('src')).endsWith(file));
       await chapters.waitForFunction(()=>{const v=document.querySelector('#blatt-film video');return v?.currentTime>.08 && v.videoWidth>0;},null,{timeout:20000});
@@ -184,6 +185,7 @@ const server = createServer(async (req,res)=>{
     for (const [word,file] of leafClips) {
       await chapters.locator('#blatt-next').click();
       const clip=chapters.locator('#blatt-film video');
+      await chapters.waitForFunction(file=>document.querySelector('#blatt-film video')?.getAttribute('src')?.endsWith(file),file);
       await clip.waitFor();
       assert.ok((await clip.getAttribute('src')).endsWith(file));
       await chapters.waitForFunction(()=>{const v=document.querySelector('#blatt-film video');return v?.currentTime>.08 && v.videoWidth>0;},null,{timeout:20000});
