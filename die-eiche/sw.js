@@ -9,7 +9,7 @@ const prefix = 'die-eiche:' + scope + ':';
 const visitCacheName = prefix + 'v1';
 const completeCacheName = prefix + 'complete-20261219-v5';
 const previousCompleteCache = prefix + 'complete-20261218-v4';
-const changedFiles = new Set(["die-eiche/","die-eiche/offline-ready.js","die-eiche/spielstand.js","die-eiche/abschnitt-9/abschnitt.js","die-eiche/abschnitt-1/","die-eiche/abschnitt-2/","die-eiche/abschnitt-3/","die-eiche/abschnitt-4/","die-eiche/abschnitt-5/","die-eiche/abschnitt-6/","die-eiche/abschnitt-7/","die-eiche/abschnitt-8/","die-eiche/abschnitt-9/","die-eiche/abschnitt-10/"].map(file => new URL(file,root).href));
+const changedFiles = new Set(["shared/installieren.js","die-eiche/","die-eiche/offline-ready.js","die-eiche/spielstand.js","die-eiche/abschnitt-9/abschnitt.js","die-eiche/abschnitt-1/","die-eiche/abschnitt-2/","die-eiche/abschnitt-3/","die-eiche/abschnitt-4/","die-eiche/abschnitt-5/","die-eiche/abschnitt-6/","die-eiche/abschnitt-7/","die-eiche/abschnitt-8/","die-eiche/abschnitt-9/","die-eiche/abschnitt-10/"].map(file => new URL(file,root).href));
 const marker = new URL('__offline-ready__', scope).href;
 const files =
 [
