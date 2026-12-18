@@ -39,6 +39,15 @@ const server=createServer(async(req,res)=>{
     await useTestProfile(context);
     await observeNarration(context);
     const online=await context.newPage();
+    // Simulate cached v2 files before v3 installs. They must be fetched anew,
+    // not copied from the preceding cache; all hashes below cover these paths.
+    await online.goto(base+'app-version.json');
+    await online.evaluate(async base=>{
+      const cache=await caches.open('silvana:'+base+':game-20261217-v2');
+      for(const path of ['szene-3/', 'szene-3/answers.js', 'silvana/', 'shared/silvana-offline-ready.js']){
+        await cache.put(new URL(path,base),new Response('old v2 content',{status:200}));
+      }
+    },base);
     await online.goto(base+'silvana/');
     await online.waitForFunction(()=>document.getElementById('silvana-offline-status')?.textContent==='Silvana ist offline bereit.',null,{timeout:240000});
     await online.evaluate(()=>{

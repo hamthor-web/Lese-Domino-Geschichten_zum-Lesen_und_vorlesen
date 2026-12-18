@@ -197,6 +197,8 @@ await useTestProfile(context);
  await page.locator('#compare0').waitFor({state:'visible'});
  assert.equal(await page.locator('#images figure:visible').count(),2);
  assert.equal(await page.locator('#correction').inputValue(),'rot');
+ await page.locator('#correction').fill('Im Text sind sie blau, im Bild grau');await page.locator('#checkCorrection').click();
+ assert.equal(await page.locator('#next').isVisible(),false,'Vertauschte Farben dürfen nicht freischalten');
  await page.locator('#correction').fill('GRAU');await page.locator('#checkCorrection').click();
  assert.equal(await page.locator('#answer').inputValue(),'Die Spinnen sind nicht grau.');
  assert.equal(await page.locator('#correction').inputValue(),'GRAU');

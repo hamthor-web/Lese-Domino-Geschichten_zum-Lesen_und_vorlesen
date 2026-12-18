@@ -151,6 +151,21 @@ const server = createServer(async (req,res)=>{
       chapters.off('pageerror',listener);
       console.log('PASS Offline: Abschnitt '+i+' ohne vorherigen Online-Besuch geladen.');
     }
+    // The crossword itself must work offline without browser speech synthesis.
+    await chapters.goto(oak);
+    await chapters.evaluate(() => EicheProgress.save(7,{step:8}));
+    await chapters.goto(oak+'abschnitt-7/');
+    await chapters.getByRole('heading',{name:'Kreuzworträtsel',exact:true}).waitFor();
+    assert.equal(await chapters.locator('#read, #crossword-speech-status').count(),0);
+    assert.equal(await chapters.locator('#clues button').count(),7);
+    assert.match(await chapters.locator('#question').innerText(),/Welcher Vogel klopft gegen den Baum\?/);
+    await chapters.locator('#clues button').first().click();
+    await chapters.keyboard.type('SPECHT');
+    assert.match(await chapters.locator('#count').innerText(),/^1 von 7/);
+    await chapters.reload();
+    assert.match(await chapters.locator('#count').innerText(),/^1 von 7/);
+    assert.equal(await chapters.locator('#read, #crossword-speech-status').count(),0);
+    console.log('PASS Offline: Kreuzworträtsel ohne Vorlesebutton, sieben Fragen, Lösung und Spielstand.');
     await chapters.goto(oak+'abschnitt-1/');
     assert.ok(await chapters.locator('body').innerText());
     await context.close();

@@ -65,3 +65,14 @@ console.log(explanations.length+' sinngleiche Fehlerbeschreibungen und getrennte
 assert.equal(A.evaluate('grau statt blau').kind,'correct');
 assert.equal(A.evaluate('grau statt blau','correction').kind,'correct');
 assert.equal(A.evaluate('blau statt grau','correction').kind,'wrong');
+
+// Bild und Text nicht vertauschen, selbst wenn beide Farben vorkommen.
+for(const submit of [A.submit,A.submitCorrection]){
+ for(const value of ['grau','Im Text sind sie grau, im Bild blau','Auf dem Bild sind die Spinnen blau. Im Text sind sie grau.','grau, nicht blau']){
+  assert.equal(submit(A.initial(),value).done,true,value);
+ }
+ for(const value of ['Im Text sind sie blau, im Bild grau','Im Bild sind die Spinnen grau, im Text blau','Laut Text sind die Spinnen blau. Im Bild sind sie grau.','Im Text sind sie blau','Im Bild sind sie grau']){
+  assert.equal(submit(A.initial(),value).done,false,value);
+ }
+}
+console.log('18 Fälle für explizite Farbzuordnung in Bild und Text bestanden.');

@@ -12,27 +12,15 @@ const words = [
 const byId = id => document.getElementById(id);
 const crosswordScene = byId('summer-crossword');
 const grid = byId('grid');
-const speechStatus = byId('crossword-speech-status');
 const finale = byId('crossword-finale');
 const finaleVideo = byId('crossword-finale-video');
 const finaleSound = byId('crossword-finale-sound');
-const readButton = byId('read');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const board = new Map();
 const solved = new Set();
 const rewardQueue = [];
 let showingReward = false;
 let finaleTimer;
-
-const speech = createStorySpeech(() => {
-  readButton.textContent = speech.state === 'playing' ? 'Vorlesen stoppen' : 'Frage vorlesen';
-  if (speech.state === 'error') speechStatus.textContent = 'Die Vorlesestimme ist gerade nicht verfügbar.';
-});
-readButton.disabled = !speech.available;
-readButton.onclick = () => {
-  if (speech.state === 'playing') speech.stop();
-  else speech.start(words[selected].question);
-};
 
 for (const [index, word] of words.entries()) {
   word.index = index;
@@ -133,7 +121,6 @@ function save() {
 }
 
 function select(index, focus = false) {
-  if (index !== selected) speech.stop();
   skippedCrossings = null;
   selected = index;
   const word = words[index];
@@ -238,7 +225,6 @@ function enterLetter(cell, data) {
     renderProgress();
     if (solved.size === words.length) {
 
-      speech.stop();
       document.activeElement?.blur();
     }
     void playRewards();
@@ -355,10 +341,8 @@ if (solved.size === words.length) {
 select(selected);
 renderProgress();
 byId('summer-back').addEventListener('click', () => {
-  speech.stop();
   if (!finale.hidden) finishFinale();
 });
 addEventListener('pagehide', () => {
-  speech.stop();
   if (!finale.hidden) finishFinale();
 });

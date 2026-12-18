@@ -6,7 +6,7 @@
   }
   const scope = new URL('../',location.href).href;
   const workerUrl = new URL('sw.js',scope).href;
-  const cacheName = 'silvana:'+scope+':game-20261217-v2';
+  const cacheName = 'silvana:'+scope+':game-20261218-v3';
   const marker = new URL('__silvana_offline_ready__',scope).href;
   async function ready() {
     const controller = navigator.serviceWorker.controller;

@@ -7,9 +7,9 @@ const prefix = 'die-eiche:' + scope + ':';
 // Bump the complete cache version (and offline-ready.js) on media replacements
 // or changes to the precache inventory.
 const visitCacheName = prefix + 'v1';
-const completeCacheName = prefix + 'complete-20261217-v2';
-const previousCompleteCache = prefix + 'complete-20261217-v1';
-const changedFiles = new Set(['die-eiche/spielstand.js','die-eiche/offline-ready.js','shared/progress.js'].map(file => new URL(file,root).href));
+const completeCacheName = prefix + 'complete-20261217-v3';
+const previousCompleteCache = prefix + 'complete-20261217-v2';
+const changedFiles = new Set(['die-eiche/offline-ready.js','die-eiche/abschnitt-7/','die-eiche/abschnitt-7/kreuzwortraetsel.js','die-eiche/abschnitt-7/sommer.css'].map(file => new URL(file,root).href));
 const marker = new URL('__offline-ready__', scope).href;
 const files =
 [
