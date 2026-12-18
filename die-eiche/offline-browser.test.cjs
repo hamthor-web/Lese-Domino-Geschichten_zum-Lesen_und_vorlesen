@@ -173,7 +173,9 @@ const server = createServer(async (req,res)=>{
     });
     await context.setOffline(true);
     await chapters.goto(oak+'abschnitt-9/');
-    await chapters.locator('#blatt-preloadRetry').waitFor();
+    try { await chapters.locator('#blatt-preloadRetry').waitFor({timeout:15000}); } catch (error) {
+      console.log('Leaf preparation diagnostics:',await chapters.evaluate(()=>({online:navigator.onLine,screen:document.querySelector('#blattspiel')?.hidden,reading:document.querySelector('#blatt-reading')?.hidden,status:document.querySelector('#blatt-preloadStatus')?.textContent,nextDisabled:document.querySelector('#blatt-next')?.disabled,script:[...document.scripts].find(s=>s.src.includes('abschnitt.js'))?.src}))); throw error;
+    }
     assert.equal(await chapters.locator('#blatt-next').isDisabled(),true);
     console.log('PASS Unvollständige Offline-Speicherung wird vor der ersten Runde erkannt.');
     await context.setOffline(false);
