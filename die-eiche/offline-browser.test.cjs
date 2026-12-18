@@ -69,11 +69,11 @@ const server = createServer(async (req,res)=>{
     console.log('PASS Alter Worker: nicht gespeichertes Bild fehlt offline (Fehler reproduziert).');
     upgraded=true;
     await context.setOffline(false);
-    // Simulate the currently published complete cache with stale replacements.
+    // The prior published worker must not leave old navigation code cached.
     await page.evaluate(async({base,names})=>{
-      const cache=await caches.open('die-eiche:'+new URL('die-eiche/',base).href+':complete-20261217-v3');
-      for(const path of names) await cache.put(new URL(path,base),new Response('old v3 media',{status:200}));
-    },{base,names:["assets/die-eiche/abschnitt-7/sommer-rosenkaefer-krabbelt.mp4", "assets/die-eiche/abschnitt-7/sommer-muecken-tanzen.mp4", "assets/die-eiche/abschnitt-7/sommer-specht-haemmert.mp4", "assets/die-eiche/abschnitt-9/gold_und_mueckenschwarm.mp4", "assets/die-eiche/abschnitt-9/nebel_und_kaefer.mp4", "die-eiche/offline-ready.js", "shared/installieren.js"]});
+      const cache=await caches.open('die-eiche:'+new URL('die-eiche/',base).href+':complete-20261218-v4');
+      for(const path of names) await cache.put(new URL(path,base),new Response('old v4 code',{status:200}));
+    },{base,names:["die-eiche/","die-eiche/offline-ready.js","die-eiche/spielstand.js","die-eiche/abschnitt-9/abschnitt.js","die-eiche/abschnitt-1/","die-eiche/abschnitt-2/","die-eiche/abschnitt-3/","die-eiche/abschnitt-4/","die-eiche/abschnitt-5/","die-eiche/abschnitt-6/","die-eiche/abschnitt-7/","die-eiche/abschnitt-8/","die-eiche/abschnitt-9/","die-eiche/abschnitt-10/"]});
     await page.goto(oak+'?update=1');
     try {
       await page.waitForFunction(()=>document.getElementById('offline-status')?.textContent==='Die Eiche ist offline bereit.',null,{timeout:150000});
@@ -165,7 +165,7 @@ const server = createServer(async (req,res)=>{
     await context.setOffline(false);
     await chapters.goto(oak);
     await chapters.evaluate(async()=>{
-      const cache=await caches.open('die-eiche:'+new URL('./',location.href).href+':complete-20261218-v4');
+      const cache=await caches.open('die-eiche:'+new URL('./',location.href).href+':complete-20261219-v5');
       const wind=new URL('../assets/die-eiche/abschnitt-9/wind.mp4',location.href).href;
       await cache.delete(wind);
       if(await cache.match(wind)) throw new Error('Wind was not removed');
@@ -184,7 +184,7 @@ const server = createServer(async (req,res)=>{
     if(await chapters.locator('#blatt-preloadRetry').isVisible()) await chapters.locator('#blatt-preloadRetry').click();
     await chapters.waitForFunction(()=>!document.querySelector('#blatt-next').disabled && !document.querySelector('#blatt-next').hidden);
     assert.ok(await chapters.evaluate(async()=>{
-      const cache=await caches.open('die-eiche:'+new URL('../',location.href).href+':complete-20261218-v4');
+      const cache=await caches.open('die-eiche:'+new URL('../',location.href).href+':complete-20261219-v5');
       return (await cache.match(new URL('../../assets/die-eiche/abschnitt-9/wind.mp4',location.href).href))?.status===200;
     }),'Wind must be restored before the first round');
     for (const [index,[word,file]] of leafClips.entries()) {
@@ -193,10 +193,28 @@ const server = createServer(async (req,res)=>{
       await chapters.waitForFunction(file=>document.querySelector('#blatt-film video')?.dataset.source?.endsWith(file),file);
       await chapters.waitForFunction(()=>{const v=document.querySelector('#blatt-film video');return v?.currentTime>.08 && v.videoWidth>0 && v.src.startsWith('blob:');},null,{timeout:20000});
       if(index===1) await context.setOffline(true);
+      await clip.evaluate(v=>v.playbackRate=4);
       await chapters.getByRole('button',{name:word,exact:true}).click();
       await chapters.locator('#blatt-next').waitFor();
       console.log('PASS '+(index===0?'Online':index===1?'Netzwechsel während Wiedergabe':'Offline')+': Wortfilm '+word+' lief bis zur Antwortauswahl.');
     }
+    // Back from the already-solved Wind round to Gold: both must be playable again.
+    await chapters.locator('#blatt-back').click();
+    await chapters.waitForFunction(()=>document.querySelector('#blatt-film video')?.dataset.source?.endsWith('gold_und_mueckenschwarm.mp4'));
+    await chapters.locator('#blatt-film video').evaluate(v=>v.playbackRate=4);
+    await chapters.getByRole('button',{name:'Gold',exact:true}).waitFor();
+    assert.equal(await chapters.locator('.leaf-choice:visible').count(),3);
+    assert.equal(await chapters.locator('#blatt-next').isVisible(),false);
+    await chapters.getByRole('button',{name:'Gold',exact:true}).click();
+    await chapters.locator('#blatt-next').waitFor();
+    await chapters.locator('#blatt-next').click();
+    await chapters.waitForFunction(()=>document.querySelector('#blatt-film video')?.dataset.source?.endsWith('wind.mp4'));
+    await chapters.locator('#blatt-film video').evaluate(v=>v.playbackRate=4);
+    await chapters.getByRole('button',{name:'Wind',exact:true}).waitFor();
+    assert.equal(await chapters.locator('.leaf-choice:visible').count(),3);
+    await chapters.getByRole('button',{name:'Wind',exact:true}).click();
+    await chapters.locator('#blatt-next').waitFor();
+    console.log('PASS Blattspiel: Zurück von Wind zu Gold und erneut nach Wind, jeweils drei Antworten.');
     // Initiate a genuinely new offline visit, with no in-memory Blobs from the previous visit.
     await chapters.goto(oak);
     await chapters.evaluate(()=>EicheProgress.save(9,{screen:'leaves',leaves:{current:0,solved:5}}));
@@ -205,8 +223,13 @@ const server = createServer(async (req,res)=>{
       await chapters.locator('#blatt-next').click();
       await chapters.waitForFunction(file=>document.querySelector('#blatt-film video')?.dataset.source?.endsWith(file),file);
       await chapters.waitForFunction(()=>{const v=document.querySelector('#blatt-film video');return v?.currentTime>.08 && v.videoWidth>0 && v.src.startsWith('blob:');},null,{timeout:20000});
+      await chapters.locator('#blatt-film video').evaluate(v=>v.playbackRate=4);
       await chapters.waitForFunction(()=>document.querySelector('#blatt-film video')?.ended,null,{timeout:30000});
-      console.log('PASS neuer Offline-Aufruf: Wortfilm '+word+' vollständig abgespielt.');
+      assert.equal(await chapters.locator('.leaf-choice:visible').count(),3,word+' erneut drei Wortvorschläge');
+      assert.equal(await chapters.locator('#blatt-next').isVisible(),false);
+      await chapters.getByRole('button',{name:word,exact:true}).click();
+      await chapters.locator('#blatt-next').waitFor();
+      console.log('PASS neuer Offline-Aufruf: Wortfilm '+word+' und drei erneut lösbare Antworten.');
     }
     // The crossword itself must work offline without browser speech synthesis.
     await chapters.goto(oak);
@@ -289,6 +312,66 @@ const server = createServer(async (req,res)=>{
       }
     }
     console.log('PASS Offline: Suchaufforderung direkt unter Lesetext und über Wortfeldern, größere Schrift auf vier Bildschirmgrößen bei 100 und 150 Prozent.');
+    // Check navigation on a tablet viewport; start at every chapter's first
+    // screen after previously reaching the last one. Both button and swipe
+    // use exactly one logical backward transition, including at boundaries.
+    await chapters.setViewportSize({width:1024,height:768});
+    await chapters.emulateMedia({reducedMotion:'reduce'});
+    await chapters.goto(oak);
+    await chapters.evaluate(()=>{
+      const states=[{step:7,found:3,dreamCorrect:true},{screen:'bookPage',pageIndex:1,question:true},
+        {step:8},{page:'finish'},{page:10},{page:3,pairs:[[1,5],[3,7],[9,2],[8,0]],nonsenseWord:'Wolkensocken'},{step:9},{current:7},
+        {screen:'book',leaves:{current:5,solved:5}},{index:0}];
+      states.forEach((state,index)=>EicheProgress.save(index+1,state));
+    });
+    const backButton='button#back:visible,button#readBack:visible,button#bookBack:visible,button#chapterBack:visible,button#summer-back:visible,button#blatt-back:visible,button#change-back:visible,button#book-back:visible';
+    const counter='#counter:visible,#summer-counter:visible,#blatt-counter:visible';
+    async function swipe(dx,dy) {
+      await chapters.evaluate(({dx,dy})=>{
+        const target=document.body;
+        const start=new Touch({identifier:1,target,clientX:100,clientY:100});
+        const end=new Touch({identifier:1,target,clientX:100+dx,clientY:100+dy});
+        target.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[start],changedTouches:[start]}));
+        target.dispatchEvent(new TouchEvent('touchend',{bubbles:true,cancelable:true,touches:[],changedTouches:[end]}));
+      },{dx,dy});
+    }
+    for(let chapter=10;chapter>=2;chapter--){
+      await chapters.goto(oak+'abschnitt-'+chapter+'/?einstieg=1');
+      await chapters.locator(backButton).click();
+      await chapters.waitForURL(url=>url.pathname==='/die-eiche/abschnitt-'+(chapter-1)+'/');
+      const previous=chapter-1;
+      if(previous===9){
+        await chapters.locator('#book-back').waitFor();
+        await swipe(150,0);
+        await chapters.locator('#change-back').waitFor();
+        await swipe(150,0);
+        await chapters.locator('#blatt-back').waitFor();
+        assert.equal(await chapters.locator('#blatt-counter').innerText(),'8 / 10');
+      }else if(previous===2){
+        await chapters.locator('#bookBack').waitFor();
+        await swipe(150,0);
+        await chapters.locator('#readBack').waitFor();
+        await swipe(150,0);
+        await chapters.locator('#back').waitFor();
+        assert.equal(await chapters.locator('#questionPanel').isVisible(),true);
+        await swipe(150,0);
+        assert.equal(await chapters.locator('#questionPanel').isVisible(),false);
+      }else{
+        const before=await chapters.locator(counter).innerText();
+        await swipe(10,150);
+        assert.equal(await chapters.locator(counter).innerText(),before,'Vertical scroll must not go back');
+        await swipe(150,0);
+        const after=await chapters.locator(counter).innerText();
+        assert.equal(parseInt(after),parseInt(before)-1,'Exactly one backward step in chapter '+previous);
+        await chapters.locator(counter).click();
+        await chapters.goBack();
+        await chapters.waitForFunction(({counter,after})=>parseInt([...document.querySelectorAll(counter.replaceAll(':visible',''))].find(el=>el.getClientRects().length)?.textContent)===parseInt(after)-1,{counter,after});
+      }
+      console.log('PASS Tablet: Zurück über Kapitelgrenze '+chapter+' → '+previous+' und einzelne Bildschirmseiten per Wisch-/Browsergeste.');
+    }
+    await chapters.goto(oak+'abschnitt-10/');
+    await chapters.locator(backButton).click();
+    await chapters.waitForURL(url=>url.pathname.endsWith('/abschnitt-9/'));
     await context.close();
   } finally {await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(err=>{console.error(err);process.exitCode=1;});

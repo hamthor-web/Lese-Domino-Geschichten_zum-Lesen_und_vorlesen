@@ -460,6 +460,7 @@ const leavesGame = (() => {
   let page = Number.isInteger(saved?.current) ? Math.max(0, Math.min(saved.current, solved + 1, rounds.length)) : 0;
   let video;
   let roundReady = false;
+  let roundPassed = false;
   let placing = false;
   let activeFlight = [];
   let leafVideoMuted = false;
@@ -475,7 +476,7 @@ const leavesGame = (() => {
   let preparing = false;
   // Use the same versioned full-media cache as the Eiche worker. Writing a
   // film here does not mark the entire app as offline ready.
-  const clipCacheName = 'die-eiche:' + new URL('../',location.href).href + ':complete-20261218-v4';
+  const clipCacheName = 'die-eiche:' + new URL('../',location.href).href + ':complete-20261219-v5';
   function updatePreparation() {
     const ready = prepared.size === rounds.length;
     preloadStatus.hidden = page !== 0 || ready;
@@ -583,7 +584,7 @@ const leavesGame = (() => {
   }
 
   function drawCarpet() {
-    const words = rounds.slice(0, solved).flatMap(round => round.options);
+    const words = rounds.slice(0, Math.min(solved, Math.max(0, page - (roundPassed ? 0 : 1)))).flatMap(round => round.options);
     carpet.replaceChildren(...words.map((word, index) => {
       const leaf = makeLeaf(word);
       const [x, y, angle] = leafPositions[index];
@@ -596,12 +597,12 @@ const leavesGame = (() => {
 
   function updateNavigation() {
     navigation.hidden = false;
-    const finished = page === rounds.length && page <= solved;
-    const ready = page > 0 && page <= solved && !placing;
+    const finished = page === rounds.length && roundPassed;
+    const ready = page > 0 && roundPassed && !placing;
     next.hidden = page !== 0 && !ready;
     updatePreparation();
     nextPrompt.hidden = !ready || finished;
-    feedback.textContent = page > 0 && page <= solved ? praise[(page - 1) % praise.length] : '';
+    feedback.textContent = page > 0 && roundPassed ? praise[(page - 1) % praise.length] : '';
     if (finished && ready) feedback.textContent += ' Alle fünf Runden geschafft!';
   }
 
@@ -669,6 +670,11 @@ const leavesGame = (() => {
       mediaStatus.textContent = '';
       roundReady = false;
       answers.hidden = true;
+      if (roundPassed && !placing) {
+        roundPassed = false;
+        drawCarpet();
+        updateNavigation();
+      }
     });
     player.addEventListener('seeking', () => {
       if (!player.ended) {
@@ -677,7 +683,7 @@ const leavesGame = (() => {
       }
     });
     player.addEventListener('ended', () => {
-      if (video !== player || page <= solved) return;
+      if (video !== player || roundPassed || placing) return;
       roundReady = true;
       showAnswers(round);
     });
@@ -705,7 +711,7 @@ const leavesGame = (() => {
   }
 
   function choose(button, word, round) {
-    if (!roundReady || placing || page <= solved || EichePageTurn.busy) return;
+    if (!roundReady || placing || roundPassed || EichePageTurn.busy) return;
     if (word !== round.word) {
       button.classList.remove('retry');
       const retry = () => button.classList.add('retry');
@@ -718,7 +724,8 @@ const leavesGame = (() => {
       rect: leaf.getBoundingClientRect(),
     }));
     answers.hidden = true;
-    solved = page;
+    solved = Math.max(solved, page);
+    roundPassed = true;
     placing = !reducedMotion.matches;
     save();
     updateNavigation();
@@ -732,7 +739,7 @@ const leavesGame = (() => {
     targets.forEach((target, index) => {
       const { copy, rect } = sources[index];
       const treeRect = get('tree').getBoundingClientRect();
-      const [x, y, angle] = leafPositions[(solved - 1) * 3 + index];
+      const [x, y, angle] = leafPositions[(page - 1) * 3 + index];
       const endX = treeRect.left + treeRect.width * x / 100;
       const endY = treeRect.top + treeRect.height * y / 100;
       const dx = endX - (rect.left + rect.width / 2);
@@ -789,6 +796,7 @@ const leavesGame = (() => {
     close();
     page = target;
     roundReady = false;
+    roundPassed = false;
     mediaStatus.textContent = '';
     answers.hidden = true;
     answers.replaceChildren();
@@ -817,7 +825,7 @@ const leavesGame = (() => {
     else turn(page - 1);
   };
   next.onclick = () => {
-    if (placing || page > solved || (page === 0 && prepared.size !== rounds.length)) return;
+    if (placing || (page > 0 && !roundPassed) || (page === 0 && prepared.size !== rounds.length)) return;
     if (page === rounds.length) chapterNavigation.turn('narration');
     else turn(page + 1);
   };
