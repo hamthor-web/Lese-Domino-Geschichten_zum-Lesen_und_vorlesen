@@ -463,6 +463,66 @@ const leavesGame = (() => {
   let placing = false;
   let activeFlight = [];
   let leafVideoMuted = false;
+  let filmUrl;
+  let retryActiveFilm;
+  const preloadStatus = get('preloadStatus') || Object.assign(document.createElement('p'),{id:'blatt-preloadStatus',hidden:true});
+  if (!preloadStatus.isConnected) { preloadStatus.setAttribute('role','status'); reading.after(preloadStatus); }
+  const preloadRetry = get('preloadRetry') || Object.assign(document.createElement('button'),{id:'blatt-preloadRetry',type:'button',className:'game-button',textContent:'Erneut laden',hidden:true});
+  if (!preloadRetry.isConnected) preloadStatus.after(preloadRetry);
+  preloadRetry.onclick = () => { void prepareAll(); };
+  const prepared = new Map();
+  const pending = new Map();
+  let preparing = false;
+  // Use the same versioned full-media cache as the Eiche worker. Writing a
+  // film here does not mark the entire app as offline ready.
+  const clipCacheName = 'die-eiche:' + new URL('../',location.href).href + ':complete-20261218-v4';
+  function updatePreparation() {
+    const ready = prepared.size === rounds.length;
+    preloadStatus.hidden = page !== 0 || ready;
+    next.disabled = page === 0 && !ready;
+    preloadRetry.hidden = page !== 0 || ready || preparing;
+    preloadStatus.textContent = ready ? '' : preparing
+      ? 'Die fünf Wortfilme werden geladen (' + prepared.size + ' von 5).'
+      : 'Noch nicht alle Wortfilme sind verfügbar. Bitte kurz online gehen.';
+  }
+  async function prepareClip(key) {
+    if (prepared.has(key)) return prepared.get(key);
+    if (pending.has(key)) return pending.get(key);
+    const task = (async () => {
+      const url = new URL(media.clips[key],location.href).href;
+      let cache;
+      try { cache = await caches.open(clipCacheName); } catch {}
+      const valid = response => response?.status === 200 && (response.headers.get('Content-Type') || '').toLowerCase().includes('video/mp4');
+      let response = await cache?.match(url);
+      if (!valid(response)) {
+        if (response) await cache?.delete(url);
+        response = await fetch(url,{cache:'no-cache'});
+        if (!valid(response)) throw new Error('Film nicht vollständig verfügbar');
+        try { await cache?.put(url,response.clone()); } catch {}
+      }
+      const blob = await response.blob();
+      const bytes = new Uint8Array(await blob.slice(4,8).arrayBuffer());
+      const size = Number(response.headers.get('Content-Length'));
+      if (blob.size < 1024 || (size > 0 && size !== blob.size) || String.fromCharCode(...bytes) !== 'ftyp') {
+        await cache?.delete(url);
+        throw new Error('Filmdatei unvollständig');
+      }
+      prepared.set(key,blob);
+      updatePreparation();
+      return blob;
+    })();
+    pending.set(key,task);
+    try { return await task; } finally { pending.delete(key); }
+  }
+  async function prepareAll() {
+    if (preparing || prepared.size === rounds.length) return;
+    preparing = true;
+    updatePreparation();
+    await Promise.allSettled(rounds.map(round => prepareClip(round.clip)));
+    preparing = false;
+    updatePreparation();
+  }
+  addEventListener('online', () => { void prepareAll(); retryActiveFilm?.(); });
 
   const svgNS = 'http://www.w3.org/2000/svg';
   const measure = document.createElement('canvas').getContext('2d');
@@ -538,6 +598,7 @@ const leavesGame = (() => {
     const finished = page === rounds.length && page <= solved;
     const ready = page > 0 && page <= solved && !placing;
     next.hidden = page !== 0 && !ready;
+    updatePreparation();
     nextPrompt.hidden = !ready || finished;
     feedback.textContent = page > 0 && page <= solved ? praise[(page - 1) % praise.length] : '';
     if (finished && ready) feedback.textContent += ' Alle fünf Runden geschafft!';
@@ -582,8 +643,11 @@ const leavesGame = (() => {
     });
     player.addEventListener('error', () => reportError(player.error));
     // A click on the regular playback control also retries a failed load.
-    controls.querySelector('.film-toggle').addEventListener('click', () => {
-      if (player.error) player.load();
+    controls.querySelector('.film-toggle').addEventListener('click', event => {
+      if (!player.getAttribute('src')) {
+        event.stopImmediatePropagation();
+        void start();
+      } else if (player.error) player.load();
     }, { capture: true });
     let startTimer;
     function clearStartTimer() { clearTimeout(startTimer); }
@@ -616,11 +680,27 @@ const leavesGame = (() => {
       roundReady = true;
       showAnswers(round);
     });
-    player.src = media.clips[round.clip];
-    // Also replay completed rounds when returning to them. Waiting for
-    // an unsolved round here left a still poster instead of the word film.
-    watchStart();
-    void playback.play(true);
+    player.dataset.source = media.clips[round.clip];
+    let loading = false;
+    async function start() {
+      if (loading || video !== player || player.getAttribute('src')) return;
+      loading = true;
+      mediaStatus.textContent = 'Das Video wird geladen.';
+      try {
+        const blob = await prepareClip(round.clip);
+        if (video !== player) return;
+        // A full local Blob avoids fresh byte-range network requests when
+        // internet is switched off mid-game or an older worker is active.
+        filmUrl = URL.createObjectURL(blob);
+        player.src = filmUrl;
+        watchStart();
+        void playback.play(true);
+      } catch {
+        if (video === player) mediaStatus.textContent = 'Dieses Video ist noch nicht verfügbar. Bitte kurz online gehen und erneut abspielen.';
+      } finally { loading = false; }
+    }
+    retryActiveFilm = start;
+    void start();
   }
 
   function choose(button, word, round) {
@@ -694,11 +774,13 @@ const leavesGame = (() => {
     activeFlight = [];
     const previousVideo = video;
     video = null;
+    retryActiveFilm = null;
     if (previousVideo) {
       previousVideo.pause();
       previousVideo.removeAttribute('src');
       previousVideo.load();
     }
+    if (filmUrl) { URL.revokeObjectURL(filmUrl); filmUrl = null; }
     film.replaceChildren();
   }
 
@@ -734,13 +816,15 @@ const leavesGame = (() => {
     else turn(page - 1);
   };
   next.onclick = () => {
-    if (placing || page > solved) return;
+    if (placing || page > solved || (page === 0 && prepared.size !== rounds.length)) return;
     if (page === rounds.length) chapterNavigation.turn('narration');
     else turn(page + 1);
   };
 
+  void prepareAll();
   return {
     open(firstPage = false) {
+      void prepareAll();
       render(firstPage ? 0 : page);
     },
     close,
