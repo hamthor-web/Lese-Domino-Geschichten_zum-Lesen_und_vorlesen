@@ -63,6 +63,9 @@ for (const cell of board.values()) {
   input.autocomplete = 'off';
   input.autocapitalize = 'characters';
   input.spellcheck = false;
+  input.setAttribute('autocorrect', 'off');
+  input.inputMode = 'text';
+  input.enterKeyHint = 'next';
   input.setAttribute('aria-label', 'Buchstabenfeld ' + (cell.row + 1) + ', ' + (cell.column + 1));
   input.value = lettersFrom(saved?.letters?.[cell.key]).slice(-1);
   cell.input = input;
@@ -87,10 +90,42 @@ for (const cell of board.values()) {
     const index = word.cells.indexOf(cell);
     if (!focusNextCell(word, index)) focusNextCell(word, 0);
   });
+  // Mobile keyboards (e.g. Android/Gboard) may emit composing input for
+  // ordinary letters. Commit each valid letter immediately; do not wait
+  // for the keyboard to finish a whole word in a single crossword cell.
+  let compositionCommit = null;
+  input.addEventListener('compositionstart', () => { compositionCommit = null; });
   input.addEventListener('input', event => {
-    if (!event.isComposing) enterLetter(cell, event.data);
+    if (compositionCommit && (document.activeElement !== input || input.readOnly)) {
+      // The old field can receive a trailing input after focus has moved.
+      if (!compositionCommit.processing) input.value = compositionCommit.value;
+      return;
+    }
+    const data = event.data || input.value;
+    if (event.isComposing || event.inputType === 'insertCompositionText') {
+      if (!lettersFrom(data)) return;
+      // Set the guard before moving focus: some browsers synchronously
+      // dispatch compositionend from the old field during focus().
+      compositionCommit = {value: input.value, processing: true};
+      enterLetter(cell, data);
+      compositionCommit = {value: input.value, processing: false};
+      return;
+    }
+    compositionCommit = null;
+    enterLetter(cell, data);
   });
-  input.addEventListener('compositionend', event => enterLetter(cell, event.data));
+  input.addEventListener('compositionend', event => {
+    if (compositionCommit) {
+      if (compositionCommit.processing) return;
+      if (document.activeElement !== input || input.readOnly) input.value = compositionCommit.value;
+      return;
+    }
+    if (document.activeElement === input && lettersFrom(event.data)) {
+      compositionCommit = {value: input.value, processing: true};
+      enterLetter(cell, event.data);
+      compositionCommit = {value: input.value, processing: false};
+    }
+  });
   input.addEventListener('keydown', event => {
     if (event.key !== 'Backspace') return;
     skippedCrossings = null;
