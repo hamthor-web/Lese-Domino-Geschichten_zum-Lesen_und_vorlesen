@@ -7,6 +7,8 @@ const {createHash} = require('node:crypto');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const {useTestProfile} = require('./browser-profile-fixture.cjs');
 const root = resolve(__dirname,'..');
+const previewUrl = process.env.BAND1_PREVIEW_URL;
+const expectedCommit = process.env.BAND1_EXPECTED_COMMIT;
 const files = [
   ['assets/wuerstchen-liest.mp4','video/mp4'],
   ['assets/wuerstchen-sitzt.webp','image/webp'],
@@ -29,10 +31,24 @@ const server=createServer(async(req,res)=>{
   }catch{res.writeHead(404).end();}
 });
 (async()=>{
-  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  if (!previewUrl) await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   let browser;
   try {
-    const base=`http://127.0.0.1:${server.address().port}/Lese-Domino-Geschichten_zum-Lesen_und_vorlesen/`;
+    const base=previewUrl || `http://127.0.0.1:${server.address().port}/Lese-Domino-Geschichten_zum-Lesen_und_vorlesen/`;
+    if (previewUrl) {
+      assert.match(base,/^https:\/\/[a-z0-9-]+\.band1-pr-vorschau\.pages\.dev\/$/);
+      assert.match(expectedCommit,/^[a-f0-9]{40}$/);
+      let matched=false;
+      for(let attempt=0;attempt<36;attempt++) {
+        try {
+          const response=await fetch(base+'app-version.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(5000)});
+          if(response.ok && (await response.json()).version===expectedCommit){matched=true;break;}
+        }catch{}
+        await new Promise(resolve=>setTimeout(resolve,5000));
+      }
+      assert.ok(matched,'Preview did not deploy the exact PR commit');
+      console.log('PASS Cloudflare-Preview: exact commit '+expectedCommit+' at '+base);
+    }
     browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'});
     const context=await browser.newContext({hasTouch:true,isMobile:true,viewport:{width:393,height:780},reducedMotion:'no-preference'});
     await useTestProfile(context);
@@ -48,6 +64,9 @@ const server=createServer(async(req,res)=>{
     });
     const online=await context.newPage();
     await online.goto(base);
+    if(previewUrl) assert.equal(await online.locator('meta[name=app-version]').getAttribute('content'),expectedCommit);
+    online.on('pageerror',e=>console.log('PAGE ERROR:', e.message));
+    online.on('requestfailed',r=>console.log('REQUEST FAILED:',r.url(),r.failure()?.errorText));
     await online.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/sw.js'),null,{timeout:150000});
     await online.goto(base+'?aktualisiert=intro-offline-test');
     // Ensure the normal entry and its deferred scripts have been cached,
@@ -59,7 +78,17 @@ const server=createServer(async(req,res)=>{
         !!await cache.match(base+'shared/geschichtenauswahl.js?v=6');
     },null,{timeout:20000});
     // Never open the Eiche online. The common start must prepare it itself.
-    await online.waitForFunction(()=>document.getElementById('eiche-offline-status')?.textContent==='Die Eiche ist offline bereit.',null,{timeout:210000});
+    try {
+      await online.waitForFunction(()=>document.getElementById('eiche-offline-status')?.textContent==='Die Eiche ist offline bereit.',null,{timeout:210000});
+    } catch (error) {
+      console.log('Offline preparation diagnostics:',await online.evaluate(async()=>{
+        const registrations=(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:r.active?.state,installing:r.installing?.state,waiting:r.waiting?.state}));
+        const cacheInfo=[];
+        for(const name of await caches.keys()) cacheInfo.push({name,entries:(await (await caches.open(name)).keys()).length});
+        return {status:document.querySelector('#eiche-offline-status')?.textContent,registrations,cacheInfo};
+      }));
+      throw error;
+    }
     const reference=await Promise.all(files.map(async([file,mime])=>{
       const bytes=await readFile(resolve(root,file));
       return {file,mime,size:bytes.length,sha:createHash('sha256').update(bytes).digest('hex')};
@@ -105,12 +134,12 @@ const server=createServer(async(req,res)=>{
     await page.getByRole('link',{name:'Spiel beginnen',exact:true}).click();
     await page.waitForURL(base+'die-eiche/abschnitt-1/');
     assert.ok(await page.locator('body').innerText());
-    console.log('PASS Offline-Start via gemeinsamer App: Eiche und erster Abschnitt ohne Online-Besuch erreichbar, GitHub-Pages-Pfadpräfix.');
+    console.log('PASS Offline-Start via gemeinsamer App: Eiche und erster Abschnitt ohne Online-Besuch erreichbar, gemeinsame Spielauswahl.');
     await page.goto(base);
     await page.getByRole('link',{name:'Silvana',exact:true}).click();
     await page.waitForURL(base+'silvana/');
     assert.ok(await page.locator('body').innerText());
     console.log('PASS Silvana bleibt über gemeinsame App offline erreichbar.');
     await context.close();
-  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
+  }finally{await browser?.close();if(server.listening) await new Promise(resolve=>server.close(resolve));}
 })().catch(err=>{console.error(err);process.exitCode=1;});
