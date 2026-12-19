@@ -62,6 +62,38 @@ public final class OfflineCheck extends Instrumentation {
         require(activity.response(android.net.Uri.parse("https://www.nadine-weder.de/"),"GET",java.util.Collections.emptyMap()).getStatusCode()==403,"External WebView network blocked");
         print("PASS information card destinations, exact native intent allowlist and blocked external WebView request");
     }
+    private void safeControl(String selector) throws Exception {
+        await("document.querySelector("+JSONObject.quote(selector)+") && document.querySelector("+JSONObject.quote(selector)+").getBoundingClientRect().height>0","Control exists "+selector);
+        js("document.querySelector("+JSONObject.quote(selector)+").scrollIntoView({block:'nearest'})");
+        await("(()=>{let e=document.querySelector("+JSONObject.quote(selector)+"),r=e.getBoundingClientRect();return r.top>=0&&r.left>=0&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1&&e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})()","Unobstructed control "+selector);
+        java.util.concurrent.atomic.AtomicBoolean safe = new java.util.concurrent.atomic.AtomicBoolean();
+        runOnMainSync(()->{
+            int[] p=new int[2]; activity.web.getLocationOnScreen(p);
+            android.view.WindowInsets insets=activity.web.getRootWindowInsets();
+            if(android.os.Build.VERSION.SDK_INT>=30){
+                android.graphics.Insets b=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout());
+                android.graphics.Rect bounds=activity.getWindowManager().getCurrentWindowMetrics().getBounds();
+                safe.set(p[0]>=bounds.left+b.left && p[1]>=bounds.top+b.top &&
+                    p[0]+activity.web.getWidth()<=bounds.right-b.right && p[1]+activity.web.getHeight()<=bounds.bottom-b.bottom);
+            } else safe.set(true);
+        });
+        require(safe.get(),"Native WebView overlaps system bar: "+selector);
+        print("PASS reachable control in safe native viewport: "+selector);
+    }
+    private void allVideoPlayback() throws Exception {
+        load("");
+        await("!document.querySelector('#geschichten').hidden","Story selection before media audit");
+        // Test actual decoded frames, in the same WebView and local HTTPS handler as gameplay.
+        js("window.videoAuditDone=false;window.videoAuditResults=[];window.expectedVideos=0;(async()=>{try{let m=await(await fetch('/band1-package.json')).json();let paths=Object.keys(m.files).filter(p=>p.endsWith('.mp4')||p.endsWith('.webm'));window.expectedVideos=paths.length;for(let path of paths){let v=document.createElement('video');v.muted=true;v.playsInline=true;v.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;z-index:99999';document.body.append(v);let frames=0;let active=true;let done=false;let error='';try{await Promise.race([new Promise((resolve,reject)=>{let tick=()=>{if(!active)return;frames++;if(frames>=2&&v.currentTime>0.04&&v.videoWidth>0)resolve();else v.requestVideoFrameCallback(tick)};v.addEventListener('error',()=>reject(Error('media '+v.error?.code+' '+v.error?.message)),{once:true});v.requestVideoFrameCallback(tick);v.src='/'+path.split('/').map(encodeURIComponent).join('/');v.play().catch(reject)}),new Promise((_,reject)=>setTimeout(()=>reject(Error('no decoded frames')),12000))]);done=true}catch(e){error=String(e)}finally{active=false;v.pause();v.removeAttribute('src');v.load();v.remove()}window.videoAuditResults.push({path,ok:done,frames,error})}}catch(e){window.videoAuditResults.push({ok:false,error:String(e)})}finally{window.videoAuditDone=true}})()");
+        await("window.videoAuditDone===true","Decode every video in offline Android WebView",600000);
+        JSONArray result=new JSONArray(js("window.videoAuditResults"));
+        int expected=Integer.parseInt(js("window.expectedVideos"));
+        require(expected>=40 && result.length()==expected,"Incomplete video inventory");
+        java.util.List<String> errors=new java.util.ArrayList<>();
+        for(int i=0;i<result.length();i++){JSONObject item=result.getJSONObject(i);print(item.toString());if(!item.optBoolean("ok"))errors.add(item.toString());}
+        require(errors.isEmpty(),"Video decode failures: "+errors);
+        print("PASS actual decoded frames for "+expected+" bundled MP4/WebM files");
+    }
     private void leafRound(String word,String clip) throws Exception {
         String video="document.querySelector('#blatt-film video')";
         await(video+"?.dataset.source?.endsWith("+JSONObject.quote(clip)+") && "+video+"?.currentTime>0.08 && "+video+"?.videoWidth>0 && "+video+"?.src.startsWith('blob:')","Actual local video playing "+word,30000);
@@ -105,6 +137,34 @@ public final class OfflineCheck extends Instrumentation {
         js("EicheProgress.save(1,{step:1,found:0})");
         load("die-eiche/abschnitt-1/");
         await("document.querySelector('#search')?.textContent.includes('Wurzeln')","Highlighted question");
+        safeControl("#settingsBtn");
+        js("document.querySelector('#settingsBtn').click()");
+        await("!document.querySelector('#settings').hidden","Size control opens");
+        js("document.querySelector('#settingsBtn').click()");
+        js("document.querySelector('#zone-roots').dispatchEvent(new MouseEvent('click',{bubbles:true}))");
+        await("document.querySelector('#clip').currentSrc.includes('roots.mp4') && document.querySelector('#clip').currentTime>0.08 && document.querySelector('#clip').classList.contains('visible')","Actual Wurzeln feedback video");
+        await("!document.querySelector('#back').disabled","Wurzeln film finished");
+        load("die-eiche/");
+        js("EicheProgress.save(1,{step:3,found:3})");
+        load("die-eiche/abschnitt-1/");
+        for (String film:new String[]{"socks","banana","eiche-winter"}) {
+            String label=film.equals("socks")?"Wollsocken":film.equals("banana")?"Bananen":"von früher";
+            js("[...document.querySelectorAll('.dream-answer button')].find(b=>b.querySelector('.button-label > span')?.textContent.includes("+JSONObject.quote(label)+")).click()");
+            await("document.querySelector('#clip').currentSrc.includes("+JSONObject.quote(film+".mp4")+") && document.querySelector('#clip').currentTime>0.08 && document.querySelector('#clip').classList.contains('visible')","Dream film "+film);
+            await("!document.querySelector('#back').disabled","Dream film finished "+film,45000);
+        }
+        print("PASS Wurzeln, Wollsocken, Bananen and correct dream in actual game");
+        load("die-eiche/");
+        js("EicheProgress.save(1,{step:6,found:3,dreamCorrect:true})");
+        load("die-eiche/abschnitt-1/");
+        await("!document.querySelector('#next').disabled && !EichePageTurn.busy","Ready for chapter transition");
+        js("document.querySelector('#next').click()");
+        await("document.querySelector('#clip').currentSrc.includes('abschnittsuebergang_wuerstchen_oeffnet_buch_mit_ton.mp4') && document.querySelector('#clip').currentTime>0.08 && document.querySelector('#clip').classList.contains('visible')","Actual chapter transition movie");
+        await("!document.querySelector('#bookAdvance').hidden","Chapter transition finished",45000);
+        print("PASS actual Und wie geht es weiter movie");
+        load("die-eiche/");
+        js("EicheProgress.save(1,{step:1,found:0})");
+        load("die-eiche/abschnitt-1/");
         require("true".equals(js("document.querySelector('#search').previousElementSibling===document.querySelector('#reading').closest('article') && document.querySelector('#search').nextElementSibling===document.querySelector('#finds') && parseFloat(getComputedStyle(document.querySelector('#search')).fontSize)>parseFloat(getComputedStyle(document.querySelector('#reading')).fontSize)")),"Question order / size");
         load("die-eiche/");
         js("EicheProgress.save(7,{step:8})");
@@ -134,6 +194,7 @@ public final class OfflineCheck extends Instrumentation {
             await("document.querySelector('#intro-klang').readyState>=1 && document.querySelector('#intro-klang').duration>0","Koshi music metadata");
             await("!document.querySelector('#geschichten').hidden && document.querySelector('#begrüßung').currentTime>0","Intro played and story choice appears");
             print("PASS first start, profile, intro video and music, no Internet permission");
+            safeControl("#android-privacy");
             js("document.querySelector('#android-privacy').click()");
             await("location.pathname==='/datenschutz.html' && document.querySelector('#privacy-public')?.href==='https://lesespiele.heike-amthor.de/datenschutz' && document.body.innerText.includes('Speicherdauer und Löschen')","Offline privacy policy");
             js("document.querySelector('#privacy-back').click()");
@@ -170,6 +231,7 @@ public final class OfflineCheck extends Instrumentation {
             js("document.querySelector('#silvana-restart').click()");
             await("location.pathname==='/vorschau-einfuehrung/' && document.readyState==='complete'","Start Silvana");
             print("PASS Silvana navigates from root to first scene");
+            allVideoPlayback();
             leafRegression();
             otherOakRegression();
             // Direct visits are availability tests, not proofs that each puzzle has been solved.
