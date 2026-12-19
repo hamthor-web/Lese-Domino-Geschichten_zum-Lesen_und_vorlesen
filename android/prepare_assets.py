@@ -74,13 +74,29 @@ leaf = leaf.replace(cache_open, "if (location.hostname !== 'appassets.androidpla
 leaf = leaf.replace("Noch nicht alle Wortfilme sind verfügbar. Bitte kurz online gehen.", "Noch nicht alle Wortfilme sind verfügbar. Tippe auf Erneut versuchen.")
 leaf = leaf.replace("Dieses Video ist noch nicht verfügbar. Bitte kurz online gehen und erneut abspielen.", "Dieses Video ist noch nicht verfügbar. Tippe auf Abspielen, um es erneut zu versuchen.")
 leaf_script.write_text(leaf, encoding='utf-8')
-# Allow local license text to be opened in the existing information dialog.
+# Android-only parent information. Do not modify the public web sources.
+shutil.copyfile(root/'android/datenschutz.html', web/'datenschutz.html')
 info = web / 'shared/app-info.js'
-s = info.read_text()
-needle = '<nav aria-label="Informationen zur App">'
-if needle not in s: raise ValueError('App info layout changed')
-s = s.replace(needle, needle + '\n      <a href="/vorschau-einfuehrung/assets/fonts/OFL.txt">Schriftlizenz Andika (OFL 1.1)</a>')
+s = info.read_text(encoding='utf-8')
+nav = '<nav aria-label="Informationen zur App">'
+begin = s.index(nav)
+end = s.index('</nav>', begin) + len('</nav>')
+s = s[:begin] + nav + """
+      <a href="/datenschutz.html">Datenschutz &amp; Kontakt (offline)</a>
+      <a href="/vorschau-einfuehrung/assets/fonts/OFL.txt">Schriftlizenz Andika (OFL 1.1)</a>
+    </nav>""" + s[end:]
+s = s.replace('<a href="https://www.nadine-weder.de/" target="_blank" rel="noopener noreferrer">Nadine Weder</a>', 'Nadine Weder')
+s = s.replace('Die Website-Links benötigen Internet und öffnen eine neue Seite. Für eine Nachricht öffnet sich deine E-Mail-App. Eine Nachricht wird erst verschickt, wenn du sie dort selbst sendest.', 'Datenschutz und Kontaktinformationen sind offline lesbar. Die App sendet keine Nachrichten.')
 info.write_text(s, encoding='utf-8')
+home = web / 'index.html'
+s = home.read_text(encoding='utf-8')
+marker = '<div class="parent-tools">'
+profile_marker = '<p id="profil-status" role="status"></p>'
+if s.count(marker) != 1 or s.count(profile_marker) != 1:
+    raise ValueError('Root information layout changed')
+s = s.replace(marker, marker + '\n      <a id="android-privacy" class="parent-info" href="/datenschutz.html">Datenschutz</a>')
+s = s.replace(profile_marker, profile_marker + '\n    <p>Ein Spitzname genügt. <a id="android-profile-privacy" href="/datenschutz.html">Datenschutz</a></p>')
+home.write_text(s, encoding='utf-8')
 # All game UI and media still come from the production source. No obsolete files,
 # native bridges, network dependencies or test pages are copied.
 manifest = {p.relative_to(web).as_posix(): {'size': p.stat().st_size,

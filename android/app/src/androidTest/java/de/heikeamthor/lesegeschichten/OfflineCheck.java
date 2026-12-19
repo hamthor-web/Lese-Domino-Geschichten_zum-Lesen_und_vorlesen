@@ -115,8 +115,17 @@ public final class OfflineCheck extends Instrumentation {
             await("document.querySelector('#intro-klang').readyState>=1 && document.querySelector('#intro-klang').duration>0","Koshi music metadata");
             await("!document.querySelector('#geschichten').hidden && document.querySelector('#begrüßung').currentTime>0","Intro played and story choice appears");
             print("PASS first start, profile, intro video and music, no Internet permission");
+            js("document.querySelector('#android-privacy').click()");
+            await("location.pathname==='/datenschutz.html' && document.querySelector('#privacy-public')?.href==='https://lesespiele.heike-amthor.de/datenschutz' && document.body.innerText.includes('Speicherdauer und Löschen')","Offline privacy policy");
+            js("document.querySelector('#privacy-back').click()");
+            await("location.pathname==='/' && document.querySelector('#profil-wechsel')?.textContent.includes('Android CI')","Return from privacy to retained profile");
+            await("!document.querySelector('#geschichten').hidden","Story selection after privacy");
+            print("PASS local privacy policy link, offline reading and retained profile on return");
             js("document.querySelector('a[href=\"die-eiche/\"]').click()");
             await("location.pathname==='/die-eiche/' && document.readyState==='complete' && !!document.querySelector('#eiche-restart')","Offline Eiche selection");
+            js("document.querySelector('#appInfoButton').click()");
+            await("document.querySelector('#appInfo').open && [...document.querySelectorAll('#appInfo a')].some(a=>a.pathname==='/datenschutz.html')","Eiche privacy link");
+            js("document.querySelector('#appInfo form button').click()");
             await("document.querySelector('audio').readyState>=1 && document.querySelector('audio').duration>0","Eiche spoken audio metadata");
             js("document.querySelector('audio').play()");
             await("document.querySelector('audio').currentTime>0.1 && !document.querySelector('audio').paused","Eiche whole narration actual playback");
@@ -127,6 +136,9 @@ public final class OfflineCheck extends Instrumentation {
             load("");
             js("document.querySelector('a[href=\"silvana/\"]').click()");
             await("location.pathname==='/silvana/' && document.readyState==='complete' && !!document.querySelector('#silvana-restart')","Offline Silvana selection");
+            js("document.querySelector('#appInfoButton').click()");
+            await("document.querySelector('#appInfo').open && [...document.querySelectorAll('#appInfo a')].some(a=>a.pathname==='/datenschutz.html')","Silvana privacy link");
+            js("document.querySelector('#appInfo form button').click()");
             await("!!document.querySelector('#silvana-listen')","Silvana narration control");
             js("document.querySelector('#silvana-listen').click()");
             await("speech.state==='playing'","Silvana narration starts");

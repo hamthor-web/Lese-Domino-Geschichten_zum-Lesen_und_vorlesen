@@ -1,6 +1,9 @@
 package de.heikeamthor.lesegeschichten;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.ActivityNotFoundException;
 import android.content.res.AssetManager;
 import android.graphics.Color;
 import android.net.Uri;
@@ -53,8 +56,22 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) {
                 if (local(request.getUrl())) return false;
-                // Test build: no external navigation or transmission; final parent gate is separate.
-                if (request.isForMainFrame()) Toast.makeText(MainActivity.this, "Externe Links sind in der Android-Testversion deaktiviert.", Toast.LENGTH_SHORT).show();
+                // The only permitted external destination is the public privacy policy,
+                // opened in the device browser, never in the app WebView.
+                if (request.isForMainFrame() && request.hasGesture() &&
+                        (ROOT + "datenschutz.html").equals(w.getUrl()) &&
+                        "https://lesespiele.heike-amthor.de/datenschutz".equals(request.getUrl().toString())) {
+                    new AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Für Erwachsene")
+                        .setMessage("Die öffentliche Datenschutzerklärung im Browser öffnen? Dazu wird eine Internetverbindung benötigt.")
+                        .setNegativeButton("Abbrechen", null)
+                        .setPositiveButton("Im Browser öffnen", (d, which) -> {
+                            try { startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl())); }
+                            catch (ActivityNotFoundException ex) { Toast.makeText(MainActivity.this, "Kein Browser verfügbar.", Toast.LENGTH_SHORT).show(); }
+                        }).show();
+                } else if (request.isForMainFrame()) {
+                    Toast.makeText(MainActivity.this, "Externe Links sind gesperrt.", Toast.LENGTH_SHORT).show();
+                }
                 return true;
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest request) {
