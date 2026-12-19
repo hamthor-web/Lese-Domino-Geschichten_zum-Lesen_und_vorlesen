@@ -1,0 +1,167 @@
+package de.heikeamthor.lesegeschichten;
+
+import android.app.*;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.os.SystemClock;
+import java.util.concurrent.*;
+import org.json.*;
+
+public final class OfflineCheck extends Instrumentation {
+    private MainActivity activity;
+    @Override public void onCreate(Bundle args) { super.onCreate(args); start(); }
+    private void require(boolean value,String what) { if(!value)throw new AssertionError(what); }
+    private String js(String script) throws Exception {
+        CompletableFuture<String> result = new CompletableFuture<>();
+        runOnMainSync(()->activity.web.evaluateJavascript(script,result::complete));
+        return result.get(15,TimeUnit.SECONDS);
+    }
+    private void await(String expression,String label) throws Exception {
+        await(expression,label,30000);
+    }
+    private void await(String expression,String label,long timeout) throws Exception {
+        long end=SystemClock.elapsedRealtime()+timeout;
+        String last="";
+        do {
+            last=js("Boolean("+expression+")");
+            if("true".equals(last))return;
+            SystemClock.sleep(250);
+        } while(SystemClock.elapsedRealtime()<end);
+        throw new AssertionError(label+" last="+last+" URL="+js("location.href"));
+    }
+    private void launched() {
+        Intent intent=getTargetContext().getPackageManager().getLaunchIntentForPackage(getTargetContext().getPackageName());
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        activity=(MainActivity)startActivitySync(intent);
+    }
+    private void load(String path) throws Exception {
+        runOnMainSync(()->activity.web.loadUrl("https://appassets.androidplatform.net/"+path));
+        String target="/"+path;
+        await("location.pathname === "+JSONObject.quote(target)+" && document.readyState==='complete' && document.body.innerText.trim().length>0",target);
+        require(!js("document.body.innerText.slice(0,200)").contains("Asset not found"),"Missing document "+path);
+    }
+    private void print(String s) { android.util.Log.i("Band1Test",s); sendStatus(0, bundle("stream","\n"+s+"\n")); }
+    private Bundle bundle(String key,String val) { Bundle b=new Bundle();b.putString(key,val);return b; }
+    private void leafRound(String word,String clip) throws Exception {
+        String video="document.querySelector('#blatt-film video')";
+        await(video+"?.dataset.source?.endsWith("+JSONObject.quote(clip)+") && "+video+"?.currentTime>0.08 && "+video+"?.videoWidth>0 && "+video+"?.src.startsWith('blob:')","Actual local video playing "+word,30000);
+        js(video+".playbackRate=4");
+        await(video+"?.ended && document.querySelectorAll('.leaf-choice').length===3 && !document.querySelector('#blatt-answers').hidden","Three word choices "+word,30000);
+        require("true".equals(js("document.querySelector('#blatt-next').hidden")),"Next shown before choosing "+word);
+        js("[...document.querySelectorAll('.leaf-choice')].find(b=>b.getAttribute('aria-label')==="+JSONObject.quote(word)+").click()");
+        await("!document.querySelector('#blatt-next').hidden && !EichePageTurn.busy","Round solved "+word);
+        print("PASS offline leaf film, three choices and correct answer: "+word);
+    }
+    private void leafRegression() throws Exception {
+        load("die-eiche/");
+        js("EicheProgress.save(9,{screen:'leaves',leaves:{current:0,solved:0}})");
+        load("die-eiche/abschnitt-9/");
+        await("!document.querySelector('#blatt-next').disabled && !document.querySelector('#blatt-next').hidden","All five bundled leaf clips ready on a first offline visit",60000);
+        String[][] rounds={{"Frau","frau_und_igel.mp4"},{"Nebel","nebel_und_kaefer.mp4"},{"Baum","baum_und_kraehe.mp4"},{"Gold","gold_und_mueckenschwarm.mp4"},{"Wind","wind.mp4"}};
+        for(String[] round:rounds) {
+            js("document.querySelector('#blatt-next').click()");
+            leafRound(round[0],round[1]);
+        }
+        js("document.querySelector('#blatt-back').click()");
+        leafRound("Gold","gold_und_mueckenschwarm.mp4");
+        js("document.querySelector('#blatt-next').click()");
+        leafRound("Wind","wind.mp4");
+        // Native system Back triggers the same document's history/popstate guard.
+        runOnMainSync(()->activity.onBackPressed());
+        leafRound("Gold","gold_und_mueckenschwarm.mp4");
+        print("PASS leaf Back button and native Back both restore the immediately previous round");
+        load("die-eiche/");
+        js("EicheProgress.save(9,{screen:'leaves',leaves:{current:0,solved:5}})");
+        load("die-eiche/abschnitt-9/");
+        await("!document.querySelector('#blatt-next').disabled && !document.querySelector('#blatt-next').hidden","New offline visit ready");
+        for(String[] round:rounds) {
+            js("document.querySelector('#blatt-next').click()");
+            leafRound(round[0],round[1]);
+        }
+        print("PASS all previously solved leaf rounds replay offline after new visit");
+    }
+    private void otherOakRegression() throws Exception {
+        load("die-eiche/");
+        js("EicheProgress.save(1,{step:1,found:0})");
+        load("die-eiche/abschnitt-1/");
+        await("document.querySelector('#search')?.textContent.includes('Wurzeln')","Highlighted question");
+        require("true".equals(js("document.querySelector('#search').previousElementSibling===document.querySelector('#reading').closest('article') && document.querySelector('#search').nextElementSibling===document.querySelector('#finds') && parseFloat(getComputedStyle(document.querySelector('#search')).fontSize)>parseFloat(getComputedStyle(document.querySelector('#reading')).fontSize)")),"Question order / size");
+        load("die-eiche/");
+        js("EicheProgress.save(7,{step:8})");
+        load("die-eiche/abschnitt-7/");
+        await("document.querySelector('#clues button') && document.querySelector('#question')?.textContent.includes('Vogel')","Crossword");
+        js("document.querySelector('#clues button').click()");
+        for(char letter:"SPECHT".toCharArray()){
+            js("(()=>{let f=document.activeElement; f.value="+JSONObject.quote(String.valueOf(letter))+"; f.dispatchEvent(new InputEvent('input',{bubbles:true,data:"+JSONObject.quote(String.valueOf(letter))+",inputType:'insertText'}))})()");
+        }
+        await("document.querySelector('#count').textContent.startsWith('1 von 7')","SPECHT solved, advancing focus");
+        js("document.querySelectorAll('#clues button')[1].click()");
+        for(char letter:"SONNE".toCharArray()){
+            String value=JSONObject.quote(String.valueOf(letter));
+            js("(()=>{let f=document.activeElement;f.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));f.value="+value+";f.dispatchEvent(new InputEvent('input',{bubbles:true,data:"+value+",inputType:'insertCompositionText',isComposing:true}));f.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:"+value+"}))})()");
+        }
+        await("document.querySelector('#count').textContent.startsWith('2 von 7')","SONNE solved, composition focus");
+        print("PASS question placement and crossword sequential input / composition in Android WebView");
+    }
+    @Override public void onStart() {
+        try {
+            require(getTargetContext().checkSelfPermission("android.permission.INTERNET")==PackageManager.PERMISSION_DENIED,"Unexpected Internet permission");
+            launched();
+            await("location.pathname==='/' && document.readyState==='complete' && document.querySelector('#spielerprofile').open","Clean first launch/profile");
+            js("document.querySelector('#profil-name').value='Android CI';document.querySelector('#profil-anlegen').requestSubmit()");
+            await("!document.querySelector('#spielerprofile').open && document.querySelector('#profil-wechsel').textContent.includes('Android CI')","Create profile");
+            await("document.querySelector('#begrüßung').readyState>=1 && document.querySelector('#begrüßung').videoWidth>0","Intro video metadata");
+            await("document.querySelector('#intro-klang').readyState>=1 && document.querySelector('#intro-klang').duration>0","Koshi music metadata");
+            await("!document.querySelector('#geschichten').hidden && document.querySelector('#begrüßung').currentTime>0","Intro played and story choice appears");
+            print("PASS first start, profile, intro video and music, no Internet permission");
+            js("document.querySelector('a[href=\"die-eiche/\"]').click()");
+            await("location.pathname==='/die-eiche/' && document.readyState==='complete' && !!document.querySelector('#eiche-restart')","Offline Eiche selection");
+            await("document.querySelector('audio').readyState>=1 && document.querySelector('audio').duration>0","Eiche spoken audio metadata");
+            js("document.querySelector('audio').play()");
+            await("document.querySelector('audio').currentTime>0.1 && !document.querySelector('audio').paused","Eiche whole narration actual playback");
+            js("document.querySelector('audio').pause()");
+            js("document.querySelector('#eiche-restart').click()");
+            await("location.pathname==='/die-eiche/abschnitt-1/' && document.readyState==='complete'","Start Eiche");
+            print("PASS Eiche navigates from root to first section");
+            load("");
+            js("document.querySelector('a[href=\"silvana/\"]').click()");
+            await("location.pathname==='/silvana/' && document.readyState==='complete' && !!document.querySelector('#silvana-restart')","Offline Silvana selection");
+            await("!!document.querySelector('#silvana-listen')","Silvana narration control");
+            js("document.querySelector('#silvana-listen').click()");
+            await("speech.state==='playing'","Silvana narration starts");
+            SystemClock.sleep(1200);
+            require("true".equals(js("speech.state==='playing'")),"Silvana narration stopped or failed");
+            js("document.querySelector('#silvana-listen').click()");
+            await("speech.state==='paused'","Silvana narration pause");
+            js("document.querySelector('#silvana-restart').click()");
+            await("location.pathname==='/vorschau-einfuehrung/' && document.readyState==='complete'","Start Silvana");
+            print("PASS Silvana navigates from root to first scene");
+            leafRegression();
+            otherOakRegression();
+            // Direct visits are availability tests, not proofs that each puzzle has been solved.
+            for(int i=1;i<=10;i++) load("die-eiche/abschnitt-"+i+"/");
+            for(int i=2;i<=14;i++) load("szene-"+i+"/");
+            print("PASS direct HTML loads for 10 Eiche chapters and 14 Silvana scenes");
+            load("");
+            // Check every bundled resource via the actual WebView's HTTPS interceptor.
+            // Use actual GET bytes and SHA-256, not HEAD headers, which Android WebView omits.
+            js("window.auditDone=false;window.auditResult=null; (async()=>{try{let m=await (await fetch('/band1-package.json')).json();let bad=[];let total=0;let count=0;for(let [p,v] of Object.entries(m.files)){let url='/'+p.split('/').map(encodeURIComponent).join('/');let r=await fetch(url);let b=await r.arrayBuffer();let sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');if(!r.ok||b.byteLength!==v.size||sha!==v.sha256)bad.push(p+':'+r.status+':'+b.byteLength);total+=b.byteLength;count++}let range=await fetch('/assets/KoshiIntro.m4a',{headers:{Range:'bytes=0-31'}});let b=await range.arrayBuffer();window.auditResult={count,total,badCount:bad.length,bad:bad.slice(0,20),range:range.status,bytes:b.byteLength};}catch(e){window.auditResult={error:String(e)}}finally{window.auditDone=true}})()");
+            await("window.auditDone===true","Asset byte/hash inventory check",180000);
+            JSONObject check=new JSONObject(js("window.auditResult"));
+            require(!check.has("error") && check.getInt("count")>=379 && check.getInt("badCount")==0 && check.getInt("range")==206 && check.getInt("bytes")==32,"Inventory/range "+check);
+            print("PASS runtime GET byte count and SHA-256 for all packaged resources and 206 media range: "+check);
+            await("document.querySelector('#profil-wechsel').textContent.includes('Android CI')","Persistent profile");
+            runOnMainSync(()->activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
+            await("innerWidth>innerHeight && document.querySelector('#profil-wechsel').textContent.includes('Android CI')","Landscape");
+            runOnMainSync(()->activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+            await("innerHeight>innerWidth","Portrait");
+            print("PASS orientations and retained profile; visual/device acceptance not covered");
+            finish(Activity.RESULT_OK,bundle("stream","\nBAND1_ACCEPTANCE=PASS\n"));
+        }catch(Throwable failure){
+            String detail=android.util.Log.getStackTraceString(failure);
+            android.util.Log.e("Band1Test",detail);
+            finish(Activity.RESULT_CANCELED,bundle("stream","\nBAND1_ACCEPTANCE=FAIL\n"+detail));
+        }
+    }
+}

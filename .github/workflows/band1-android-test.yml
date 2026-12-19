@@ -1,0 +1,106 @@
+name: Band 1 Android Test (kein Store-Upload)
+on:
+  push:
+    branches: ['test/band1-android-20261219']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-read-only: true
+      - name: Android SDK bereitstellen
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+      - name: Test-APK, Testinstrumentierung und unsignierten AAB bauen
+        run: gradle -p android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:bundleRelease :app:lintRelease
+      - name: FFmpeg für Medienprüfung installieren
+        run: |
+          if ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+      - name: Paketinhalt, DEX, Signatur und Manifest nachweisen
+        run: |
+          set -euxo pipefail
+          mkdir -p android-evidence
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee android-evidence/signature.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee android-evidence/manifest.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee android-evidence/permissions.txt
+          ! grep -q 'android.permission.INTERNET' android-evidence/permissions.txt
+          python3 - "$APK" "$AAB" <<'PY' | tee android-evidence/package.txt
+          import hashlib,json,sys,zipfile,os
+          for p,prefix in zip(sys.argv[1:],('assets/web/','base/assets/web/')):
+              with zipfile.ZipFile(p) as z:
+                  entries=z.namelist()
+                  m=json.loads(z.read(prefix+'band1-package.json'))
+                  for path,expected in m['files'].items():
+                      data=z.read(prefix+path)
+                      assert len(data)==expected['size'] and hashlib.sha256(data).hexdigest()==expected['sha256'],path
+                  bundled={n[len(prefix):] for n in entries if n.startswith(prefix) and not n.endswith('/')}
+                  assert bundled==set(m['files'])|{'band1-package.json'},bundled-set(m['files'])
+                  dex=sum(z.getinfo(n).file_size for n in entries if n.endswith('.dex'))
+                  assert not any(n.endswith('.so') for n in entries),'Unexpected native libs'
+                  print(p, 'bytes',os.path.getsize(p),'DEX bytes',dex,'verified assets',len(m['files']),'commit',m['revision'])
+          PY
+          sha256sum "$APK" "$AAB" | tee android-evidence/sha256.txt
+          cp android/app/build/generated/band1/assets/web/band1-package.json android-evidence/
+          python3 android/media_audit.py android/app/build/generated/band1/assets/web > android-evidence/video-audio.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: band1-android-build-UNGETESTET-bis-emulator-gruen
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+            android-evidence/
+          retention-days: 7
+          if-no-files-found: error
+      - name: KVM für Emulator aktivieren
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Android-Emulator Offline-Erststart, Blattspiel, Navigation und Ressourcen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash android/emulator-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: band1-android-emulator-nachweise
+          path: android-evidence/
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: Band1-Android-1.0.0-test.2-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: Band1-Android-1.0.0-test.2-AAB-UNSIGNIERT
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
+          if-no-files-found: error
