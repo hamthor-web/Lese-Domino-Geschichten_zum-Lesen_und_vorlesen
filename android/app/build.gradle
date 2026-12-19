@@ -8,8 +8,8 @@ android {
         applicationId 'de.heikeamthor.lesegeschichten.band1'
         minSdk 26
         targetSdk 36
-        versionCode 3
-        versionName '1.0.0-test.3'
+        versionCode 4
+        versionName '1.0.0-test.4'
         testInstrumentationRunner 'de.heikeamthor.lesegeschichten.OfflineCheck'
     }
     buildTypes {

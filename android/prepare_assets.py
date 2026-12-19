@@ -97,8 +97,30 @@ if s.count(marker) != 1 or s.count(profile_marker) != 1:
 s = s.replace(marker, marker + '\n      <a id="android-privacy" class="parent-info" href="/datenschutz.html">Datenschutz</a>')
 s = s.replace(profile_marker, profile_marker + '\n    <p>Ein Spitzname genügt. <a id="android-profile-privacy" href="/datenschutz.html">Datenschutz</a></p>')
 home.write_text(s, encoding='utf-8')
+# Include the Android-only backup module and recovery guard; keep web sources intact.
+shutil.copyfile(root/'android/backup.js', web/'shared/backup.js')
+s = home.read_text(encoding='utf-8')
+marker = '<script src="shared/spielerprofile.js?v=2" defer></script>'
+if s.count(marker) != 1: raise ValueError('Profile script changed')
+s = s.replace(marker, marker + '\n  <script src="shared/backup.js" defer></script>')
+marker = '<footer id="eltern-informationen" hidden>'
+s = s.replace(marker, marker + '''
+    <section aria-label="Spielstände sichern und wiederherstellen" class="note">
+      <h2>Spielstände sichern</h2>
+      <p>Für Erwachsene. Die Sicherung enthält alle Profile und Fortschritte beider Geschichten.</p>
+      <p><a id="android-backup-export" class="parent-info" href="/__backup/export">Sicherung erstellen</a></p>
+      <p><a id="android-backup-import" class="parent-info" href="/__backup/import">Sicherung wiederherstellen</a></p>
+    </section>''')
+s = s.replace('<p id="profil-status" role="status"></p>', '<p id="profil-status" role="status"></p>\n    <details><summary>Für Erwachsene: Spielstände sichern</summary><p><a href="/__backup/export">Sicherung erstellen</a></p><p><a id="android-profile-import" href="/__backup/import">Sicherung wiederherstellen</a></p></details>')
+home.write_text(s, encoding='utf-8')
+profile = web / 'shared/spielerprofile.js'
+s = profile.read_text(encoding='utf-8')
+marker = "  const prefix = 'lesegeschichten-spielstand-v1:';"
+if s.count(marker) != 1: raise ValueError('Profile storage changed')
+s = s.replace(marker, marker + '\n' + (root/'android/backup-recovery.js').read_text(encoding='utf-8'))
+profile.write_text(s, encoding='utf-8')
 # All game UI and media still come from the production source. No obsolete files,
-# native bridges, network dependencies or test pages are copied.
+# native JS interfaces, network dependencies or test pages are copied.
 manifest = {p.relative_to(web).as_posix(): {'size': p.stat().st_size,
               'sha256': hashlib.sha256(p.read_bytes()).hexdigest()}
             for p in sorted(web.rglob('*')) if p.is_file()}

@@ -15,11 +15,19 @@ import android.widget.Toast;
 import java.io.*;
 import java.util.*;
 import java.util.regex.*;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import org.json.JSONObject;
+import org.json.JSONArray;
 
 public final class MainActivity extends Activity {
     static final String HOST = "appassets.androidplatform.net";
     static final String ROOT = "https://" + HOST + "/";
     public WebView web;
+    private static final int EXPORT_BACKUP = 410, IMPORT_BACKUP = 411;
+    private static final int MAX_BACKUP_FILE = 4 * 1024 * 1024;
+    private byte[] pendingExport;
+    private boolean backupBusy, clearBackupHistory;
     static boolean local(Uri u) {
         return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) &&
                 u.getPort() == -1 && u.getUserInfo() == null;
@@ -55,6 +63,14 @@ public final class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) {
+                String target = request.getUrl().toString();
+                if (target.startsWith(ROOT + "__backup/")) {
+                    if (request.isForMainFrame() && request.hasGesture() && ROOT.equals(w.getUrl()) && !backupBusy) {
+                        if ((ROOT + "__backup/export").equals(target)) startBackupExport();
+                        else if ((ROOT + "__backup/import").equals(target)) startBackupImport();
+                    }
+                    return true;
+                }
                 if (local(request.getUrl())) return false;
                 // The only permitted external destination is the public privacy policy,
                 // opened in the device browser, never in the app WebView.
@@ -74,6 +90,9 @@ public final class MainActivity extends Activity {
                 }
                 return true;
             }
+            @Override public void onPageFinished(WebView w, String url) {
+                if (clearBackupHistory && ROOT.equals(url)) { w.clearHistory(); clearBackupHistory = false; }
+            }
             @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest request) {
                 return response(request.getUrl(), request.getMethod(), request.getRequestHeaders());
             }
@@ -82,6 +101,139 @@ public final class MainActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         if (state == null || web.restoreState(state) == null) web.loadUrl(ROOT);
     }
+
+    private void backupMessage(String message) {
+        if (!isFinishing() && !isDestroyed()) Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+    }
+    static Intent backupIntent(boolean export) {
+        Intent i = new Intent(export ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        // Some system file providers label JSON as text/plain or octet-stream.
+        i.setType(export ? "application/json" : "*/*");
+        if (export) i.putExtra(Intent.EXTRA_TITLE,"Lesegeschichten-Band1-Sicherung.json");
+        return i;
+    }
+    static String checksum(String text) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+        StringBuilder s = new StringBuilder();
+        for (byte b:digest) s.append(String.format(Locale.ROOT,"%02x",b & 255));
+        return s.toString();
+    }
+    static byte[] wrapBackup(String payload) throws Exception {
+        JSONObject doc = new JSONObject();
+        doc.put("format","lesegeschichten-band1-backup");
+        doc.put("sha256",checksum(payload));
+        doc.put("payload",payload);
+        byte[] bytes = doc.toString().getBytes(StandardCharsets.UTF_8);
+        if (bytes.length > MAX_BACKUP_FILE) throw new IOException("Backup too large");
+        return bytes;
+    }
+    static String unwrapBackup(byte[] bytes) throws Exception {
+        if (bytes.length > MAX_BACKUP_FILE) throw new IOException("Backup too large");
+        JSONObject doc = new JSONObject(new String(bytes,StandardCharsets.UTF_8));
+        String payload=doc.getString("payload");
+        if (!"lesegeschichten-band1-backup".equals(doc.getString("format")) ||
+                !checksum(payload).equals(doc.getString("sha256"))) throw new IOException("Invalid backup");
+        return payload;
+    }
+    private void startBackupExport() {
+        backupBusy=true;
+        new AlertDialog.Builder(this).setTitle("Für Erwachsene: Sicherung")
+            .setMessage("Alle Profilnamen und Spielstände beider Geschichten werden in einer unverschlüsselten Datei gespeichert. Sie wählen den Speicherort selbst.")
+            .setNegativeButton("Abbrechen",(d,w)->backupBusy=false)
+            .setOnCancelListener(d->backupBusy=false)
+            .setPositiveButton("Speicherort wählen",(d,w)->{
+                web.evaluateJavascript("(()=>{try{return Band1Backup.exportText()}catch(e){return null}})()", result->{
+                    try {
+                        Object value=new JSONArray("["+result+"]").get(0);
+                        if (!(value instanceof String)) throw new IOException("Backup unavailable");
+                        pendingExport=wrapBackup((String)value);
+                        startActivityForResult(backupIntent(true),EXPORT_BACKUP);
+                    } catch(Exception ex) {
+                        pendingExport=null;backupBusy=false;backupMessage("Sicherung konnte nicht erstellt werden.");
+                    }
+                });
+            }).show();
+    }
+    private void startBackupImport() {
+        backupBusy=true;
+        try { startActivityForResult(backupIntent(false),IMPORT_BACKUP); }
+        catch(ActivityNotFoundException ex){backupBusy=false;backupMessage("Keine Dateiauswahl verfügbar.");}
+    }
+    private byte[] readBackup(Uri uri) throws IOException {
+        try(InputStream in=getContentResolver().openInputStream(uri);ByteArrayOutputStream out=new ByteArrayOutputStream()){
+            if(in==null)throw new IOException("No input");
+            byte[] buffer=new byte[8192];int n;
+            while((n=in.read(buffer))!=-1) {
+                if(out.size()+n>MAX_BACKUP_FILE)throw new IOException("Backup too large");
+                out.write(buffer,0,n);
+            }
+            return out.toByteArray();
+        }
+    }
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode!=EXPORT_BACKUP&&requestCode!=IMPORT_BACKUP)return;
+        if(resultCode!=RESULT_OK||data==null||data.getData()==null){
+            pendingExport=null;backupBusy=false;return;
+        }
+        Uri uri=data.getData();
+        if(requestCode==EXPORT_BACKUP) {
+            byte[] bytes=pendingExport;pendingExport=null;
+            new Thread(()->{
+                boolean ok=false;
+                if(bytes!=null)try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                    if(out==null)throw new IOException("No output");
+                    out.write(bytes);out.flush();ok=true;
+                }catch(Exception ignored){}
+                final boolean success=ok;
+                runOnUiThread(()->{backupBusy=false;backupMessage(success?"Sicherung gespeichert.":"Sicherung fehlgeschlagen. Bitte erneut versuchen.");});
+            },"band1-backup-write").start();
+        }else{
+            backupBusy=true;
+            new Thread(()->{
+                try {
+                    String payload=unwrapBackup(readBackup(uri));
+                    runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())reviewBackup(payload);});
+                }catch(Exception ex){
+                    runOnUiThread(()->{backupBusy=false;backupMessage("Sicherungsdatei ungültig oder nicht lesbar. Spielstände unverändert.");});
+                }
+            },"band1-backup-read").start();
+        }
+    }
+    private void reviewBackup(String payload) {
+        if(!ROOT.equals(web.getUrl())) {backupBusy=false;return;}
+        web.evaluateJavascript("Band1Backup.preview("+JSONObject.quote(payload)+")", result->{
+            try {
+                JSONObject preview=new JSONObject(result);
+                if(!preview.optBoolean("ok"))throw new IOException("Invalid backup");
+                int count=preview.getInt("count");
+                new AlertDialog.Builder(this).setTitle("Spielstände wiederherstellen?")
+                    .setMessage("Die Sicherung enthält "+count+" Profil(e). Alle vorhandenen Profile und Spielstände beider Geschichten werden ersetzt. Möchten Sie wirklich fortfahren?")
+                    .setNegativeButton("Abbrechen",(d,w)->cancelBackup())
+                    .setOnCancelListener(d->cancelBackup())
+                    .setPositiveButton("Alle ersetzen",(d,w)->{
+                        if(!ROOT.equals(web.getUrl())) {cancelBackup();return;}
+                        web.evaluateJavascript("Band1Backup.apply()", answer->{
+                            backupBusy=false;
+                            if("{\"ok\":true}".equals(answer)){
+                                clearBackupHistory=true;
+                                // Fresh root document and no prior story history after restoring.
+                                web.loadUrl(ROOT);
+                                backupMessage("Sicherung wiederhergestellt. Bitte wählen Sie ein Profil.");
+                            }else{
+                                backupMessage("Wiederherstellung fehlgeschlagen. Bitte App erneut öffnen.");
+                            }
+                        });
+                    }).show();
+            } catch(Exception ex){cancelBackup();backupMessage("Sicherungsdatei ungültig. Spielstände unverändert.");}
+        });
+    }
+    private void cancelBackup() {
+        backupBusy=false;
+        if(ROOT.equals(web.getUrl()))web.evaluateJavascript("Band1Backup.cancel()",null);
+    }
+
     private boolean backInProgress;
     private void goBack() {
         if (backInProgress || isFinishing() || isDestroyed()) return;

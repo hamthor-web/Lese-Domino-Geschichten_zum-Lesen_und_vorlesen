@@ -169,6 +169,25 @@ public final class OfflineCheck extends Instrumentation {
             runOnMainSync(()->activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
             await("innerHeight>innerWidth","Portrait");
             print("PASS orientations and retained profile; visual/device acceptance not covered");
+            require(Intent.ACTION_CREATE_DOCUMENT.equals(MainActivity.backupIntent(true).getAction()) &&
+                    Intent.ACTION_OPEN_DOCUMENT.equals(MainActivity.backupIntent(false).getAction()),"Storage Access Framework intents");
+            js("Spielerprofile.create('Android CI Zweites');Spielerprofile.story('silvana','/').write(d=>{d.latest='szene-5';d.scenes={'szene-5':{screen:'read'}};d.unlocked=[1,2]})");
+            String raw=new JSONArray("["+js("Band1Backup.exportText()")+"]").getString(0);
+            byte[] wrapped=MainActivity.wrapBackup(raw);
+            require(raw.equals(MainActivity.unwrapBackup(wrapped)),"Backup native checksum round trip");
+            try { MainActivity.unwrapBackup(new byte[]{1,2,3});throw new AssertionError("Corrupt backup accepted"); } catch (AssertionError e) {throw e;} catch (Exception expected) {}
+            JSONObject data=new JSONObject(raw);
+            require(data.getJSONArray("profiles").length()==2,"Both profiles exported");
+            require("false".equals(js("Band1Backup.preview('{}').ok")),"Invalid import rejected");
+            require("true".equals(js("Band1Backup.preview("+JSONObject.quote(raw)+").ok")),"Backup preview valid");
+            js("Band1Backup.cancel()");
+            require("false".equals(js("Band1Backup.apply().ok")),"Cancelled import cannot apply");
+            js("Spielerprofile.remove(Spielerprofile.active().id)");
+            require("true".equals(js("Band1Backup.preview("+JSONObject.quote(raw)+").ok && Band1Backup.apply().ok")),"Restore both profiles");
+            String restored=new JSONArray("["+js("Band1Backup.exportText()")+"]").getString(0);
+            require(data.getJSONArray("profiles").toString().equals(new JSONObject(restored).getJSONArray("profiles").toString()),"Restored profiles and full progress exactly equal");
+            print("PASS Android backup: two profiles, all story states round trip, checksum, corrupt file rejection, cancellation and SAF intent types");
+
             finish(Activity.RESULT_OK,bundle("stream","\nBAND1_ACCEPTANCE=PASS\n"));
         }catch(Throwable failure){
             String detail=android.util.Log.getStackTraceString(failure);
