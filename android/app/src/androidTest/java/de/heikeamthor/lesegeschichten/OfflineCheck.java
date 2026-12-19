@@ -45,7 +45,7 @@ public final class OfflineCheck extends Instrumentation {
     private Bundle bundle(String key,String val) { Bundle b=new Bundle();b.putString(key,val);return b; }
     private void checkInfoLinks(boolean silvana) throws Exception {
         String[] common = {"https://lesespiele.heike-amthor.de/", "https://lesespiele.heike-amthor.de/impressum",
-            "https://lesespiele.heike-amthor.de/datenschutz", "https://play.google.com/store/apps/details?id=de.heikeamthor.lesespiele",
+            "https://lesespiele.heike-amthor.de/datenschutz", "https://play.google.com/store/apps/developer?id=Heike+Amthor&utm_source=emea_Med",
             "mailto:lesespiele.heike.amthor@gmx.de", "https://appassets.androidplatform.net/datenschutz.html",
             "https://appassets.androidplatform.net/vorschau-einfuehrung/assets/fonts/OFL.txt"};
         for (String url:common) await("[...document.querySelectorAll('#appInfo a')].some(a=>a.href==="+JSONObject.quote(url)+" && a.target!=='_blank')","Info link "+url);

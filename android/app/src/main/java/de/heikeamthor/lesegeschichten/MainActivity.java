@@ -111,7 +111,7 @@ public final class MainActivity extends Activity {
             case "https://lesespiele.heike-amthor.de/impressum":
             case "https://lesespiele.heike-amthor.de/datenschutz":
             case "https://www.nadine-weder.de/":
-            case "https://play.google.com/store/apps/details?id=de.heikeamthor.lesespiele":
+            case "https://play.google.com/store/apps/developer?id=Heike+Amthor&utm_source=emea_Med":
                 return new Intent(Intent.ACTION_VIEW, Uri.parse(target));
             case "mailto:lesespiele.heike.amthor@gmx.de":
                 return new Intent(Intent.ACTION_SENDTO, Uri.parse(target));

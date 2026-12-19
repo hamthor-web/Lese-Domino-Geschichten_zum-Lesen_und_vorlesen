@@ -87,7 +87,7 @@ if s.count(nav) != 1 or s.count('</nav>') != 1:
 s = s.replace(nav, nav + """
       <a href="/datenschutz.html">Datenschutz &amp; Kontakt (offline)</a>""")
 s = s.replace('</nav>', """
-      <a href="https://play.google.com/store/apps/details?id=de.heikeamthor.lesespiele">Google Play: Lesen, entdecken, erzählen</a>
+      <a href="https://play.google.com/store/apps/developer?id=Heike+Amthor&amp;utm_source=emea_Med">Meine Apps im Google Play Store</a>
       <a href="/vorschau-einfuehrung/assets/fonts/OFL.txt">Schriftlizenz Andika (OFL 1.1)</a>
     </nav>""")
 s = s.replace('Die Website-Links benötigen Internet und öffnen eine neue Seite. Für eine Nachricht öffnet sich deine E-Mail-App. Eine Nachricht wird erst verschickt, wenn du sie dort selbst sendest.', 'Externe Links sind für Erwachsene bestimmt. Nach Bestätigung öffnen sie den Browser, Google Play oder die E-Mail-App. Dafür wird gegebenenfalls Internet benötigt. Die App selbst bleibt offline und versendet keine Nachrichten.')
