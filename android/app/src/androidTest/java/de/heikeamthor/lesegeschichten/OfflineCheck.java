@@ -80,6 +80,36 @@ public final class OfflineCheck extends Instrumentation {
         require(safe.get(),"Native WebView overlaps system bar: "+selector);
         print("PASS reachable control in safe native viewport: "+selector);
     }
+    private void checkOakNarration(int section) throws Exception {
+        String group=".eiche-narration-controls";
+        String read=group+" > button:nth-child(1)", pause=group+" > button:nth-child(2)", end=group+" > button:nth-child(3)";
+        String audio="document.querySelector('audio[hidden]')";
+        await("!!document.querySelector("+JSONObject.quote(read)+") && !document.querySelector('audio[controls]') && getComputedStyle(document.querySelector("+JSONObject.quote(read)+")).backgroundImage.includes('knetrahmen.webp')","Eiche clay narration buttons "+section);
+        safeControl(read);
+        js("document.querySelector("+JSONObject.quote(read)+").click()");
+        await(audio+" && "+audio+".currentTime>0.1 && !"+audio+".paused","Actual offline narration "+section);
+        js("document.querySelector("+JSONObject.quote(pause)+").click()");
+        await(audio+".paused && document.querySelector("+JSONObject.quote(pause)+").textContent==='Fortsetzen'","Pause "+section);
+        js("document.querySelector("+JSONObject.quote(pause)+").click()");
+        await("!"+audio+".paused","Resume "+section);
+        js("document.querySelector("+JSONObject.quote(end)+").click()");
+        await(audio+".paused && "+audio+".currentTime===0 && document.querySelector("+JSONObject.quote(end)+").disabled","Stop and reset "+section);
+        js("document.querySelector("+JSONObject.quote(read)+").click()");
+        await("!"+audio+".paused && "+audio+".currentTime>0.1","Replay "+section);
+        js("document.querySelector("+JSONObject.quote(end)+").click()");
+        print("PASS Eiche clay narration controls, actual playback, pause/resume, stop and replay: section "+section);
+    }
+    private void oakNarrationChapters() throws Exception {
+        load("die-eiche/abschnitt-1/");
+        js("step=6;render()");
+        checkOakNarration(1);
+        load("die-eiche/abschnitt-2/");
+        js("showScreen('readPage')");
+        checkOakNarration(2);
+        load("die-eiche/abschnitt-3/");
+        js("step=7;render()");
+        checkOakNarration(3);
+    }
     private void allVideoPlayback() throws Exception {
         load("");
         await("!document.querySelector('#geschichten').hidden","Story selection before media audit");
@@ -207,13 +237,11 @@ public final class OfflineCheck extends Instrumentation {
             await("document.querySelector('#appInfo').open && [...document.querySelectorAll('#appInfo a')].some(a=>a.pathname==='/datenschutz.html')","Eiche privacy link");
             checkInfoLinks(false);
             js("document.querySelector('#appInfo form button').click()");
-            await("document.querySelector('audio').readyState>=1 && document.querySelector('audio').duration>0","Eiche spoken audio metadata");
-            js("document.querySelector('audio').play()");
-            await("document.querySelector('audio').currentTime>0.1 && !document.querySelector('audio').paused","Eiche whole narration actual playback");
-            js("document.querySelector('audio').pause()");
+            checkOakNarration(0);
             js("document.querySelector('#eiche-restart').click()");
             await("location.pathname==='/die-eiche/abschnitt-1/' && document.readyState==='complete'","Start Eiche");
             print("PASS Eiche navigates from root to first section");
+            oakNarrationChapters();
             load("");
             js("document.querySelector('a[href=\"silvana/\"]').click()");
             await("location.pathname==='/silvana/' && document.readyState==='complete' && !!document.querySelector('#silvana-restart')","Offline Silvana selection");

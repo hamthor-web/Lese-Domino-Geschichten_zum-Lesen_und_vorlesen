@@ -112,6 +112,8 @@
   <link rel="stylesheet" href="../shared/game-selection.css?v=20261129">
   <link rel="stylesheet" href="../shared/story-welcome.css?v=20261124-2">
   <script src="info-quellen.js" defer></script>
+  <link rel="stylesheet" href="vorlesen.css">
+  <script src="../shared/eiche-narration.js?v=6" defer></script>
 </head>
 <body class="story-welcome">
   <main class="story-entry">
@@ -140,5 +142,6 @@
       <audio controls preload="metadata" aria-labelledby="sprachfassung" src="../assets/die-eiche/die-eiche-sprachfassung.mp3"></audio>
     </section>
   </main>
+<script>document.addEventListener("DOMContentLoaded", () => mountEicheNarrationButtons(document.querySelector(".reading-entry audio")));</script>
 </body>
 </html>

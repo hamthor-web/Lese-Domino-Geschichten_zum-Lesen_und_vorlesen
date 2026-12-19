@@ -44,7 +44,7 @@ const oakStatus = document.getElementById('eiche-offline-status');
 if (oakStatus && 'serviceWorker' in navigator && 'caches' in window) {
   const oakScope = new URL('./die-eiche/', location.href).href;
   const oakWorker = new URL('sw.js', oakScope).href;
-  const oakCache = 'die-eiche:' + oakScope + ':complete-20261219-v5';
+  const oakCache = 'die-eiche:' + oakScope + ':complete-20261219-v6';
   const oakMarker = new URL('__offline-ready__', oakScope).href;
   let preparingOak = false;
   async function oakReady(registration) {

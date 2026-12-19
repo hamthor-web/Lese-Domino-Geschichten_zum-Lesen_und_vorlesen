@@ -129,6 +129,7 @@ dialog { width: min(92vw, 560px); max-height: 90svh; overflow: auto; border: 2px
   <link rel="stylesheet" href="../../shared/game-selection.css?v=20261129">
   <script src="../info-quellen.js" defer></script>
 <link rel="stylesheet" href="../buch-weiter.css">
+<link rel="stylesheet" href="../vorlesen.css">
 <link rel="stylesheet" href="../wiederholung.css?v=2">
 </head>
 <body>
@@ -231,6 +232,7 @@ dialog { width: min(92vw, 560px); max-height: 90svh; overflow: auto; border: 2px
   </nav>
   <button class="action oak info-close" id="infoClose" type="button" autofocus>Schließen</button>
 </dialog>
+<script src="../../shared/eiche-narration.js?v=6"></script>
 <script src="../buch-weiter.js?v=2"></script>
 <script src="../../shared/spielerprofile.js"></script>
 <script src="../lesetreppen.js?v=1"></script>
@@ -420,6 +422,7 @@ const bookAdvance = createEicheBookAdvance(get('bookAdvance'), () => {
   EicheProgress.advance(2);
 });
 const narration = get('narration');
+const narrationButtons = mountEicheNarrationButtons(narration);
 function showScreen(id, heading) {
   activeScreen = id;
   for (const screen of ['game', 'readPage', 'bookPage', 'chapterPage']) {
@@ -430,8 +433,7 @@ function showScreen(id, heading) {
   checkpoint();
 }
 function stopReading() {
-  narration.pause();
-  narration.currentTime = 0;
+  narrationButtons.stop();
 }
 function bookOpened(useStill = false) {
   if (get('bookPage').hidden) return;
