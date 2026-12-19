@@ -66,3 +66,78 @@ function createEicheNarration(section, onChange) {
   window.addEventListener('pagehide', stop);
   return {start, stop, togglePause};
 }
+
+// Use the same story buttons for the complete recordings and the first three
+// chapters. The original audio element and its source stay unchanged.
+function mountEicheNarrationButtons(audio, feedback) {
+  const controls = document.createElement('div');
+  controls.className = 'eiche-narration-controls';
+  controls.setAttribute('role', 'group');
+  controls.setAttribute('aria-label', 'Vorlesen');
+  const button = label => {
+    const element = document.createElement('button');
+    element.type = 'button';
+    element.textContent = label;
+    controls.append(element);
+    return element;
+  };
+  const read = button('Vorlesen');
+  const pause = button('Pause');
+  const end = button('Beenden');
+  let active = false;
+  let request = 0;
+  if (!feedback) {
+    feedback = document.createElement('p');
+    feedback.className = 'eiche-narration-status';
+    feedback.setAttribute('role', 'status');
+    audio.after(feedback);
+  }
+  audio.after(controls);
+  audio.controls = false;
+  audio.hidden = true;
+
+  function update() {
+    pause.disabled = end.disabled = !active;
+    pause.textContent = active && audio.paused ? 'Fortsetzen' : 'Pause';
+  }
+  function stop() {
+    request++;
+    active = false;
+    audio.pause();
+    audio.currentTime = 0;
+    update();
+  }
+  function play() {
+    const currentRequest = ++request;
+    active = true;
+    feedback.textContent = '';
+    update();
+    audio.play().catch(() => {
+      if (request !== currentRequest) return;
+      active = false;
+      feedback.textContent = 'Die Aufnahme konnte nicht abgespielt werden. Tippe auf Vorlesen, um es erneut zu versuchen.';
+      update();
+    });
+  }
+  read.onclick = () => {
+    stop();
+    if (audio.error) audio.load();
+    play();
+  };
+  pause.onclick = () => {
+    if (!active) return;
+    if (audio.paused) play();
+    else { request++; audio.pause(); update(); }
+  };
+  end.onclick = stop;
+  audio.addEventListener('play', update);
+  audio.addEventListener('pause', update);
+  audio.addEventListener('ended', () => { active = false; update(); });
+  audio.addEventListener('error', () => {
+    active = false;
+    feedback.textContent = 'Die Aufnahme konnte nicht geladen werden. Tippe auf Vorlesen, um es erneut zu versuchen.';
+    update();
+  });
+  update();
+  return {stop};
+}
