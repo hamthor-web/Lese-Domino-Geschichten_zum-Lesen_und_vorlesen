@@ -123,6 +123,37 @@ marker = "  const prefix = 'lesegeschichten-spielstand-v1:';"
 if s.count(marker) != 1: raise ValueError('Profile storage changed')
 s = s.replace(marker, marker + '\n' + (root/'android/backup-recovery.js').read_text(encoding='utf-8'))
 profile.write_text(s, encoding='utf-8')
+# Android-only conversion: keep the original web assets byte-for-byte unchanged.
+# Large High-profile H.264 and MPEG-4 Part 2 films are unreliable on some devices.
+# Move MP4 metadata to the front; retain AAC unchanged whenever possible.
+# Preserve transparent VP9 WebM originals (and their animated WebP fallback).
+for clip in sorted(web.rglob('*.mp4')):
+    probe = json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(clip)]))
+    video = next(s for s in probe['streams'] if s['codec_type']=='video')
+    audio = [s for s in probe['streams'] if s['codec_type']=='audio']
+    w,h = video['width'],video['height']
+    from fractions import Fraction
+    fps = Fraction(video['r_frame_rate'])
+    # For larger frames or uncommon codecs, produce wide-compatible H.264 720p,
+    # no B frames, 4:2:0 and <=30 fps. Do not upscale small films.
+    limit_w,limit_h = (1280,720) if w>=h else (720,1280)
+    recode = video['codec_name']!='h264' or video.get('pix_fmt')!='yuv420p' or w>limit_w or h>limit_h or fps>30 or video.get('level',99)>31
+    target = clip.with_suffix('.android-tmp.mp4')
+    command = ['ffmpeg','-nostdin','-v','error','-y','-i',str(clip),'-map','0:v:0','-map','0:a?']
+    if recode:
+        ratio = min(1,limit_w/w,limit_h/h)
+        nw,nh=max(2,int(w*ratio)//2*2),max(2,int(h*ratio)//2*2)
+        command += ['-vf',f'scale={nw}:{nh}:flags=lanczos,setsar=1'+(',fps=30' if fps>30 else ''),'-c:v','libx264','-preset','fast','-threads','2','-crf','19','-profile:v','baseline','-level:v','3.1','-pix_fmt','yuv420p','-maxrate','5M','-bufsize','10M']
+    else:
+        command += ['-c:v','copy']
+    command += (['-c:a','copy'] if all(a['codec_name']=='aac' for a in audio) else ['-c:a','aac','-b:a','160k'])
+    command += ['-movflags','+faststart',str(target)]
+    subprocess.run(command,check=True)
+    converted = json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(target)]))
+    assert len([a for a in converted['streams'] if a['codec_type']=='audio']) == len(audio), str(clip)
+    clip.unlink()
+    target.rename(clip)
+    print('ANDROID_MEDIA', 'reencode' if recode else 'remux', clip.relative_to(web))
 # All game UI and media still come from the production source. No obsolete files,
 # native JS interfaces, network dependencies or test pages are copied.
 manifest = {p.relative_to(web).as_posix(): {'size': p.stat().st_size,
