@@ -43,6 +43,25 @@ public final class OfflineCheck extends Instrumentation {
     }
     private void print(String s) { android.util.Log.i("Band1Test",s); sendStatus(0, bundle("stream","\n"+s+"\n")); }
     private Bundle bundle(String key,String val) { Bundle b=new Bundle();b.putString(key,val);return b; }
+    private void checkInfoLinks(boolean silvana) throws Exception {
+        String[] common = {"https://lesespiele.heike-amthor.de/", "https://lesespiele.heike-amthor.de/impressum",
+            "https://lesespiele.heike-amthor.de/datenschutz", "https://play.google.com/store/apps/details?id=de.heikeamthor.lesespiele",
+            "mailto:lesespiele.heike.amthor@gmx.de", "https://appassets.androidplatform.net/datenschutz.html",
+            "https://appassets.androidplatform.net/vorschau-einfuehrung/assets/fonts/OFL.txt"};
+        for (String url:common) await("[...document.querySelectorAll('#appInfo a')].some(a=>a.href==="+JSONObject.quote(url)+" && a.target!=='_blank')","Info link "+url);
+        require(("true".equals(js("[...document.querySelectorAll('#appInfo a')].some(a=>a.href==='https://www.nadine-weder.de/')")))==silvana,"Narrator link only in Silvana");
+        require(MainActivity.externalIntent("https://example.com/")==null &&
+            MainActivity.externalIntent("https://lesespiele.heike-amthor.de.evil.test/")==null &&
+            MainActivity.externalIntent("mailto:lesespiele.heike.amthor@gmx.de?body=x")==null,"Non-allowlisted routes denied");
+        for (String url:common) if (!url.startsWith(MainActivity.ROOT)) {
+            Intent i=MainActivity.externalIntent(url);
+            require(i!=null && url.equals(i.getDataString()) &&
+              (url.startsWith("mailto:") ? Intent.ACTION_SENDTO : Intent.ACTION_VIEW).equals(i.getAction()),"External intent "+url);
+        }
+        require(Intent.ACTION_VIEW.equals(MainActivity.externalIntent("https://www.nadine-weder.de/").getAction()),"Narrator external intent");
+        require(activity.response(android.net.Uri.parse("https://www.nadine-weder.de/"),"GET",java.util.Collections.emptyMap()).getStatusCode()==403,"External WebView network blocked");
+        print("PASS information card destinations, exact native intent allowlist and blocked external WebView request");
+    }
     private void leafRound(String word,String clip) throws Exception {
         String video="document.querySelector('#blatt-film video')";
         await(video+"?.dataset.source?.endsWith("+JSONObject.quote(clip)+") && "+video+"?.currentTime>0.08 && "+video+"?.videoWidth>0 && "+video+"?.src.startsWith('blob:')","Actual local video playing "+word,30000);
@@ -125,6 +144,7 @@ public final class OfflineCheck extends Instrumentation {
             await("location.pathname==='/die-eiche/' && document.readyState==='complete' && !!document.querySelector('#eiche-restart')","Offline Eiche selection");
             js("document.querySelector('#appInfoButton').click()");
             await("document.querySelector('#appInfo').open && [...document.querySelectorAll('#appInfo a')].some(a=>a.pathname==='/datenschutz.html')","Eiche privacy link");
+            checkInfoLinks(false);
             js("document.querySelector('#appInfo form button').click()");
             await("document.querySelector('audio').readyState>=1 && document.querySelector('audio').duration>0","Eiche spoken audio metadata");
             js("document.querySelector('audio').play()");
@@ -138,6 +158,7 @@ public final class OfflineCheck extends Instrumentation {
             await("location.pathname==='/silvana/' && document.readyState==='complete' && !!document.querySelector('#silvana-restart')","Offline Silvana selection");
             js("document.querySelector('#appInfoButton').click()");
             await("document.querySelector('#appInfo').open && [...document.querySelectorAll('#appInfo a')].some(a=>a.pathname==='/datenschutz.html')","Silvana privacy link");
+            checkInfoLinks(true);
             js("document.querySelector('#appInfo form button').click()");
             await("!!document.querySelector('#silvana-listen')","Silvana narration control");
             js("document.querySelector('#silvana-listen').click()");

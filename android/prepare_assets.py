@@ -78,15 +78,19 @@ leaf_script.write_text(leaf, encoding='utf-8')
 shutil.copyfile(root/'android/datenschutz.html', web/'datenschutz.html')
 info = web / 'shared/app-info.js'
 s = info.read_text(encoding='utf-8')
+# Retain the web information cards, including the narrator's own link.
+# Native Android handles external destinations after a deliberate user action.
+s = s.replace(' target="_blank"', '')
 nav = '<nav aria-label="Informationen zur App">'
-begin = s.index(nav)
-end = s.index('</nav>', begin) + len('</nav>')
-s = s[:begin] + nav + """
-      <a href="/datenschutz.html">Datenschutz &amp; Kontakt (offline)</a>
+if s.count(nav) != 1 or s.count('</nav>') != 1:
+    raise ValueError('Information dialog changed')
+s = s.replace(nav, nav + """
+      <a href="/datenschutz.html">Datenschutz &amp; Kontakt (offline)</a>""")
+s = s.replace('</nav>', """
+      <a href="https://play.google.com/store/apps/details?id=de.heikeamthor.lesespiele">Google Play: Lesen, entdecken, erzählen</a>
       <a href="/vorschau-einfuehrung/assets/fonts/OFL.txt">Schriftlizenz Andika (OFL 1.1)</a>
-    </nav>""" + s[end:]
-s = s.replace('<a href="https://www.nadine-weder.de/" target="_blank" rel="noopener noreferrer">Nadine Weder</a>', 'Nadine Weder')
-s = s.replace('Die Website-Links benötigen Internet und öffnen eine neue Seite. Für eine Nachricht öffnet sich deine E-Mail-App. Eine Nachricht wird erst verschickt, wenn du sie dort selbst sendest.', 'Datenschutz und Kontaktinformationen sind offline lesbar. Die App sendet keine Nachrichten.')
+    </nav>""")
+s = s.replace('Die Website-Links benötigen Internet und öffnen eine neue Seite. Für eine Nachricht öffnet sich deine E-Mail-App. Eine Nachricht wird erst verschickt, wenn du sie dort selbst sendest.', 'Externe Links sind für Erwachsene bestimmt. Nach Bestätigung öffnen sie den Browser, Google Play oder die E-Mail-App. Dafür wird gegebenenfalls Internet benötigt. Die App selbst bleibt offline und versendet keine Nachrichten.')
 info.write_text(s, encoding='utf-8')
 home = web / 'index.html'
 s = home.read_text(encoding='utf-8')

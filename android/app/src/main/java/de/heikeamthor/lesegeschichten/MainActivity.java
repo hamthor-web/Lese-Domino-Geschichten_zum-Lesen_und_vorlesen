@@ -72,21 +72,24 @@ public final class MainActivity extends Activity {
                     return true;
                 }
                 if (local(request.getUrl())) return false;
-                // The only permitted external destination is the public privacy policy,
-                // opened in the device browser, never in the app WebView.
-                if (request.isForMainFrame() && request.hasGesture() &&
-                        (ROOT + "datenschutz.html").equals(w.getUrl()) &&
-                        "https://lesespiele.heike-amthor.de/datenschutz".equals(request.getUrl().toString())) {
+                // External links are exact allowlisted destinations only. They are never
+                // loaded in WebView; require a foreground gesture from a bundled page.
+                Intent external = externalIntent(target);
+                String source = w.getUrl();
+                if (request.isForMainFrame() && request.hasGesture() && source != null &&
+                        local(Uri.parse(source)) && external != null) {
+                    boolean mail = Intent.ACTION_SENDTO.equals(external.getAction());
                     new AlertDialog.Builder(MainActivity.this)
                         .setTitle("Für Erwachsene")
-                        .setMessage("Die öffentliche Datenschutzerklärung im Browser öffnen? Dazu wird eine Internetverbindung benötigt.")
+                        .setMessage(mail ? "Die E-Mail-App öffnen? Es wird keine Nachricht automatisch gesendet." :
+                            "Die App verlassen und diesen Link öffnen? Dazu wird eine Internetverbindung benötigt.\\n\\n" + target)
                         .setNegativeButton("Abbrechen", null)
-                        .setPositiveButton("Im Browser öffnen", (d, which) -> {
-                            try { startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl())); }
-                            catch (ActivityNotFoundException ex) { Toast.makeText(MainActivity.this, "Kein Browser verfügbar.", Toast.LENGTH_SHORT).show(); }
+                        .setPositiveButton("Öffnen", (d, which) -> {
+                            try { startActivity(external); }
+                            catch (ActivityNotFoundException ex) { Toast.makeText(MainActivity.this, "Keine passende App verfügbar.", Toast.LENGTH_SHORT).show(); }
                         }).show();
                 } else if (request.isForMainFrame()) {
-                    Toast.makeText(MainActivity.this, "Externe Links sind gesperrt.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "Externer Link nicht freigegeben.", Toast.LENGTH_SHORT).show();
                 }
                 return true;
             }
@@ -100,6 +103,20 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33)
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         if (state == null || web.restoreState(state) == null) web.loadUrl(ROOT);
+    }
+
+    static Intent externalIntent(String target) {
+        switch (target) {
+            case "https://lesespiele.heike-amthor.de/":
+            case "https://lesespiele.heike-amthor.de/impressum":
+            case "https://lesespiele.heike-amthor.de/datenschutz":
+            case "https://www.nadine-weder.de/":
+            case "https://play.google.com/store/apps/details?id=de.heikeamthor.lesespiele":
+                return new Intent(Intent.ACTION_VIEW, Uri.parse(target));
+            case "mailto:lesespiele.heike.amthor@gmx.de":
+                return new Intent(Intent.ACTION_SENDTO, Uri.parse(target));
+            default: return null;
+        }
     }
 
     private void backupMessage(String message) {
