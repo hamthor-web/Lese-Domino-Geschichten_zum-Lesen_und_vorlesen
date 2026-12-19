@@ -71,9 +71,9 @@ const server = createServer(async (req,res)=>{
     await context.setOffline(false);
     // The prior published worker must not leave old navigation code cached.
     await page.evaluate(async({base,names})=>{
-      const cache=await caches.open('die-eiche:'+new URL('die-eiche/',base).href+':complete-20261218-v4');
-      for(const path of names) await cache.put(new URL(path,base),new Response('old v4 code',{status:200}));
-    },{base,names:["die-eiche/","die-eiche/offline-ready.js","die-eiche/spielstand.js","die-eiche/abschnitt-9/abschnitt.js","die-eiche/abschnitt-1/","die-eiche/abschnitt-2/","die-eiche/abschnitt-3/","die-eiche/abschnitt-4/","die-eiche/abschnitt-5/","die-eiche/abschnitt-6/","die-eiche/abschnitt-7/","die-eiche/abschnitt-8/","die-eiche/abschnitt-9/","die-eiche/abschnitt-10/"]});
+      const cache=await caches.open('die-eiche:'+new URL('die-eiche/',base).href+':complete-20261219-v5');
+      for(const path of names) await cache.put(new URL(path,base),new Response('old v5 code',{status:200}));
+    },{base,names:["shared/eiche-narration.js","die-eiche/","die-eiche/offline-ready.js","die-eiche/spielstand.js","die-eiche/abschnitt-9/abschnitt.js","die-eiche/abschnitt-1/","die-eiche/abschnitt-2/","die-eiche/abschnitt-3/","die-eiche/abschnitt-4/","die-eiche/abschnitt-5/","die-eiche/abschnitt-6/","die-eiche/abschnitt-7/","die-eiche/abschnitt-8/","die-eiche/abschnitt-9/","die-eiche/abschnitt-10/"]});
     await page.goto(oak+'?update=1');
     try {
       await page.waitForFunction(()=>document.getElementById('offline-status')?.textContent==='Die Eiche ist offline bereit.',null,{timeout:150000});
@@ -156,6 +156,41 @@ const server = createServer(async (req,res)=>{
       chapters.off('pageerror',listener);
       console.log('PASS Offline: Abschnitt '+i+' ohne vorherigen Online-Besuch geladen.');
     }
+    // The full story and the first three chapters formerly used native audio
+    // controls. Verify the actual clay buttons and audio in the offline pages.
+    for (const width of [393, 1024]) {
+      await chapters.setViewportSize({width,height:width===393?780:768});
+      for (let section=0; section<=3; section++) {
+        await chapters.goto(oak+(section?'abschnitt-'+section+'/':''));
+        if(section===1) await chapters.evaluate(()=>{step=6;render();});
+        if(section===2) await chapters.evaluate(()=>showScreen('readPage'));
+        if(section===3) await chapters.evaluate(()=>{step=7;render();});
+        const group=chapters.locator('.eiche-narration-controls');
+        const read=group.getByRole('button',{name:'Vorlesen',exact:true});
+        const pause=group.getByRole('button',{name:'Pause',exact:true});
+        const resume=group.getByRole('button',{name:'Fortsetzen',exact:true});
+        const end=group.getByRole('button',{name:'Beenden',exact:true});
+        await read.waitFor();
+        assert.match(await read.evaluate(el=>getComputedStyle(el).backgroundImage),/knetrahmen\.webp/);
+        assert.equal(await chapters.locator('audio[controls]').count(),0);
+        const box=await read.boundingBox();
+        assert.ok(box.width>=48&&box.height>=48&&box.x>=0&&box.x+box.width<=width);
+        await read.click();
+        await chapters.waitForFunction(()=>{const a=document.querySelector('audio[hidden]');return a&&!a.paused&&a.currentTime>0.1;});
+        await pause.click();
+        assert.equal(await chapters.locator('audio[hidden]').evaluate(a=>a.paused),true);
+        await resume.click();
+        await chapters.waitForFunction(()=>!document.querySelector('audio[hidden]').paused);
+        await end.click();
+        assert.equal(await chapters.locator('audio[hidden]').evaluate(a=>a.paused&&a.currentTime===0),true);
+        assert.equal(await end.isDisabled(),true);
+        await read.click();
+        await chapters.waitForFunction(()=>!document.querySelector('audio[hidden]').paused);
+        await end.click();
+        console.log('PASS Vorlesen offline: Abschnitt '+section+', '+width+'px, Start/Pause/Fortsetzen/Beenden/Wiederholung.');
+      }
+    }
+    await chapters.setViewportSize({width:393,height:780});
     // Simulate an interrupted/partly evicted offline preparation: the
     // last leaf film is absent, even though the old readiness marker exists.
     const leafClips=[
@@ -165,7 +200,7 @@ const server = createServer(async (req,res)=>{
     await context.setOffline(false);
     await chapters.goto(oak);
     await chapters.evaluate(async()=>{
-      const cache=await caches.open('die-eiche:'+new URL('./',location.href).href+':complete-20261219-v5');
+      const cache=await caches.open('die-eiche:'+new URL('./',location.href).href+':complete-20261219-v6');
       const wind=new URL('../assets/die-eiche/abschnitt-9/wind.mp4',location.href).href;
       await cache.delete(wind);
       if(await cache.match(wind)) throw new Error('Wind was not removed');
@@ -184,7 +219,7 @@ const server = createServer(async (req,res)=>{
     if(await chapters.locator('#blatt-preloadRetry').isVisible()) await chapters.locator('#blatt-preloadRetry').click();
     await chapters.waitForFunction(()=>!document.querySelector('#blatt-next').disabled && !document.querySelector('#blatt-next').hidden);
     assert.ok(await chapters.evaluate(async()=>{
-      const cache=await caches.open('die-eiche:'+new URL('../',location.href).href+':complete-20261219-v5');
+      const cache=await caches.open('die-eiche:'+new URL('../',location.href).href+':complete-20261219-v6');
       return (await cache.match(new URL('../../assets/die-eiche/abschnitt-9/wind.mp4',location.href).href))?.status===200;
     }),'Wind must be restored before the first round');
     for (const [index,[word,file]] of leafClips.entries()) {

@@ -5,7 +5,7 @@
     return;
   }
   const scope = new URL('./', location.href).href;
-  const cacheName = 'die-eiche:' + scope + ':complete-20261219-v5';
+  const cacheName = 'die-eiche:' + scope + ':complete-20261219-v6';
   const marker = new URL('__offline-ready__', scope).href;
   const workerUrl = new URL('sw.js', scope).href;
   async function ready() {

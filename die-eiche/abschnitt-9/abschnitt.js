@@ -476,7 +476,7 @@ const leavesGame = (() => {
   let preparing = false;
   // Use the same versioned full-media cache as the Eiche worker. Writing a
   // film here does not mark the entire app as offline ready.
-  const clipCacheName = 'die-eiche:' + new URL('../',location.href).href + ':complete-20261219-v5';
+  const clipCacheName = 'die-eiche:' + new URL('../',location.href).href + ':complete-20261219-v6';
   function updatePreparation() {
     const ready = prepared.size === rounds.length;
     preloadStatus.hidden = page !== 0 || ready;
