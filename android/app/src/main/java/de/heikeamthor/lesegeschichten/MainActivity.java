@@ -36,18 +36,23 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(242,233,220));
-        // Target 36 enforces edge-to-edge. Respect cutout and system bars in both orientations.
-        web.setOnApplyWindowInsetsListener((v, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets safe = insets.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+        // Inset the native container, not the WebView: CSS viewport and hit testing
+        // must both begin below the status bar and end above navigation/IME.
+        android.widget.FrameLayout safeRoot = new android.widget.FrameLayout(this);
+        safeRoot.setBackgroundColor(Color.rgb(242,233,220));
+        safeRoot.addView(web, new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            safeRoot.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets safe = insets.getInsets(android.view.WindowInsets.Type.systemBars() |
+                        android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
                 v.setPadding(safe.left, safe.top, safe.right, safe.bottom);
-            } else {
-                v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            }
-            return insets;
-        });
-        setContentView(web);
-        web.requestApplyInsets();
+                return android.view.WindowInsets.CONSUMED;
+            });
+        }
+        setContentView(safeRoot);
+        safeRoot.requestApplyInsets();
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
