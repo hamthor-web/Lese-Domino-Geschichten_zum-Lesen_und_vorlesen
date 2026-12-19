@@ -65,7 +65,25 @@ public final class MainActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         if (state == null || web.restoreState(state) == null) web.loadUrl(ROOT);
     }
-    private void goBack() { if (web.canGoBack()) web.goBack(); else finish(); }
+    private boolean backInProgress;
+    private void goBack() {
+        if (backInProgress || isFinishing() || isDestroyed()) return;
+        String url = web.getUrl();
+        if (url == null || !local(Uri.parse(url)) ||
+                !url.startsWith(ROOT + "die-eiche/abschnitt-")) {
+            backThroughHistory();
+            return;
+        }
+        // Eiche's in-game back action is authoritative inside a chapter.
+        // WebView can skip synthetic history entries when the OS invokes Back.
+        backInProgress = true;
+        web.evaluateJavascript("window.EicheProgress?.handleNativeBack?.() === true", result -> {
+            backInProgress = false;
+            if (!"true".equals(result) && !isFinishing() && !isDestroyed() &&
+                    Objects.equals(url, web.getUrl())) backThroughHistory();
+        });
+    }
+    private void backThroughHistory() { if (web.canGoBack()) web.goBack(); else finish(); }
     // API 26–32 only: API 33+ uses the registered OnBackInvokedCallback above.
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() { goBack(); }

@@ -260,13 +260,16 @@ window.EicheProgress = (() => {
       history.pushState({...history.state, eicheBack: {key: backKey, base: false}}, '');
     }
   }
+  function atStoryEntrance(button = visibleBack()) {
+    return section === 1 && button?.disabled && !window.EichePageTurn?.busy &&
+      !document.querySelector('dialog[open]') && document.querySelector('#counter')?.textContent.trim().startsWith('1 /');
+  }
   function gameBack(event) {
     if (event.state?.eicheBack?.key !== backKey || !event.state.eicheBack.base) return;
     // Leave the story only at its actual entrance; disabled buttons on a
     // running animation never fall through into old browser history.
     const button = visibleBack();
-    if (section === 1 && button?.disabled && !window.EichePageTurn?.busy &&
-        !document.querySelector('dialog[open]') && document.querySelector('#counter')?.textContent.trim().startsWith('1 /')) {
+    if (atStoryEntrance(button)) {
       history.back();
       return;
     }
@@ -320,5 +323,6 @@ window.EicheProgress = (() => {
     if (event.persisted && store.current() && !current(store.get())) location.reload();
   });
   return {readForVisit, returningToBook, canGoBack, previousPage, save, latest, complete, isComplete,
+    handleNativeBack: () => Boolean(backKey) && !atStoryEntrance() && performBack(),
     advance, extraStairs, leaveExtraStairs: () => location.assign(extraReturnUrl()), isReplay: Boolean(replay), restart: () => newRun(true), reset: () => newRun(false)};
 })();
