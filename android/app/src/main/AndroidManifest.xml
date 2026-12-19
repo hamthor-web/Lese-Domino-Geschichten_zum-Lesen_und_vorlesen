@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:allowBackup="false" android:label="Lesegeschichten – Band 1 (Test)"
+    <application android:allowBackup="false" android:label="${appLabel}"
         android:icon="@drawable/band1_icon" android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:enableOnBackInvokedCallback="true">

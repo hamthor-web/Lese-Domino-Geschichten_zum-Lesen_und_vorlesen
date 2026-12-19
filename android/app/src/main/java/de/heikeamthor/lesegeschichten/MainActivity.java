@@ -185,7 +185,7 @@ public final class MainActivity extends Activity {
                 if(bytes!=null)try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
                     if(out==null)throw new IOException("No output");
                     out.write(bytes);out.flush();ok=true;
-                }catch(Exception ignored){}
+                }catch(Exception ignored){ok=false;}
                 final boolean success=ok;
                 runOnUiThread(()->{backupBusy=false;backupMessage(success?"Sicherung gespeichert.":"Sicherung fehlgeschlagen. Bitte erneut versuchen.");});
             },"band1-backup-write").start();

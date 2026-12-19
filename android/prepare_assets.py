@@ -127,5 +127,5 @@ manifest = {p.relative_to(web).as_posix(): {'size': p.stat().st_size,
 (web / 'band1-package.json').write_text(json.dumps({'revision': revision, 'files':manifest}, indent=2))
 res = out / 'res' / 'drawable-nodpi'
 res.mkdir(parents=True)
-shutil.copyfile(root/'assets/silvana-icon-512.png', res/'band1_icon.png')
+shutil.copyfile(root/'android/band1-icon-512.png', res/'band1_icon.png')
 print(f'BAND1_PACKAGE {revision}: {len(manifest)} files, {sum(x["size"] for x in manifest.values())} bytes; Eiche inventory {len(oak)}, Silvana {len(silvana)} + 15 current recordings')
